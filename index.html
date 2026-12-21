@@ -177,6 +177,20 @@ nav button.on{background:linear-gradient(180deg,var(--gold),var(--honey));color:
 .addst .btn{padding:11px 16px;font-size:13px}
 nav button.adm{display:none}
 body.is-admin nav button.adm{display:inline-block}
+
+.hero{border-radius:22px;padding:20px 20px 18px;background:linear-gradient(160deg,var(--honey),var(--honey-2));color:var(--ink);box-shadow:0 18px 40px rgba(242,165,65,.25)}
+.hero .l{font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;opacity:.8}
+.hero .n{font:900 56px/1.05 "Playfair Display",Georgia,serif;margin-top:4px}
+.hero .v{font:800 18px Montserrat,system-ui,sans-serif}
+.kpi .v{margin-top:4px;font:700 13px Montserrat,system-ui,sans-serif;color:var(--cream)}
+.kpi .l{margin:0 0 6px}
+.row2{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;margin-bottom:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);position:relative;overflow:hidden}
+.row2 .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(242,165,65,.13)}
+.row2 .k{position:relative;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.row2 .n{position:relative;font:900 18px "Playfair Display",Georgia,serif;color:var(--gold)}
+.row2 .v{position:relative;font:700 12px Montserrat,system-ui,sans-serif;color:rgba(255,248,236,.7);min-width:78px;text-align:right}
+body.is-admin nav button.stf{display:none}
+body.is-admin .stats{display:none}
 </style>
 </head>
 <body>
@@ -242,23 +256,29 @@ body.is-admin nav button.adm{display:inline-block}
   </section>
 
   <section class="view" id="vAdmin">
-    <div class="sec" style="margin-top:6px">
-      <h2 class="serif">👑 Lyoum <span id="admUpd"></span></h2>
-      <div class="kpis">
-        <div class="kpi"><div class="n" id="kOk">—</div><div class="l">Retours wslou</div></div>
-        <div class="kpi"><div class="n" id="kVal">—</div><div class="l">Valeur rj3at</div></div>
-        <div class="kpi"><div class="n" id="kPend">—</div><div class="l">Mazal ma wslou</div></div>
-        <div class="kpi"><div class="n" id="kPendV">—</div><div class="l">Valeur mazal</div></div>
-        <div class="kpi red"><div class="n" id="kWarn">—</div><div class="l">⚠️ Machi retour</div></div>
-        <div class="kpi red"><div class="n" id="kNf">—</div><div class="l">❌ Ma kaynach</div></div>
+    <div class="sec" style="margin-top:4px">
+      <h2 class="serif">Retours <span id="admUpd"></span></h2>
+      <div class="hero">
+        <div class="l">Ghadi yrj3o l magasin</div>
+        <div class="n" id="kPend">—</div>
+        <div class="v" id="kPendV">—</div>
+      </div>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><div class="l">Wslou lyouma</div><div class="n" id="kOk">—</div><div class="v" id="kVal">—</div></div>
+        <div class="kpi"><div class="l">Had simana</div><div class="n" id="kWk">—</div><div class="v" id="kWkV">—</div></div>
+        <div class="kpi"><div class="l">Had chhar</div><div class="n" id="kMo">—</div><div class="v" id="kMoV">—</div></div>
+        <div class="kpi red"><div class="l">Mochkil lyouma</div><div class="n" id="kIss">—</div><div class="v" id="kIssD">—</div></div>
       </div>
     </div>
-    <div class="sec"><h2 class="serif">7 iyam lkhrin</h2><div class="bars" id="bars"></div></div>
-    <div class="sec"><h2 class="serif">Staff lyoum</h2><div id="byStaff"></div></div>
+    <div class="sec"><h2 class="serif">Retours li wslou · 7 iyam</h2><div class="bars" id="bars"></div></div>
+    <div class="sec"><h2 class="serif">Fin wslou li ghadi yrj3o</h2><div id="byStatus"></div></div>
+    <div class="sec"><h2 class="serif">Sl3a li ghadi trj3</h2><div id="byArticle"></div></div>
+    <div class="sec"><h2 class="serif">Mdon</h2><div id="byVille"></div></div>
+    <div class="sec"><h2 class="serif">Staff lyouma</h2><div id="byStaff"></div></div>
     <div class="sec"><h2 class="serif">⚠️ Mochkil <span id="issN"></span></h2><div id="issues"></div></div>
     <div class="sec"><h2 class="serif">Kol scans</h2>
       <input class="search" id="aq" placeholder="🔎 Tracking, client, staff…"><div id="allScans"></div></div>
-    <div class="sec"><h2 class="serif">👥 Staff & PIN</h2>
+    <div class="sec"><h2 class="serif">Staff & PIN</h2>
       <div id="staff"></div>
       <form class="addst" id="addSt" autocomplete="off">
         <input id="stName" placeholder="Smiya">
@@ -271,9 +291,9 @@ body.is-admin nav button.adm{display:inline-block}
 </div>
 
 <nav>
-  <button class="on" data-v="vScan">Scan</button>
+  <button class="on stf" data-v="vScan">Scan</button>
+  <button class="adm" data-v="vAdmin">Dashboard</button>
   <button class="adm" data-v="vList">Lista</button>
-  <button class="adm" data-v="vAdmin">👑 Admin</button>
 </nav>
 
 <div id="res"><div class="sheet" id="sheet"></div></div>
@@ -446,7 +466,7 @@ $('#torch').onclick = async ()=>{ try{ torchOn=!torchOn; await scanner.applyVide
 
 /* ---------- admin ---------- */
 let ADM = null;
-function setAdmin(on){ document.body.classList.toggle('is-admin', !!on); store.set('rw_admin', on?'1':''); if(on) loadAdmin(); }
+function setAdmin(on){ const was=document.body.classList.contains('is-admin'); document.body.classList.toggle('is-admin', !!on); store.set('rw_admin', on?'1':''); if(on){ if(!was||$('#vScan').classList.contains('on')) document.querySelector('nav button.adm').click(); loadAdmin(); } }
 async function loadAdmin(extra){
   try{
     const r = await api(Object.assign({action:'admin'}, extra||{}));
@@ -457,15 +477,19 @@ async function loadAdmin(extra){
 }
 function renderAdmin(){
   const r = ADM; if(!r) return;
-  const n = x => Number(x||0).toLocaleString('fr-FR');
-  $('#kOk').textContent=n(r.today.ok); $('#kVal').textContent=n(r.today.value)+' dh';
-  $('#kPend').textContent=n(r.pending); $('#kPendV').textContent=n(r.pendingValue)+' dh';
-  $('#kWarn').textContent=n(r.today.warn); $('#kNf').textContent=n(r.today.nf);
+  const n = x => Number(x||0).toLocaleString('fr-FR'), d = x => n(x)+' dh';
+  $('#kPend').textContent=n(r.pending); $('#kPendV').textContent=d(r.pendingValue);
+  $('#kOk').textContent=n(r.today.ok); $('#kVal').textContent=d(r.today.value);
+  $('#kWk').textContent=n(r.week.n); $('#kWkV').textContent=d(r.week.v);
+  $('#kMo').textContent=n(r.month.n); $('#kMoV').textContent=d(r.month.v);
+  $('#kIss').textContent=n(r.today.warn+r.today.nf); $('#kIssD').textContent=r.today.warn+' machi retour · '+r.today.nf+' ma kaynach';
   $('#admUpd').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  const dv=Object.entries(r.days), mx=Math.max(1,...dv.map(d=>d[1]));
-  $('#bars').innerHTML=dv.map(([d,v])=>`<div class="b"><em>${v||''}</em><i style="height:${Math.round(v/mx*85)}%"></i><span>${d.slice(8)}/${d.slice(5,7)}</span></div>`).join('');
+  const dv=Object.entries(r.days), mx=Math.max(1,...dv.map(x=>x[1]));
+  $('#bars').innerHTML=dv.map(([k,v])=>`<div class="b"><em>${v||''}</em><i style="height:${Math.round(v/mx*85)}%"></i><span>${k.slice(8)}/${k.slice(5,7)}</span></div>`).join('');
+  const grp=(el,arr)=>{ const m=Math.max(1,...arr.map(x=>x.n)); $(el).innerHTML=arr.length?arr.map(x=>`<div class="row2"><div class="fill" style="width:${Math.round(x.n/m*100)}%"></div><div class="k">${esc(x.k)}</div><div class="n">${x.n}</div><div class="v">${d(x.v)}</div></div>`).join(''):'<div class="empty">Walo 🎉</div>'; };
+  grp('#byStatus', r.byStatus||[]); grp('#byArticle', r.byArticle||[]); grp('#byVille', r.byVille||[]);
   const bs=Object.entries(r.byStaff);
-  $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="card"><div class="dot" style="background:var(--ok);box-shadow:0 0 10px var(--ok)"></div><div class="m"><div class="c">${esc(k)}</div><div class="s">${v.other?v.other+' scans b mochkil':'bla mochkil'}</div></div><div class="p">${v.ok} ✓</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyoum.</div>';
+  $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="row2"><div class="k">${esc(k)}</div><div class="n">${v.ok}</div><div class="v">${v.other?v.other+' mochkil':'✓'}</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyouma.</div>';
   $('#issN').textContent=r.issues.length||'';
   $('#issues').innerHTML=r.issues.length?r.issues.map(scanCard).join(''):'<div class="empty">Walo 🎉</div>';
   renderAll();
@@ -496,7 +520,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 /* ---------- boot ---------- */
 function start(name){ $('#whoName').textContent=name; refresh(); clearInterval(start._i); start._i=setInterval(refresh, 60000); }
 buildPad();
-if(PIN){ if(store.get('rw_admin')) document.body.classList.add('is-admin'); start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok && r.err==='pin'){ doLogout(); } else if(!r.ok){} else { $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }
+if(PIN){ if(store.get('rw_admin')) setTimeout(()=>setAdmin(true),0); start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok && r.err==='pin'){ doLogout(); } else if(!r.ok){} else { $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }
 else $('#login').classList.add('on');
 </script>
 </body>

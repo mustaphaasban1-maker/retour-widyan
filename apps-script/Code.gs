@@ -153,12 +153,17 @@ function admin_() {
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const days = {}; for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days[Utilities.formatDate(d, tz, 'yyyy-MM-dd')] = 0; }
   const byStaff = {}; let okAll = 0, warnToday = 0, nfToday = 0, valToday = 0;
+  const month = Utilities.formatDate(new Date(), tz, 'yyyy-MM');
+  let wkN = 0, wkV = 0, moN = 0, moV = 0;
+  const daysV = {}; Object.keys(days).forEach(k => daysV[k] = 0);
   const issues = [], recent = [];
   rows.forEach(r => {
     if (!(r[0] instanceof Date)) return;
     const d = Utilities.formatDate(r[0], tz, 'yyyy-MM-dd'); const res = String(r[6]);
     const ok = res.indexOf('✅') === 0;
-    if (ok) { okAll++; if (d in days) days[d]++; }
+    if (ok) { okAll++; const pv = Number(r[5]) || 0;
+      if (d in days) { days[d]++; daysV[d] += pv; wkN++; wkV += pv; }
+      if (d.slice(0, 7) === month) { moN++; moV += pv; } }
     if (d === today) {
       const st = byStaff[r[7]] = byStaff[r[7]] || { ok: 0, other: 0 };
       if (ok) { st.ok++; valToday += Number(r[5]) || 0; } else st.other++;
@@ -174,7 +179,16 @@ function admin_() {
   });
   const staff = Object.values(pins_()).map(v => ({ n: pinName_(v), a: pinIsAdmin_(v) }));
   const l = list_();
-  return { today: { ok: Object.values(byStaff).reduce((a, b) => a + b.ok, 0), warn: warnToday, nf: nfToday, value: valToday },
+  const pend = l.items.filter(i => !i.ok);
+  const grp = (keyFn) => { const g = {}; pend.forEach(i => { const k = keyFn(i) || '—'; g[k] = g[k] || { n: 0, v: 0 }; g[k].n++; g[k].v += Number(i.p) || 0; });
+    return Object.keys(g).map(k => ({ k: k, n: g[k].n, v: g[k].v })).sort((a, b) => b.n - a.n || b.v - a.v); };
+  const stLabel = (s) => /annul/i.test(s) ? 'Annulée' : /refus/i.test(s) ? 'Refusée' : /exp[eé]dition au hub de retour/i.test(s) ? 'F tri9 l hub dyal retour'
+    : /hub de retour/i.test(s) ? 'F hub dyal retour' : /retour au vendeur/i.test(s) ? 'Jaya l magasin (ramassage)' : /retourn/i.test(s) ? 'Retournée (mazal ma wslat)' : s;
+  const art = (a) => String(a || '').replace(/🍯/g, '').replace(/\s+/g, ' ').trim();
+  return { week: { n: wkN, v: wkV }, month: { n: moN, v: moV }, daysV: daysV,
+    byStatus: grp(i => stLabel(i.s)), byArticle: grp(i => art(i.a)).slice(0, 12), byVille: grp(i => String(i.v || '').trim()).slice(0, 10),
+    pendingList: pend.map(i => ({ t: i.t, c: i.c, tel: i.tel, v: i.v, a: art(i.a), p: i.p, s: stLabel(i.s), n: i.n })),
+    today: { ok: Object.values(byStaff).reduce((a, b) => a + b.ok, 0), warn: warnToday, nf: nfToday, value: valToday },
     pending: l.items.filter(i => !i.ok).length, pendingValue: l.items.filter(i => !i.ok).reduce((a, i) => a + (Number(i.p) || 0), 0),
     okAll: okAll, byStaff: byStaff, days: days, issues: issues, recent: recent, staff: staff };
 }
