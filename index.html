@@ -117,7 +117,7 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:20;
   display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(7,24,43,.8);border:1px solid rgba(242,165,65,.3);
   backdrop-filter:blur(12px);box-shadow:0 18px 40px rgba(0,0,0,.5)}
-nav button{border:0;background:none;color:rgba(255,248,236,.7);font:700 13px Manrope,system-ui,sans-serif;padding:11px 20px;border-radius:999px;cursor:pointer}
+nav button{white-space:nowrap;border:0;background:none;color:rgba(255,248,236,.7);font:700 13px Manrope,system-ui,sans-serif;padding:11px 20px;border-radius:999px;cursor:pointer}
 nav button.on{background:linear-gradient(180deg,var(--gold),var(--honey));color:var(--ink)}
 .view{display:none}.view.on{display:block}
 
@@ -166,6 +166,26 @@ nav button.on{background:linear-gradient(180deg,var(--gold),var(--honey));color:
 .err{min-height:20px;margin-top:14px;color:#ff9a9e;font-size:13px}
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:70;
   background:var(--cream);color:var(--navy);padding:10px 16px;border-radius:999px;font:700 13px Manrope,system-ui,sans-serif;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+
+/* admin */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{border-radius:16px;padding:12px 14px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(242,165,65,.2)}
+.kpi .n{font:700 28px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold)}
+.kpi .l{margin-top:5px;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,248,236,.6)}
+.kpi.red .n{color:#ff8a8f}
+.bars{display:flex;align-items:flex-end;gap:8px;height:130px;padding:12px 12px 0;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bars .b i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--gold),var(--honey-2));min-height:3px}
+.bars .b span{font-size:10px;color:rgba(255,248,236,.55);padding-bottom:6px}
+.bars .b em{font-style:normal;font:700 11px Manrope,system-ui,sans-serif;color:var(--cream)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;margin:0 6px 6px 0;font-size:13px;font-weight:600;
+  background:rgba(255,255,255,.06);border:1px solid rgba(242,165,65,.25)}
+.chip button{background:none;border:0;color:#ff8a8f;font-size:15px;cursor:pointer;padding:0 0 0 4px}
+.addst{display:flex;gap:8px;margin-top:8px}
+.addst input{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(242,165,65,.3);background:rgba(255,255,255,.06);color:var(--cream);font:600 14px Manrope,system-ui,sans-serif;padding:11px 12px;outline:none}
+.addst .btn{padding:11px 16px;font-size:13px}
+nav button.adm{display:none}
+body.is-admin nav button.adm{display:inline-block}
 </style>
 </head>
 <body>
@@ -230,11 +250,40 @@ nav button.on{background:linear-gradient(180deg,var(--gold),var(--honey));color:
       <div id="list"><div class="empty">Kaytcharja…</div></div>
     </div>
   </section>
+
+  <section class="view" id="vAdmin">
+    <div class="sec" style="margin-top:6px">
+      <h2 class="serif">👑 Lyoum <span id="admUpd"></span></h2>
+      <div class="kpis">
+        <div class="kpi"><div class="n" id="kOk">—</div><div class="l">Retours wslou</div></div>
+        <div class="kpi"><div class="n" id="kVal">—</div><div class="l">Valeur rj3at</div></div>
+        <div class="kpi"><div class="n" id="kPend">—</div><div class="l">Mazal ma wslou</div></div>
+        <div class="kpi"><div class="n" id="kPendV">—</div><div class="l">Valeur mazal</div></div>
+        <div class="kpi red"><div class="n" id="kWarn">—</div><div class="l">⚠️ Machi retour</div></div>
+        <div class="kpi red"><div class="n" id="kNf">—</div><div class="l">❌ Ma kaynach</div></div>
+      </div>
+    </div>
+    <div class="sec"><h2 class="serif">7 iyam lkhrin</h2><div class="bars" id="bars"></div></div>
+    <div class="sec"><h2 class="serif">Staff lyoum</h2><div id="byStaff"></div></div>
+    <div class="sec"><h2 class="serif">⚠️ Mochkil <span id="issN"></span></h2><div id="issues"></div></div>
+    <div class="sec"><h2 class="serif">Kol scans</h2>
+      <input class="search" id="aq" placeholder="🔎 Tracking, client, staff…"><div id="allScans"></div></div>
+    <div class="sec"><h2 class="serif">👥 Staff & PIN</h2>
+      <div id="staff"></div>
+      <form class="addst" id="addSt" autocomplete="off">
+        <input id="stName" placeholder="Smiya">
+        <input id="stPin" placeholder="PIN" inputmode="numeric" maxlength="8" style="max-width:110px">
+        <button class="btn" type="submit">Zid</button>
+      </form>
+      <div class="hint">Admin kayt3ta ghir mn sheet (menu 🐝 Retour).</div>
+    </div>
+  </section>
 </div>
 
 <nav>
   <button class="on" data-v="vScan">Scan</button>
   <button data-v="vList">Lista</button>
+  <button class="adm" data-v="vAdmin">👑 Admin</button>
 </nav>
 
 <div id="res"><div class="sheet" id="sheet"></div></div>
@@ -288,11 +337,11 @@ async function tryLogin(){
   PIN = entry;
   try{
     const r = await api({action:'login'});
-    if(r.ok){ store.set('rw_pin',PIN); store.set('rw_name',r.name); $('#login').classList.remove('on'); entry=''; start(r.name); }
+    if(r.ok){ store.set('rw_pin',PIN); store.set('rw_name',r.name); setAdmin(r.admin); $('#login').classList.remove('on'); entry=''; start(r.name); }
     else { $('#lerr').textContent = r.err==='locked'?'Bzaf dyal l\'mo7awalat — tsenna 15 d9i9a':'PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); }
   }catch(e){ $('#lerr').textContent='Ma kaynch internet'; }
 }
-$('#logout').onclick=()=>{ store.del('rw_pin'); PIN=''; stopCam(); $('#login').classList.add('on'); };
+$('#logout').onclick=()=>{ store.del('rw_pin'); PIN=''; setAdmin(false); document.querySelector('nav button').click(); stopCam(); $('#login').classList.add('on'); };
 
 /* ---------- data ---------- */
 async function refresh(){
@@ -300,6 +349,7 @@ async function refresh(){
     const r = await api({action:'list'});
     if(!r.ok){ if(r.err==='pin'){ $('#logout').click(); } return; }
     ITEMS = r.items||[];
+    if(r.admin && document.body.classList.contains('is-admin')) loadAdmin();
     $('#stPend').textContent = ITEMS.filter(i=>!i.ok).length;
     $('#stToday').textContent = r.today||0;
     renderList(); renderRecent(r.recent||[]);
@@ -402,6 +452,50 @@ async function stopCam(){
 $('#startCam').onclick = startCam; $('#stopCam').onclick = stopCam;
 $('#torch').onclick = async ()=>{ try{ torchOn=!torchOn; await scanner.applyVideoConstraints({advanced:[{torch:torchOn}]}); }catch(e){ toast('Dow ma kaynch f had tilifoun'); } };
 
+
+/* ---------- admin ---------- */
+let ADM = null;
+function setAdmin(on){ document.body.classList.toggle('is-admin', !!on); store.set('rw_admin', on?'1':''); if(on) loadAdmin(); }
+async function loadAdmin(extra){
+  try{
+    const r = await api(Object.assign({action:'admin'}, extra||{}));
+    if(!r.ok){ if(extra) toast('⚠️ '+r.err); return; }
+    if(r.msg) toast('✅ '+r.msg);
+    ADM = r; renderAdmin();
+  }catch(e){}
+}
+function renderAdmin(){
+  const r = ADM; if(!r) return;
+  const n = x => Number(x||0).toLocaleString('fr-FR');
+  $('#kOk').textContent=n(r.today.ok); $('#kVal').textContent=n(r.today.value)+' dh';
+  $('#kPend').textContent=n(r.pending); $('#kPendV').textContent=n(r.pendingValue)+' dh';
+  $('#kWarn').textContent=n(r.today.warn); $('#kNf').textContent=n(r.today.nf);
+  $('#admUpd').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const dv=Object.entries(r.days), mx=Math.max(1,...dv.map(d=>d[1]));
+  $('#bars').innerHTML=dv.map(([d,v])=>`<div class="b"><em>${v||''}</em><i style="height:${Math.round(v/mx*85)}%"></i><span>${d.slice(8)}/${d.slice(5,7)}</span></div>`).join('');
+  const bs=Object.entries(r.byStaff);
+  $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="card"><div class="dot" style="background:var(--ok);box-shadow:0 0 10px var(--ok)"></div><div class="m"><div class="c">${esc(k)}</div><div class="s">${v.other?v.other+' scans b mochkil':'bla mochkil'}</div></div><div class="p">${v.ok} ✓</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyoum.</div>';
+  $('#issN').textContent=r.issues.length||'';
+  $('#issues').innerHTML=r.issues.length?r.issues.map(scanCard).join(''):'<div class="empty">Walo 🎉</div>';
+  renderAll();
+  $('#staff').innerHTML=r.staff.map(s=>`<span class="chip">${s.a?'👑 ':''}${esc(s.n)}${s.a?'':`<button data-n="${esc(s.n)}" title="7iyed">✕</button>`}</span>`).join('')||'<div class="empty">Mazal 7ta staff.</div>';
+  document.querySelectorAll('#staff button').forEach(b=>b.onclick=()=>{ if(confirmDel(b.dataset.n)) loadAdmin({action:'adminPinDel', name:b.dataset.n}); });
+}
+function confirmDel(n){ return window.confirm ? confirm('7iyed '+n+'?') : true; }
+function scanCard(o){
+  const col=o.res.startsWith('✅')?'var(--ok)':o.res.startsWith('❌')?'var(--bad)':o.res.startsWith('⚠')?'var(--warn)':'var(--dup)';
+  return `<div class="card"><div class="dot" style="background:${col};box-shadow:0 0 10px ${col}"></div><div class="m"><div class="t">${esc(o.t)}</div><div class="c">${esc(o.c||'—')}${o.v?' · '+esc(o.v):''}</div><div class="s">${esc(o.res)} · ${esc(o.by)}${o.note?' · '+esc(o.note):''}</div></div><div class="p" style="font:600 12px Manrope,system-ui,sans-serif;text-align:right">${esc(o.at)}${o.p?'<br>'+dh(o.p):''}</div></div>`;
+}
+function renderAll(){
+  if(!ADM) return; const q=($('#aq').value||'').trim().toLowerCase();
+  const rows=ADM.recent.filter(o=>!q||[o.t,o.c,o.v,o.by,o.res].join(' ').toLowerCase().includes(q));
+  $('#allScans').innerHTML=rows.length?rows.map(scanCard).join(''):'<div class="empty">Walo.</div>';
+}
+$('#aq').oninput=renderAll;
+$('#addSt').onsubmit=e=>{ e.preventDefault(); const name=$('#stName').value.trim(), pin=$('#stPin').value.trim();
+  if(!name||!/^\d{4,8}$/.test(pin)){ toast('Smiya + PIN (4-8 ar9am)'); return; }
+  $('#stName').value=''; $('#stPin').value=''; loadAdmin({action:'adminPinSet', name, newPin:pin}); };
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -411,7 +505,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 /* ---------- boot ---------- */
 function start(name){ $('#whoName').textContent=name; refresh(); clearInterval(start._i); start._i=setInterval(refresh, 60000); }
 buildPad();
-if(PIN){ start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok){ $('#logout').click(); } else { $('#whoName').textContent=r.name; } }).catch(()=>{}); }
+if(PIN){ if(store.get('rw_admin')) document.body.classList.add('is-admin'); start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok){ $('#logout').click(); } else { $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }
 else $('#login').classList.add('on');
 </script>
 </body>

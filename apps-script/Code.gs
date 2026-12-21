@@ -16,7 +16,8 @@ const SCAN_TAB = '✅ Scans';
 /* ---------------- Menu f sheet ---------------- */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🐝 Retour')
-    .addItem('🔐 Zid / beddel PIN', 'pinAdd')
+    .addItem('🔐 Zid / beddel PIN (staff)', 'pinAdd')
+    .addItem('👑 Zid / beddel PIN Admin', 'pinAddAdmin')
     .addItem('🗑️ 7iyed PIN', 'pinRemove')
     .addItem('👥 Chkoun 3ndo PIN', 'pinList')
     .addToUi();
@@ -27,33 +28,45 @@ function pins_() {
   catch (e) { return {}; }
 }
 function savePins_(p) { PropertiesService.getScriptProperties().setProperty('PINS', JSON.stringify(p)); }
+// kol PIN: "Smiya" (staff) wla {n:"Smiya", a:1} (admin)
+function pinName_(v) { return typeof v === 'string' ? v : (v && v.n) || ''; }
+function pinIsAdmin_(v) { return !!(v && typeof v === 'object' && v.a); }
+function setPin_(name, pin, admin) {
+  name = String(name || '').trim(); pin = String(pin || '').trim();
+  if (!name) throw new Error('Smiya khawya');
+  if (!/^\d{4,8}$/.test(pin)) throw new Error('PIN khasso ykon 4 7ta 8 ar9am');
+  const all = pins_();
+  if (all[pin] && pinName_(all[pin]).toLowerCase() !== name.toLowerCase()) throw new Error('Had PIN deja 3nd chi wa7ed akhor');
+  Object.keys(all).forEach(k => { if (pinName_(all[k]).toLowerCase() === name.toLowerCase()) delete all[k]; });
+  all[pin] = admin ? { n: name, a: 1 } : name;
+  savePins_(all);
+}
+function delPin_(name) {
+  const all = pins_(); let c = 0;
+  Object.keys(all).forEach(k => { if (pinName_(all[k]).toLowerCase() === String(name).trim().toLowerCase()) { delete all[k]; c++; } });
+  savePins_(all); return c;
+}
 
-function pinAdd() {
+function pinAdd() { pinPrompt_(false); }
+function pinAddAdmin() { pinPrompt_(true); }
+function pinPrompt_(admin) {
   const ui = SpreadsheetApp.getUi();
-  const n = ui.prompt('Smiya dyal lbent', ui.ButtonSet.OK_CANCEL);
+  const n = ui.prompt(admin ? '👑 Smiya dyal l\'admin' : 'Smiya dyal staff', ui.ButtonSet.OK_CANCEL);
   if (n.getSelectedButton() !== ui.Button.OK || !n.getResponseText().trim()) return;
   const p = ui.prompt('PIN (4 7ta 8 ar9am)', ui.ButtonSet.OK_CANCEL);
   if (p.getSelectedButton() !== ui.Button.OK) return;
-  const pin = p.getResponseText().trim();
-  if (!/^\d{4,8}$/.test(pin)) { ui.alert('PIN khasso ykon 4 7ta 8 ar9am.'); return; }
-  const all = pins_();
-  Object.keys(all).forEach(k => { if (all[k] === n.getResponseText().trim()) delete all[k]; });
-  all[pin] = n.getResponseText().trim();
-  savePins_(all);
-  ui.alert('✅ PIN dyal ' + all[pin] + ' tzad.');
+  try { setPin_(n.getResponseText(), p.getResponseText(), admin); ui.alert('✅ PIN dyal ' + n.getResponseText().trim() + (admin ? ' (admin)' : '') + ' tzad.'); }
+  catch (e) { ui.alert('⚠️ ' + e.message); }
 }
 function pinRemove() {
   const ui = SpreadsheetApp.getUi();
   const n = ui.prompt('Smiya li bghiti t7iyed lih PIN', ui.ButtonSet.OK_CANCEL);
   if (n.getSelectedButton() !== ui.Button.OK) return;
-  const all = pins_(); let c = 0;
-  Object.keys(all).forEach(k => { if (all[k].toLowerCase() === n.getResponseText().trim().toLowerCase()) { delete all[k]; c++; } });
-  savePins_(all);
-  ui.alert(c ? '✅ T7iyed.' : 'Ma l9itch had smiya.');
+  ui.alert(delPin_(n.getResponseText()) ? '✅ T7iyed.' : 'Ma l9itch had smiya.');
 }
 function pinList() {
-  const names = Object.values(pins_());
-  SpreadsheetApp.getUi().alert(names.length ? '👥 ' + names.join(', ') : 'Mazal 7ta PIN.');
+  const v = Object.values(pins_());
+  SpreadsheetApp.getUi().alert(v.length ? '👥 ' + v.map(x => pinName_(x) + (pinIsAdmin_(x) ? ' 👑' : '')).join(', ') : 'Mazal 7ta PIN.');
 }
 
 /* ---------------- API ---------------- */
@@ -70,12 +83,20 @@ function json_(o) {
 function handle_(p) {
   try {
     if (p.action === 'ping') return { ok: true };
-    const who = checkPin_(String(p.pin || ''));
-    if (who === null) return { ok: false, err: 'pin' };
-    if (who === false) return { ok: false, err: 'locked' };
-    if (p.action === 'login') return { ok: true, name: who };
-    if (p.action === 'list') return Object.assign({ ok: true, name: who }, list_());
+    const u = checkPin_(String(p.pin || ''));
+    if (u === null) return { ok: false, err: 'pin' };
+    if (u === false) return { ok: false, err: 'locked' };
+    const who = u.name;
+    if (p.action === 'login') return { ok: true, name: who, admin: u.admin };
+    if (p.action === 'list') return Object.assign({ ok: true, name: who, admin: u.admin }, list_());
     if (p.action === 'scan') return scan_(p.code, who, !!p.force);
+    // ---- Admin ghir ----
+    if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
+    if (p.action === 'admin') return Object.assign({ ok: true }, admin_());
+    if (p.action === 'adminPinSet') { setPin_(p.name, p.newPin, false); return Object.assign({ ok: true, msg: 'PIN dyal ' + p.name + ' tzad' }, admin_()); }
+    if (p.action === 'adminPinDel') { const isAdm = Object.values(pins_()).some(v => pinIsAdmin_(v) && pinName_(v).toLowerCase() === String(p.name).toLowerCase());
+      if (isAdm) return { ok: false, err: 'Admin ma kayt7iyedch mn l\'app' };
+      delPin_(p.name); return Object.assign({ ok: true, msg: p.name + ' t7iyed' }, admin_()); }
     return { ok: false, err: 'action' };
   } catch (err) {
     return { ok: false, err: String(err && err.message || err) };
@@ -87,9 +108,9 @@ function checkPin_(pin) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('pinFails') || 0);
   if (fails >= 15) return false;
-  const name = pins_()[pin];
-  if (!name) { cache.put('pinFails', String(fails + 1), 900); return null; }
-  return name;
+  const v = pins_()[pin];
+  if (!v) { cache.put('pinFails', String(fails + 1), 900); return null; }
+  return { name: pinName_(v), admin: pinIsAdmin_(v) };
 }
 
 /* ---------------- Lista ---------------- */
@@ -121,6 +142,41 @@ function list_() {
       t: String(r[1]), c: String(r[2]), res: String(r[6]), by: String(r[7]) }));
   }
   return { items: items, today: todayCount, recent: recent };
+}
+
+/* ---------------- Admin ---------------- */
+function admin_() {
+  const tz = 'Africa/Casablanca';
+  const sc = SpreadsheetApp.getActive().getSheetByName(SCAN_TAB);
+  const sl = sc.getLastRow();
+  const rows = sl > 1 ? sc.getRange(2, 1, sl - 1, 10).getValues() : [];
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const days = {}; for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days[Utilities.formatDate(d, tz, 'yyyy-MM-dd')] = 0; }
+  const byStaff = {}; let okAll = 0, warnToday = 0, nfToday = 0, valToday = 0;
+  const issues = [], recent = [];
+  rows.forEach(r => {
+    if (!(r[0] instanceof Date)) return;
+    const d = Utilities.formatDate(r[0], tz, 'yyyy-MM-dd'); const res = String(r[6]);
+    const ok = res.indexOf('✅') === 0;
+    if (ok) { okAll++; if (d in days) days[d]++; }
+    if (d === today) {
+      const st = byStaff[r[7]] = byStaff[r[7]] || { ok: 0, other: 0 };
+      if (ok) { st.ok++; valToday += Number(r[5]) || 0; } else st.other++;
+      if (res.indexOf('⚠') === 0) warnToday++; if (res.indexOf('❌') === 0) nfToday++;
+    }
+  });
+  rows.slice(-300).reverse().forEach(r => {
+    if (!(r[0] instanceof Date)) return;
+    const o = { at: Utilities.formatDate(r[0], tz, 'dd/MM HH:mm'), t: String(r[1]), c: String(r[2]), v: String(r[3]),
+      p: r[5], res: String(r[6]), by: String(r[7]), where: String(r[8]), note: String(r[9]) };
+    if (recent.length < 60) recent.push(o);
+    if (!/^[✅🔁]/.test(o.res) && issues.length < 40) issues.push(o);
+  });
+  const staff = Object.values(pins_()).map(v => ({ n: pinName_(v), a: pinIsAdmin_(v) }));
+  const l = list_();
+  return { today: { ok: Object.values(byStaff).reduce((a, b) => a + b.ok, 0), warn: warnToday, nf: nfToday, value: valToday },
+    pending: l.items.filter(i => !i.ok).length, pendingValue: l.items.filter(i => !i.ok).reduce((a, i) => a + (Number(i.p) || 0), 0),
+    okAll: okAll, byStaff: byStaff, days: days, issues: issues, recent: recent, staff: staff };
 }
 
 /* ---------------- Scan ---------------- */
