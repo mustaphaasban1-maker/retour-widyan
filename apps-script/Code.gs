@@ -88,7 +88,7 @@ function handle_(p) {
     if (u === false) return { ok: false, err: 'locked' };
     const who = u.name;
     if (p.action === 'login') return { ok: true, name: who, admin: u.admin };
-    if (p.action === 'list') return Object.assign({ ok: true, name: who, admin: u.admin }, list_());
+    if (p.action === 'list') { const l = list_(who); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
     if (p.action === 'scan') return scan_(p.code, who, !!p.force);
     // ---- Admin ghir ----
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
@@ -114,7 +114,7 @@ function checkPin_(pin) {
 }
 
 /* ---------------- Lista ---------------- */
-function list_() {
+function list_(who) {
   const sh = SpreadsheetApp.getActive().getSheetByName(LIST_TAB);
   const last = sh.getLastRow();
   const items = [];
@@ -128,20 +128,20 @@ function list_() {
   }
   const sc = SpreadsheetApp.getActive().getSheetByName(SCAN_TAB);
   const today = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
-  let todayCount = 0; const recent = [];
+  let todayCount = 0, mine = 0; const recent = [];
   const sl = sc.getLastRow();
   if (sl > 1) {
     const n = Math.min(sl - 1, 300);
     const rows = sc.getRange(sl - n + 1, 1, n, 8).getValues();
     rows.forEach(r => {
       if (r[0] instanceof Date && Utilities.formatDate(r[0], 'Africa/Casablanca', 'yyyy-MM-dd') === today
-          && String(r[6]).indexOf('✅') === 0) todayCount++;
+          && String(r[6]).indexOf('✅') === 0) { todayCount++; if (who && r[7] === who) mine++; }
     });
     rows.slice(-15).reverse().forEach(r => recent.push({
       at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Africa/Casablanca', 'HH:mm') : '',
       t: String(r[1]), c: String(r[2]), res: String(r[6]), by: String(r[7]) }));
   }
-  return { items: items, today: todayCount, recent: recent };
+  return { items: items, today: todayCount, mine: mine, recent: recent };
 }
 
 /* ---------------- Admin ---------------- */
