@@ -220,6 +220,19 @@ body.is-admin .stats{display:none}
 body.nobon .lockmsg{display:block}
 .scanner.checking{box-shadow:0 0 0 3px var(--honey),0 30px 60px rgba(0,0,0,.45);animation:chk .8s ease-in-out infinite}
 @keyframes chk{50%{box-shadow:0 0 0 1px var(--honey),0 30px 60px rgba(0,0,0,.45)}}
+
+#fx{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(4,14,26,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#fx.on{display:flex;animation:fade .12s ease-out}
+.fxc{text-align:center;padding:26px 30px 22px;border-radius:30px;background:rgba(255,248,236,.96);min-width:220px;max-width:82vw;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:pop .28s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes pop{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
+.fxc svg{width:96px;height:96px;display:block;margin:0 auto 8px}
+.fxc .ring{fill:none;stroke:var(--fxc,#34C759);stroke-width:6;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;transform:rotate(-90deg);transform-origin:60px 60px;animation:draw .42s ease-out forwards}
+.fxc .mark{fill:none;stroke:var(--fxc,#34C759);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:draw .26s .34s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fxc.bad{animation:pop .28s cubic-bezier(.2,.9,.3,1.25), shake1 .32s .62s}
+@keyframes shake1{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fxt{font:800 22px "Playfair Display",Georgia,serif;color:var(--navy)}
+.fxs{margin-top:4px;font:700 13px Montserrat,system-ui,sans-serif;color:#6b7380;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -339,6 +352,7 @@ body.nobon .lockmsg{display:block}
 </nav>
 
 <div id="res"><div class="sheet" id="sheet"></div></div>
+<div id="fx"><div class="fxc"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="52"/><path class="mark" d=""/></svg><div class="fxt"></div><div class="fxs"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -368,13 +382,13 @@ function beep(kind){
     if(AC.state==='suspended') AC.resume();
     const good = kind==='ok';
     // Dazt: 3 notes tal3in (sine). Ma daztch: buzzer ghlid (square) 2 merrat.
-    const seq = good ? [[880,.09,'sine'],[1175,.09,'sine'],[1568,.22,'sine']] : [[196,.22,'square'],[147,.38,'square']];
+    const seq = good ? [[880,.08,'sine'],[1175,.08,'sine'],[1568,.2,'sine']] : [[185,.26,'square']];
     let t = AC.currentTime;
     seq.forEach(([f,d,tp])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=tp; o.frequency.value=f;
       const vol = good ? .55 : .28;
       g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.setValueAtTime(vol,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d);
       o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d+(good?.02:.06); });
-    if (navigator.vibrate) navigator.vibrate(good?60:[180,80,180]);
+    if (navigator.vibrate) navigator.vibrate(good?50:150);
   }catch(e){}
 }
 
@@ -458,7 +472,21 @@ const LOOK = {
   err: {c:'var(--bad)', i:'!', h:'Mochkil'},
   pend:{c:'var(--honey)',i:'…',h:'Kaytsjjel…'}
 };
+function showFx(good, title, sub, ms){
+  const fx = $('#fx'); const old = fx.querySelector('.fxc'); const c = old.cloneNode(true); old.replaceWith(c);
+  c.classList.toggle('bad', !good); c.style.setProperty('--fxc', good ? '#34C759' : '#FF3B30');
+  c.querySelector('.mark').setAttribute('d', good ? 'M37 62 L53 77 L84 45' : 'M43 43 L77 77 M77 43 L43 77');
+  c.querySelector('.fxt').textContent = title; c.querySelector('.fxs').textContent = sub || '';
+  fx.classList.add('on'); clearTimeout(showFx._t); showFx._t = setTimeout(()=>fx.classList.remove('on'), ms);
+}
+$('#fx').onclick = ()=>{ clearTimeout(showFx._t); $('#fx').classList.remove('on'); };
 function showRes(kind, d, opts={}){
+  if(kind!=='warn' && kind!=='pend'){
+    const L = LOOK[kind]||LOOK.err; const sub = d ? [d.c, d.v].filter(Boolean).map(noEmo).join(' · ') || (d.code||'') : '';
+    $('#res').classList.remove('on'); busy=false;
+    showFx(kind==='ok', L.h, kind==='ok' ? sub : (d&&d.msg ? noEmo(d.msg) : sub), kind==='ok' ? 950 : 1900);
+    return;
+  }
   const L = LOOK[kind]||LOOK.err;
   const sh = $('#sheet'); sh.style.setProperty('--c', L.c); sh.className='sheet'+(kind==='pend'?' pending':'');
   const det = d && (d.c||d.v||d.a) ? `<div class="det">
@@ -485,15 +513,15 @@ $('#res').onclick = e => { if(e.target.id==='res' && !$('#sheet').classList.cont
 let CODES = new Set(), DONE = new Set(), Q = Promise.resolve(), QB = 0;
 function bump(n){ $('#stToday').textContent = Math.max(0,(+$('#stToday').textContent||0)+n); $('#stMine').textContent = Math.max(0,(+$('#stMine').textContent||0)+n); }
 function markItem(code, ok){ const it=ITEMS.find(i=>i.t===code); if(it){ it.ok=ok; renderList(); } }
-async function sendScan(raw, code, tries, bonId){
+async function sendScan(raw, code, tries, bonObj){
   try{
-    const r = await api({action:'scan', code: raw, bon: bonId});
+    const r = await api({action:'scan', code: raw, bon: bonObj ? bonObj.id : ''});
     if(r.ok && (r.res==='ok' || r.res==='dup')) return;
-    DONE.delete(code); bump(-1); markItem(code,false); if(BON&&BON.id===bonId){ BON.ok--; BON.bad++; renderBon(); }
+    DONE.delete(code); bump(-1); markItem(code,false); if(bonObj && BON===bonObj){ BON.ok--; BON.bad++; renderBon(); }
     if(!r.ok && r.err==='pin'){ doLogout(); return; }
     beep('nf'); busy=true; showRes(r.res||'err', Object.assign({code}, r), {force: r.res==='warn' && r.canForce, msg: r.msg||r.err});
   }catch(e){
-    if(tries<4){ await new Promise(ok=>setTimeout(ok, 2500*(tries+1))); return sendScan(raw, code, tries+1, bonId); }
+    if(tries<4){ await new Promise(ok=>setTimeout(ok, 2500*(tries+1))); return sendScan(raw, code, tries+1, bonObj); }
     DONE.delete(code); bump(-1); markItem(code,false);
     beep('nf'); busy=true; showRes('err',{code,msg:'Ma tsjjlatch (internet) — 3awd scan'});
   }
@@ -508,13 +536,13 @@ async function doScan(raw, force){
   if(!force && CODES.has(code)){
     DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); }
     beep('ok'); setTimeout(maybeAutoClose, 0); showRes('ok', known?{code, c:known.c, v:known.v, a:known.a, p:known.p, msg:'Retour reçu'}:{code, msg:'Retour reçu'});
-    const bid = BON?BON.id:''; QB++; Q = Q.then(()=>sendScan(raw, code, 0, bid)).finally(()=>{ QB--; });
+    const bid = BON; QB++; Q = Q.then(()=>sendScan(raw, code, 0, bid)).finally(()=>{ QB--; });
     Q.then(()=>{ clearTimeout(doScan._r); doScan._r=setTimeout(refresh, 4000); });
     return;
   }
   busy = true;
   document.querySelector('.scanner').classList.add('checking');
-  try{
+  try{ await Q;
     const r = await api({action:'scan', code: raw, force: !!force, bon: BON?BON.id:''});
     document.querySelector('.scanner').classList.remove('checking');
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
@@ -627,11 +655,22 @@ function openBonDialog(pref){
     const ref = $('#bRef').value.replace(/\D/g,''), t = parseInt($('#bTot').value,10), d = $('#bDate') ? $('#bDate').value : '';
     if(ref.length<3){ toast("Kteb ra9m l'bon"); $('#bRef').focus(); return; }
     if(!(t>0)){ toast("Kteb total commandes"); $('#bTot').focus(); return; }
-    $('#bGo').disabled = true;
-    try{ const r = pref.add && BON ? await api({action:'bonAdd', bon:BON.id, total:t, ref:'BRS '+ref, date:d})
-                               : await api({action:'bonOpen', total:t, ref:'BRS '+ref, date:d});
-      if(!r.ok){ toast(r.err); $('.msg').textContent = r.err; $('#bGo').disabled=false; return; }
-      BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
+    // Instantané: l'bon kaytfta7 daba, w kaytsjjel f l'khalfiya
+    const R = 'BRS '+ref; closeRes(); beep('ok');
+    if(pref.add && BON){
+      const b = BON, pr = b.ref, pt = b.total;
+      b.total += t; b.miss = Math.max(0, b.total-b.ok); b.ref = (b.ref ? b.ref+' + ' : '') + R; renderBon();
+      QB++; Q = Q.then(async ()=>{ try{ const r = await api({action:'bonAdd', bon:b.id, total:t, ref:R, date:d});
+          if(!r.ok){ b.total=pt; b.ref=pr; renderBon(); beep('nf'); showFx(false,"Bon ma tzadch", r.err, 2800); } }
+        catch(e){ b.total=pt; b.ref=pr; renderBon(); beep('nf'); showFx(false,"Bon ma tzadch","Ma kaynch internet",2800); } }).finally(()=>{ QB--; });
+    } else {
+      const b = { id:'', ref:R, total:t, ok:0, bad:0, miss:t, status:'Mfto7', d: d ? d.split('-').reverse().join('/') : '' };
+      BON = b; renderBon();
+      QB++; Q = Q.then(async ()=>{ try{ const r = await api({action:'bonOpen', total:t, ref:R, date:d});
+          if(r.ok){ b.id = r.bon.id; if(r.msg){ b.ref = r.bon.ref; b.total = r.bon.total; renderBon(); } }
+          else { if(BON===b){ BON=null; renderBon(); } beep('nf'); showFx(false,"Bon ma tsjjelch", r.err, 2800); } }
+        catch(e){ if(BON===b){ BON=null; renderBon(); } beep('nf'); showFx(false,"Bon ma tsjjelch","Ma kaynch internet",2800); } }).finally(()=>{ QB--; });
+    }
   };
 }
 // Ila kan bon mfto7 w bghaw bon akhor: kansseddo l'9dim (bla écran) 9bel
@@ -648,8 +687,8 @@ $('#bonOther').onclick = ()=>{ if(!BON) return openBonDialog();
 
 async function closeBonNow(){
   if(!BON) return;
-  const id = BON.id;
-  try{ await Q; const r = await api({action:'bonClose', bon:id});
+  const bo = BON;
+  try{ await Q; if(!bo.id){ toast("L'bon mazal ma tsjjelch"); return; } const r = await api({action:'bonClose', bon:bo.id});
     if(!r.ok){ toast(r.err); if($('#bClose')) $('#bClose').disabled=false; return; }
     const b = r.bon; BON = null; renderBon();
     const sh=$('#sheet'); sh.style.setProperty('--c', b.miss?'var(--bad)':'var(--ok)'); sh.className='sheet';
