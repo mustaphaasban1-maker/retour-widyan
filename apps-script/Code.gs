@@ -289,6 +289,7 @@ function bonOpen_(who, total, ref, qr, date) {
     if (m) dBon = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
     if (sh.getRange(1, 12).getValue() !== 'Date bon') sh.getRange(1, 12).setValue('Date bon').setFontWeight('bold').setBackground('#0D2A4A').setFontColor('#F2A541');
     sh.appendRow([id, new Date(), who, ref.slice(0, 40), total, 0, 0, total, '', 'Mfto7', qr, dBon]);
+    sh.getRange(sh.getLastRow(), 12).setNumberFormat('dd/mm/yyyy');
     return { ok: true, bon: { id: id, at: '', by: who, ref: String(ref || ''), total: total, ok: 0, bad: 0, miss: total, status: 'Mfto7', d: Utilities.formatDate(dBon, 'Africa/Casablanca', 'dd/MM/yyyy') } };
   } finally { lock.releaseLock(); }
 }
