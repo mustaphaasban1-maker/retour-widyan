@@ -388,7 +388,9 @@ body.is-admin nav button.stf{display:none}
 .ev .w{font-size:13px;color:var(--ink2);margin-top:3px}
 
 /* ---- admin: ghir Analyse ---- */
-body.is-admin nav button[data-v="vHome"],body.is-admin nav button[data-v="vList"]{display:none!important}
+body.is-admin nav button[data-v="vHome"],body.is-admin nav button[data-v="vList"],body.is-admin nav button[data-v="vShip"]{display:none!important}
+nav button{position:relative}
+nav .nb{display:inline-block;vertical-align:1px;margin-left:5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:linear-gradient(180deg,#3CC77A,#1F8F52);color:#fff;font:700 11px/18px inherit;font-style:normal}
 .shp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .shp .days{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 12px;padding:0 2px 2px}
 .shp .days button{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}
@@ -466,10 +468,6 @@ OneSignalDeferred.push(async function(OneSignal) {
     </div>
     <div class="tiles" id="tiles"></div>
 
-    <div class="sec" id="shBox" hidden><h2>Agadir w COLIIX: khrjou? <span id="shN"></span></h2>
-      <div class="hint" id="shHint" style="margin:-4px 0 10px"></div>
-      <div class="list" id="shL"></div>
-      <div id="shDoneW" hidden><h2 style="font-size:14px;margin:14px 0 8px;color:var(--ink2)">Khrjou lyouma</h2><div class="list" id="shD"></div></div></div>
     <div class="sec" id="evBox" hidden><h2>Tbeddlo lyouma <span id="evN"></span></h2><div id="ev"></div></div>
     <div id="agBox" hidden>
       <div class="sec"><h2>Agadir <span id="agN"></span></h2>
@@ -490,6 +488,13 @@ OneSignalDeferred.push(async function(OneSignal) {
     <div class="sec"><h2>Commandes b taghyir <span id="tjN"></span></h2>
       <div class="hint" style="margin:-4px 0 10px">Ma dakhlinch f l'ar9am li l'fou9. Wjjed kol wa7da kima mktouba.</div>
       <div id="tjCu"></div></div>
+  </section>
+
+  <section class="view" id="vShip">
+    <div class="sec" id="shBox" style="margin-top:0"><h2>Agadir w COLIIX: khrjou? <span id="shN"></span></h2>
+      <div class="hint" id="shHint" style="margin:-4px 0 10px"></div>
+      <div class="list" id="shL"></div>
+      <div id="shDoneW" hidden><h2 style="font-size:14px;margin:14px 0 8px;color:var(--ink2)">Khrjou lyouma</h2><div class="list" id="shD"></div></div></div>
   </section>
 
   <section class="view" id="vList">
@@ -533,6 +538,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
 <nav>
   <button class="on" data-v="vHome">Lyouma</button>
+  <button data-v="vShip">Agadir/COLIIX<i class="nb" id="shNav" hidden></i></button>
   <button data-v="vList">Lista</button>
   <button class="adm" data-v="vAn">Analyse</button>
   <button class="adm" data-v="vAdmin">Staff</button>
@@ -690,7 +696,7 @@ function render(){
   $('#agCustom').hidden = !A.custom.length;
   $('#upd').textContent = 'Last update '+r.at;
   const SHL = (r.going||[]).filter(x=>x.kind), SHD = r.shipToday||[];
-  $('#shBox').hidden = !SHL.length && !SHD.length; $('#shN').textContent = SHL.length||'';
+  $('#shN').textContent = SHL.length||''; $('#shNav').hidden = !SHL.length; $('#shNav').textContent = SHL.length;
   $('#shHint').textContent = r.canShip ? 'Clicki "Khrjat" mlli tsellem l\'colis.' : 'Ayoub wla Brahim kaycliquiw "Khrjat" mlli ysellmo l\'colis.';
   const kb = k=>`<span class="k${k==='COLIIX'?' col':''}">${k.toUpperCase()}</span>`;
   $('#shL').innerHTML = SHL.length ? SHL.map(x=>`<div class="shpd"><div>${kb(x.kind)}${x.late?`<span class="ltb" style="margin:0 0 5px">Mt2akhra mn ${esc(x.day)}</span>`:''}<div class="p" dir="auto">${x.qty>1?x.qty+' × ':''}${esc(PK[x.prod]||x.prod)}</div><div class="s">${esc(x.name)}${x.city?', '+esc(x.city):''}</div></div>${r.canShip?`<button class="okb" data-sk="${x.sk}">Khrjat ✓</button>`:''}</div>`).join('') : '<div class="empty">Kolchi khrej.</div>';
