@@ -386,6 +386,21 @@ body.is-admin nav button.stf{display:none}
 .ev .o{font-size:14px;color:var(--ink3);text-decoration:line-through;line-height:1.5}
 .ev .n{font-size:15.5px;font-weight:600;line-height:1.5}
 .ev .w{font-size:13px;color:var(--ink2);margin-top:3px}
+
+/* ---- admin: ghir Analyse ---- */
+body.is-admin nav button[data-v="vHome"],body.is-admin nav button[data-v="vList"]{display:none!important}
+.shp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.shp .days{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 12px;padding:0 2px 2px}
+.shp .days button{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.shp .days button.on{background:linear-gradient(180deg,#E9CF92,#C9A45C);color:#1a1408;border-color:transparent}
+.shp .days input{flex:none;background:transparent;border:1px solid var(--line);color:var(--ink2);border-radius:999px;padding:6px 10px;font:500 13px inherit;font-family:inherit;color-scheme:dark}
+.shp .pr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.shp .pr:last-of-type{border-bottom:0}
+.shp .pr b{font-size:30px;font-weight:600;color:var(--gold2);font-variant-numeric:tabular-nums}
+.shp .pr .nm{font-size:17px;font-weight:600}
+.shp .pr .nm small{display:block;font-size:12.5px;font-weight:500;color:var(--mod,#9B8CFF);margin-top:2px}
+.shp .tot{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-top:8px}
+.shp .pend{margin-top:10px;font-size:13.5px;color:var(--ink2);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 11px}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -465,6 +480,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
   <section class="view" id="vAn">
     <div class="an-h"><h2>Analyse</h2><small id="anAt"></small></div>
+    <div class="shp" id="anShip"></div>
     <div id="anAl"></div>
     <div class="seg" id="anSeg"><button data-k="d7">7 ayam</button><button data-k="d30" class="on">30 youm</button><button data-k="d90">90 youm</button></div>
     <div class="kg" id="anK"></div>
@@ -534,7 +550,8 @@ async function tryLogin(auto){
     if(!auto || pin.length===8){ $('#lerr').textContent='PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); }
   }catch(e){ if(!auto) $('#lerr').textContent='Ma kaynch internet'; }
 }
-function setAdmin(on){ document.body.classList.toggle('is-admin', !!on); store.set('cm_admin', on?'1':''); if(on) loadStaff(); }
+function setAdmin(on){ document.body.classList.toggle('is-admin', !!on); store.set('cm_admin', on?'1':''); if(on){ loadStaff(); goView('vAn'); } }
+function goView(v){ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v)); if(v==='vAn' && !AN && typeof loadAn==='function') loadAn(false); }
 function doLogout(){ try{ OneSignalDeferred.push(OS=>OS.logout()); }catch(e){} store.del('cm_pin'); PIN=''; setAdmin(false); $('#login').classList.add('on'); }
 $('#logout').onclick=()=>{ if(confirm('Bghiti tkhrej?')) doLogout(); };
 
@@ -692,9 +709,27 @@ async function loadAn(fresh){
   catch(e){ $('#anAt').textContent = 'Ma t9raych'; }
 }
 function txCls(t, good, bad){ return t==null?'':(t>=good?'good':t>=bad?'mid':'bad'); }
+let SHIPD = null;
+function renderShip(){
+  const r = AN; if(!r) return;
+  const days = r.ship||[]; if(!SHIPD) SHIPD = r.today;
+  const lab = d => { const [y,m,dd]=d.split('-'); return d===r.today?'Lyouma':dd+'/'+m; };
+  const chips = [r.today, ...days.map(x=>x.d).filter(d=>d!==r.today)].slice(0,8);
+  const S = days.find(x=>x.d===SHIPD) || {n:0,ly:0,jd:0,lyT:0,jdT:0,ok:0};
+  const row = (n,v,t)=>`<div class="pr"><div class="nm" dir="rtl" style="text-align:left">${n}${t?`<small dir="ltr">mnhom ${t} b taghyir</small>`:''}</div><b>${v}</b></div>`;
+  const P = r.shipPend||{n:0};
+  $('#anShip').innerHTML = `<h2 style="margin:0 0 10px;font-size:17px">Khrjo</h2>
+    <div class="days">${chips.map(d=>`<button data-d="${d}" class="${d===SHIPD?'on':''}">${lab(d)}</button>`).join('')}<input type="date" id="shipPick" value="${SHIPD}" max="${r.today}"></div>
+    ${row('باقة اليسر',S.ly,S.lyT)}${row('باقة اليسر الجديدة',S.jd,S.jdT)}${S.ok?row('Okhrin (bla pack)',S.ok,0):''}
+    <div class="tot"><span>${S.n} commande khrjat (ticket)</span><span>${S.ly+S.jd} pack</span></div>
+    ${SHIPD===r.today && P.n?`<div class="pend"><div style="margin-bottom:6px">Mazal ghadi ykhrjo lyouma (${P.n} commande):</div><div style="display:flex;justify-content:space-between"><span dir="rtl">باقة اليسر</span><b style="color:var(--ink)">${P.ly}${P.lyT?` <small style="color:var(--mod);font-weight:500">(${P.lyT} taghyir)</small>`:''}</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span dir="rtl">باقة اليسر الجديدة</span><b style="color:var(--ink)">${P.jd}${P.jdT?` <small style="color:var(--mod);font-weight:500">(${P.jdT} taghyir)</small>`:''}</b></div></div>`:''}`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('#anShip .days button'); if(b){ SHIPD=b.dataset.d; renderShip(); } });
+document.addEventListener('change',e=>{ if(e.target.id==='shipPick' && e.target.value){ SHIPD=e.target.value; renderShip(); } });
 function renderAn(){
   const r = AN; if(!r) return;
   $('#anAt').textContent = 'Update '+r.at;
+  renderShip();
   $('#anAl').innerHTML = r.alerts.length ? r.alerts.map(a=>`<div class="al ${a.l}"><i></i><div>${esc(a.t)}</div></div>`).join('') : '<div class="al ok"><i></i><div>Ma kayn 7ta mochkil kbir daba.</div></div>';
   document.querySelectorAll('#anSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===ANK));
   const k = r.kpi[ANK];
@@ -762,7 +797,7 @@ function osSetup(name){
 }
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && PIN) refresh(); });
 buildPad();
-if(PIN){ if(store.get('cm_admin')) document.body.classList.add('is-admin'); start(store.get('cm_name')||'');
+if(PIN){ if(store.get('cm_admin')){ document.body.classList.add('is-admin'); goView('vAn'); } start(store.get('cm_name')||'');
   api({action:'login'}).then(r=>{ if(!r.ok && r.err==='pin') doLogout(); else if(r.ok){ $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }
 else $('#login').classList.add('on');
 

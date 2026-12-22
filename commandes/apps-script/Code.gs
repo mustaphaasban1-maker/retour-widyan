@@ -411,6 +411,15 @@ function notifyTaghyir() {
 }
 
 /* ---------------- 📊 Analyse (ghir admin) ---------------- */
+// Chhal mn باقة اليسر / الجديدة f commande (taghyir dakhl), w wach fiha taghyir
+function packCount_(prod, qty) {
+  const s = cleanTx_(prod), std = packKey_(prod).std, q = Number(qty) || 1, out = { ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 };
+  const rx = /(?:(\d{1,2})\s*)?باق(?:ة|ات)\s*اليسر(\s*الجديدة)?/g; let m, hit = false;
+  while ((m = rx.exec(s))) { hit = true; const n = (Number(m[1]) || 1) * q, k = m[2] ? 'jd' : 'ly'; out[k] += n; if (!std) out[k + 'T'] += n; }
+  if (!hit) out.ok += q;
+  return out;
+}
+
 function reasonCat_(r) {
   const s = String(r || '').toLowerCase();
   if (!s.trim()) return '(bla sabab)';
@@ -456,7 +465,7 @@ function analyse_() {
     const k = String(x.r[10] || '').trim();
     const res = /^livr/i.test(k) ? 'liv' : /^change/i.test(k) ? 'chg' : /retour/i.test(k) ? 'ret' : 'pend';
     return { d: x.d, res: res, k: k, recu: /re[çc]u/i.test(k), city: String(x.r[6] || '').trim(), v: num(x.r[7]),
-      std: packKey_(x.r[1]).std, jad: /الجديدة/.test(String(x.r[1])), reason: String(x.r[12] || '').trim() };
+      std: packKey_(x.r[1]).std, jad: /الجديدة/.test(String(x.r[1])), reason: String(x.r[12] || '').trim(), p: String(x.r[1] || '') };
   });
 
   // 2) Digylog: colis f triq
@@ -562,6 +571,14 @@ function analyse_() {
       tx: den ? Math.round(100 * conf / den) : null });
   }
 
+  // Khrjo kol nhar (tarikh dyal ticket f Etat finale): باقة اليسر w الجديدة, taghyir dakhl
+  const ship = {};
+  fin.forEach(x => { if (!x.d || ago(x.d) > 60) return; const k = Utilities.formatDate(x.d, tz, 'yyyy-MM-dd');
+    const S = ship[k] = ship[k] || { d: k, n: 0, ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 };
+    const c = packCount_(x.p, 1); S.n++; ['ly', 'jd', 'lyT', 'jdT', 'ok'].forEach(f => S[f] += c[f]); });
+  const pend = { n: 0, ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 };
+  (data_().going || []).forEach(g => { const c = packCount_(g.prod, g.qty); pend.n++; ['ly', 'jd', 'lyT', 'jdT', 'ok'].forEach(f => pend[f] += c[f]); });
+
   // Retournée li mazal ma wslat (machi Retour reçu)
   const notBack = fin.filter(x => x.res === 'ret' && !x.recu && ago(x.d) >= 10 && ago(x.d) <= 60);   // 9bel kant 'Retournée' hiya natija lkhra
 
@@ -589,6 +606,7 @@ function analyse_() {
     reasons: reasons, stuckG: Object.values(sg).sort((a, b) => b.n - a.n),
     stuck: stuck.slice(0, 60).map(x => ({ st: x.st, days: x.days, v: x.v, c: x.c, city: x.city, trk: x.trk })),
     conf14: conf14, pending: Object.keys(pending).map(k => ({ k: k, n: pending[k][0], old: pending[k][2] || 0 })),
+    ship: Object.values(ship).sort((a, b) => a.d < b.d ? 1 : -1), shipPend: pend, today: Utilities.formatDate(today, tz, 'yyyy-MM-dd'),
     notBack: { n: notBack.length, v: notBack.reduce((s, x) => s + x.v, 0) }, alerts: al, gTxRet: Math.round(gTx * 1000) / 10 };
   try { cache.put('analyse', JSON.stringify(res), 600); } catch (e) {}
   return res;
