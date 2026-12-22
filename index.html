@@ -245,7 +245,7 @@ body.is-admin nav button.stf{display:none}
 #login .lg{position:relative;z-index:1}
 
 /* camera: video kaymla l'cadre, bla cadre dyal library */
-.target{inset:20% 12%}
+.target{inset:30% 5%}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 .scanner.live #vid{opacity:1}
 </style>
@@ -578,7 +578,10 @@ $('#manual').onsubmit = e => { e.preventDefault(); const v=$('#code').value; $('
 /* ---------- camera ---------- */
 /* Camera dyalna: video kat3mmer l'cadre, w kan9raw l'west dyal l'image (b7al l'cadre dhabi) */
 let STREAM = null, DEC = null; const CV = document.createElement('canvas'), CX = CV.getContext('2d', {willReadFrequently:true});
-function onCode(txt){ const c=parseCode(txt); const now=Date.now();
+function onCode(txt){
+  // QR dyal Digylog (tk...) ma fihch tracking -> nwjjhou l barcode
+  if(/^\s*tk[0-9a-z]{10,}\s*$/i.test(txt)){ const n=Date.now(); if(!onCode._h || n-onCode._h>4000){ onCode._h=n; beep('bad'); toast("Had QR ma fihch tracking. Scani l'barcode (l'khtout) li fih S…"); } return; }
+  const c=parseCode(txt); const now=Date.now();
   // nfs l'code ma kayt3awdch: camera katb9a tchouf nfs ticket -> ntjahlouh
   if(!c || DONE.has(c)) return;
   if(c===lastCode && now-lastAt<30000){ lastAt=now; return; }
@@ -599,9 +602,10 @@ async function scanLoop(){
   if(!scanner) return;
   const v = $('#vid');
   if(v.readyState >= 2 && v.videoWidth){
-    const vw = v.videoWidth, vh = v.videoHeight, s = Math.min(vw, vh) * 0.9, N = 640;
-    CV.width = N; CV.height = N;
-    CX.drawImage(v, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, N, N);
+    // l'barcode 3rid: kan9raw 3rd kaml w west dyal l'toul
+    const vw = v.videoWidth, vh = v.videoHeight, sw = vw * 0.96, sh = Math.min(vh * 0.7, sw), N = 900;
+    CV.width = N; CV.height = Math.round(N * sh / sw);
+    CX.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, CV.width, CV.height);
     try{ const r = await DEC.qrcode.decodeAsync(CV); if(r && r.text) onCode(r.text); }catch(e){}
   }
   if(scanner) setTimeout(scanLoop, 60);
@@ -682,7 +686,7 @@ function renderBon(){
   $('#bonTot').textContent = BON.total;
   $('#bonRef').textContent = (BON.ref||'')+(BON.d?(', '+BON.d.slice(0,5)):'');
   const full = BON.ok>=BON.total; $('#bonPill').textContent = full?'Kaml':'Mfto7'; $('#bonPill').classList.toggle('ok', full);
-  $('#face').innerHTML = '<button class="btn small" type="button">Fta7 camera</button><div class="say">Wjjah camera l QR wla barcode dyal ticket</div>';
+  $('#face').innerHTML = '<button class="btn small" type="button">Fta7 camera</button><div class="say">Wjjah camera l barcode (l\'khtout) dyal ticket</div>';
   $('#liveCount').textContent = BON.ok+' / '+BON.total;
 }
 function sheetOpen(html){ const sh=$('#sheet'); sh.style.setProperty('--c','var(--accent)'); sh.className='sheet'; sh.innerHTML=html; $('#res').classList.add('on'); busy=true; clearTimeout(showRes._t); }
