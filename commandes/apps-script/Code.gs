@@ -76,7 +76,7 @@ function handle_(p) {
     if (u === null) return { ok: false, err: 'pin' };
     if (u === false) return { ok: false, err: 'locked' };
     if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
-    if (p.action === 'data') return Object.assign({ ok: true, name: u.name, admin: u.admin }, data_());
+    if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin }, data_()); }
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
     if (p.action === 'adminPinSet') { setPin_(p.name, p.newPin, false); return { ok: true, msg: 'PIN dyal ' + p.name + ' tzad', staff: staff_() }; }

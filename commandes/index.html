@@ -294,12 +294,13 @@ body.is-admin nav button.stf{display:none}
       <div class="l">Commandes confirmées li ghadi ykhrjo</div>
       <div class="n num"><span id="kConf">—</span> <span style="font-size:18px;font-weight:500">colis</span></div>
       <div class="v" id="kTot">—</div>
+      <button class="btn ghost small" id="rf2" style="position:absolute;right:16px;top:16px;z-index:1">Tjdid</button>
     </div>
     <div class="tiles" id="tiles"></div>
 
     <div class="sec"><h2>Wjjdo</h2><div class="list" id="packs"></div></div>
     <div class="sec"><h2>Commandes b taghyir <span id="cuN"></span></h2><div class="list" id="custom"></div></div>
-    <div class="upd" id="upd"></div>
+    <div class="upd"><span id="upd"></span> <button class="link" id="rf" style="background:none;border:0;color:var(--gold2);font:600 13px inherit;cursor:pointer;padding:6px">Tjdid daba</button></div>
   </section>
 
   <section class="view" id="vList">
@@ -369,10 +370,11 @@ $('#logout').onclick=()=>{ if(confirm('Bghiti tkhrej?')) doLogout(); };
 
 /* ---------- data ---------- */
 const LBL = {'Jdida':'Mazal ma t3eyyet lihom'};
+const PK = {'Pack lyousser':'باقة اليسر','Pack lyousser ljadida':'باقة اليسر الجديدة'};
 const ORDER = [['Confirmé','c-conf'],['Pas de réponse','c-pas'],['Reporté','c-rep'],['Jdida','c-new'],['Annulé','c-ann'],['Double','c-ann'],['Fake','c-ann']];
-async function refresh(){
+async function refresh(force){
   try{
-    const r = await api({action:'data'});
+    const r = await api({action:'data', fresh: force?1:0});
     if(!r.ok){ if(r.err==='pin') doLogout(); return; }
     DATA = r; render();
   }catch(e){}
@@ -385,7 +387,7 @@ function render(){
   const keys = ORDER.map(x=>x[0]).filter(k=>k!=='Confirmé' && r.counts[k]);
   Object.keys(r.counts).forEach(k=>{ if(!keys.includes(k) && k!=='Confirmé') keys.push(k); });
   $('#tiles').innerHTML = keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(LBL[k]||k)}</span></div>`; }).join('');
-  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span>${esc(p.k)}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
+  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
   $('#cuN').textContent = r.custom.length || '';
   $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('') : '<div class="empty">Walo</div>';
   $('#upd').textContent = 'Akher tjdid '+r.at;
@@ -402,6 +404,8 @@ function renderGoing(){
       <div class="s">${esc(o.city)}${o.note?' — '+esc(o.note):''}</div></div></div>`).join('') : '<div class="empty">Walo</div>';
 }
 $('#q').oninput = renderGoing;
+async function manualRefresh(btn){ const t=btn.textContent; btn.disabled=true; btn.textContent='…'; await refresh(true); btn.disabled=false; btn.textContent=t; toast('Tjeddedat'); }
+$('#rf').onclick = e=>manualRefresh(e.target); $('#rf2').onclick = e=>manualRefresh(e.target);
 
 /* ---------- staff (admin) ---------- */
 async function loadStaff(extra){
