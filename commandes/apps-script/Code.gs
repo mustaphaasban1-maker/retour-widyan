@@ -159,6 +159,19 @@ function data_() {
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
     going.push(x);
   });
+  // Digylog: ticket khrej walakin l'colis mazal f magasin ("En cours de réception au network")
+  const dg = ss.getSheetByName('Digylog');
+  const dl = dg.getLastRow();
+  const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
+  let dday = '';
+  dv.forEach(r => {
+    const dm = String(r[0] || '').match(/(\d{1,2}\/\d{1,2})\/\d{4}/);
+    if (dm && !r[4]) { dday = dm[1]; return; }
+    if (!r[4] || !/r[ée]ception au network/i.test(String(r[10] || ''))) return;
+    counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+    going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
+      note: String(r[8] || '').trim(), st: String(r[10] || '').trim(), src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false });
+  });
   // Produits
   const packs = {}; const custom = [];
   going.forEach(x => {

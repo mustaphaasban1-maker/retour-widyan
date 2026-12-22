@@ -403,7 +403,7 @@ function renderGoing(){
   const rows = r.going.filter(o=>!q || [o.name,o.city,o.prod,o.note].join(' ').toLowerCase().includes(q));
   $('#gN').textContent = r.going.length;
   $('#going').innerHTML = rows.length ? rows.map(o=>`<div class="card od"><div class="dot" style="${o.late?'background:var(--bad)':''}"></div><div class="m">
-      <div class="c">${esc(o.name||'—')}<span class="badge">${o.src==='Send'?'Send':'Orders'}</span>${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
+      <div class="c">${esc(o.name||'—')}<span class="badge">${o.src==='Digylog'?'Ticket wajed':o.src}</span>${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
       <div class="s" dir="auto">${o.qty>1?o.qty+' × ':''}${esc(o.prod)}</div>
       <div class="s">${esc(o.city)}${o.note?' — '+esc(o.note):''}</div></div></div>`).join('') : '<div class="empty">Walo</div>';
 }
