@@ -203,6 +203,12 @@ body.is-admin .stats{display:none}
 .bon .btn{padding:12px 16px;font-size:13px}
 .bon .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
 .bon .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--honey));border-radius:9px;transition:width .25s}
+.lbl{display:block;margin:14px 2px 0;font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#8a8f99}
+.fld.big{font:800 24px Montserrat,system-ui,sans-serif!important;letter-spacing:2px;text-align:center;padding:14px;margin-top:6px}
+.dchips{display:flex;gap:8px;margin-top:6px}
+.dchips button{flex:1;border-radius:12px;border:1px solid #e3d3b5;background:#fff;color:var(--navy);font:700 14px Montserrat,system-ui,sans-serif;padding:12px 6px;cursor:pointer}
+.dchips button.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
+.dchips input{flex:1.3;min-width:0;border-radius:12px;border:1px solid #e3d3b5;background:#fff;color:var(--navy);font:700 14px Montserrat,system-ui,sans-serif;padding:10px 6px}
 .fld{display:block;width:100%;margin-top:10px;border-radius:14px;border:1px solid #e3d3b5;background:#fff;color:var(--navy);font:700 16px Montserrat,system-ui,sans-serif;padding:13px 14px;outline:none}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .sum div{border-radius:14px;background:#fff;border:1px solid var(--cream-2);padding:10px 12px}
@@ -239,14 +245,11 @@ body.is-admin .stats{display:none}
 
   <section class="view on" id="vScan">
     <div class="bon" id="bonBox">
-      <div id="bonNone"><label class="btn" style="display:block;text-align:center;width:100%">Swwer bon de retour<input type="file" id="bonPic" accept="image/*" capture="environment" style="display:none"></label><button id="bonManual" style="display:block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">Dkhel l'bon b yeddek (bla tswira)</button></div>
+      <div id="bonNone"><button class="btn" id="bonNew" style="width:100%">Bon de retour jdid</button></div>
       <div id="bonOn" style="display:none">
         <div class="bh"><div><div class="l">Bon de retour <span id="bonRef"></span></div><div class="n"><span id="bonOk">0</span> / <span id="bonTot">0</span></div></div><button class="btn" id="bonEnd">Sedd l'bon</button></div>
         <div class="bar"><i id="bonBar"></i></div>
-        <div style="display:flex;justify-content:center;gap:18px;margin-top:4px">
-          <label style="display:inline-block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">+ Autre bon de retour<input type="file" id="bonPic2" accept="image/*" capture="environment" style="display:none"></label>
-          <button id="bonManual2" style="display:inline-block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">+ Autre bon b yeddek</button>
-        </div>
+        <div style="text-align:center"><button id="bonOther" style="display:inline-block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer">+ Autre bon de retour</button></div>
       </div>
     </div>
     <h2 class="serif sct">Scani colis</h2>
@@ -557,7 +560,7 @@ function renderAdmin(){
   const grp=(el,arr)=>{ const m=Math.max(1,...arr.map(x=>x.n)); $(el).innerHTML=arr.length?arr.map(x=>`<div class="row2"><div class="fill" style="width:${Math.round(x.n/m*100)}%"></div><div class="k">${esc(x.k)}</div><div class="n">${x.n}</div><div class="v">${d(x.v)}</div></div>`).join(''):'<div class="empty">Walo</div>'; };
   grp('#byStatus', r.byStatus||[]); grp('#byArticle', r.byArticle||[]); grp('#byVille', r.byVille||[]);
   const bn=r.bons||[];
-  $('#bons').innerHTML=bn.length?bn.map(b=>`<div class="row2"><div class="k">${esc(b.at)} · ${esc(b.by)}${b.ref?' · '+esc(b.ref):''}</div><div class="n">${b.ok}/${b.total}</div><div class="v" style="color:${b.status==='Mfto7'?'var(--honey)':b.miss?'#ff8a8f':'#7fe0a8'}">${b.status==='Mfto7'?'Mfto7':b.miss?'Na9s '+b.miss:'Kaml'}</div></div>`).join(''):'<div class="empty">Mazal 7ta bon.</div>';
+  $('#bons').innerHTML=bn.length?bn.map(b=>`<div class="row2"><div class="k">${esc(b.d||b.at)} · ${esc(b.by)}${b.ref?' · '+esc(b.ref):''}</div><div class="n">${b.ok}/${b.total}</div><div class="v" style="color:${b.status==='Mfto7'?'var(--honey)':b.miss?'#ff8a8f':'#7fe0a8'}">${b.status==='Mfto7'?'Mfto7':b.miss?'Na9s '+b.miss:'Kaml'}</div></div>`).join(''):'<div class="empty">Mazal 7ta bon.</div>';
   const bs=Object.entries(r.byStaff);
   $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="row2"><div class="k">${esc(k)}</div><div class="n">${v.ok}</div><div class="v">${v.other?v.other+' mochkil':'mzyan'}</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyouma.</div>';
   $('#issN').textContent=r.issues.length||'';
@@ -587,79 +590,35 @@ let BON = null;
 function renderBon(){
   $('#bonNone').style.display = BON?'none':'block'; $('#bonOn').style.display = BON?'block':'none';
   if(!BON) return;
-  $('#bonRef').textContent = BON.ref?('· '+BON.ref):''; $('#bonOk').textContent = BON.ok; $('#bonTot').textContent = BON.total;
+  $('#bonRef').textContent = (BON.ref?('· '+BON.ref):'')+(BON.d?(' · '+BON.d.slice(0,5)):''); $('#bonOk').textContent = BON.ok; $('#bonTot').textContent = BON.total;
   $('#bonBar').style.width = Math.min(100, Math.round(BON.ok/Math.max(1,BON.total)*100))+'%';
 }
 function sheetOpen(html){ const sh=$('#sheet'); sh.style.setProperty('--c','var(--honey)'); sh.className='sheet'; sh.innerHTML=html; $('#res').classList.add('on'); busy=true; clearTimeout(showRes._t); }
-/* 9raya dyal bon mn tswira: ra9m (BRS N°), total (Nombre commandes) w QR */
-let TESS = null;
-function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
-async function getTess(){
-  if(TESS) return TESS;
-  if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-  TESS = await Tesseract.createWorker('eng');
-  try{ await TESS.setParameters({ tessedit_pageseg_mode: '6' }); }catch(e){}
-  return TESS;
-}
-async function imgCanvas(src, rot){
-  const img = await createImageBitmap(src);
-  const k = Math.min(2.5, 2600/Math.max(img.width,img.height));
-  const w = Math.round(img.width*k), hh = Math.round(img.height*k);
-  const c = document.createElement('canvas'); const sw = rot%180!==0;
-  c.width = sw?hh:w; c.height = sw?w:hh;
-  const x = c.getContext('2d'); x.filter='grayscale(1) contrast(1.4)';
-  x.translate(c.width/2,c.height/2); x.rotate(rot*Math.PI/180); x.drawImage(img,-w/2,-hh/2,w,hh);
-  return c;
-}
-function parseBon(t){
-  t = String(t||'').replace(/[|]/g,' ');
-  const fix = s => s ? s.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5').replace(/A/g,'4') : '';
-  const ref = (t.match(/BRS\s*N\S{0,2}\s*[:：.\-]?\s*([0-9OoIlS]{5,8})/i)||[])[1];
-  let tot = parseInt(fix((t.match(/Nombre[^\n:：]{0,24}[:：]\s*([0-9OoIlA]{1,3})\b/i)||[])[1]),10) || 0;
-  if(!tot) tot = parseInt((t.match(/TOTAL\s*[^0-9a-z\n]{0,6}([0-9]{1,3})\b/i)||[])[1],10) || 0;
-  // ila ma t9rach: n7esbo les lignes dyal l'commandes (kol ligne fiha "Coop Widyan Ljanna" / tracking / order)
-  const rows = t.split('\n').filter(l => /widyan|ljanna|janna|coop\s*w/i.test(l) || /\b6b[0-9a-f]{9,}/i.test(l)).length;
-  return { ref: fix(ref), total: tot, rows: rows };
-}
-async function readBon(file, qrKnown){
-  let qr = qrKnown || '';
-  if(!qr) try{ if(!document.getElementById('qrtmp')){ const d=document.createElement('div'); d.id='qrtmp'; d.style.display='none'; document.body.appendChild(d); }
-    const q = new Html5Qrcode('qrtmp'); const s = await q.scanFile(file, false); if(/^brs/i.test(s)) qr = s.trim(); }catch(e){}
-  const w = await getTess(); let best = {ref:'',total:0}, txt='';
-  for(const rot of [0,90,270,180]){
-    const c = await imgCanvas(file, rot);
-    const r = await w.recognize(c); txt = r.data.text; const p = parseBon(txt);
-    if(p.ref && !best.ref) best.ref = p.ref; if(p.total && !best.total) best.total = p.total; if(p.rows > (best.rows||0)) best.rows = p.rows;
-    if(best.ref && best.total) break;
-  }
-  if(!best.total && best.rows) { best.total = best.rows; best.fromRows = true; }
-  return Object.assign(best, {qr, txt});
-}
-window.readBon = readBon; window.parseBon = parseBon;
-
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function openBonDialog(pref){
   pref = pref || {};
-  sheetOpen(`<h3>Bon jdid</h3><div class="msg" id="bMsg">${pref.msg||"Scani QR dyal l'bon b camera, wla swwer l'bon"}</div>
-    ${(pref.qr||pref.photo)?'':`<label class="btn ghost" style="display:block;text-align:center;margin-top:6px;color:var(--navy);border-color:#d9c7a5">Swwer l'bon<input type="file" id="bPic" accept="image/*" capture="environment" style="display:none"></label>`}
-    <input class="fld" id="bRef" placeholder="Ra9m l'bon (BRS N°)" inputmode="numeric" value="${esc(pref.ref||'')}">
-    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis" value="${pref.total||''}">
-    <input type="hidden" id="bQr" value="${esc(pref.qr||'')}">
+  const today = ymd(new Date()), yest = ymd(new Date(Date.now()-864e5));
+  sheetOpen(`<h3>Bon de retour</h3><div class="msg">${pref.msg||''}</div>
+    <label class="lbl">Ra9m l'bon</label>
+    <input class="fld big" id="bRef" placeholder="217739" inputmode="numeric" autocomplete="off">
+    <label class="lbl">Total commandes</label>
+    <input class="fld big" id="bTot" placeholder="4" inputmode="numeric" autocomplete="off">
+    <label class="lbl">Date dyal l'bon</label>
+    <div class="dchips"><button type="button" data-d="${today}" class="on">Lyouma</button><button type="button" data-d="${yest}">Lbare7</button><input type="date" id="bDate" value="${today}" max="${today}"></div>
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
+  setTimeout(()=>$('#bRef').focus(),150);
+  const chips = document.querySelectorAll('.dchips button');
+  const setD = d => { $('#bDate').value = d; chips.forEach(c=>c.classList.toggle('on', c.dataset.d===d)); };
+  chips.forEach(c=>c.onclick=()=>setD(c.dataset.d));
+  $('#bDate').onchange = ()=>setD($('#bDate').value);
   $('#bCancel').onclick = closeRes;
-  if($('#bPic')) $('#bPic').onchange = async e => {
-    const f = e.target.files && e.target.files[0]; if(!f) return;
-    $('#bMsg').textContent = "Kan9ra l'bon…";
-    try{ const r = await readBon(f);
-      if(r.ref) $('#bRef').value = r.ref; if(r.total) $('#bTot').value = r.total; $('#bQr').value = r.qr||'';
-      $('#bMsg').innerHTML = (r.ref&&r.total) ? `Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda` : "Ma 9ritch kolchi — kmmel b yeddek";
-    }catch(err){ $('#bMsg').textContent = "Ma 9ritch l'bon — kteb b yeddek"; }
-  };
   $('#bGo').onclick = async ()=>{
-    const t = parseInt($('#bTot').value,10); if(!(t>0)){ toast("Kteb chhal mn colis"); return; }
-    const ref = $('#bRef').value.trim();
+    const ref = $('#bRef').value.replace(/\D/g,''), t = parseInt($('#bTot').value,10), d = $('#bDate').value;
+    if(ref.length<3){ toast("Kteb ra9m l'bon"); $('#bRef').focus(); return; }
+    if(!(t>0)){ toast("Kteb total commandes"); $('#bTot').focus(); return; }
     $('#bGo').disabled = true;
-    try{ const r = await api({action:'bonOpen', total:t, ref: ref?('BRS '+ref.replace(/^BRS\s*/i,'')):'', qr:$('#bQr').value});
-      if(!r.ok){ toast(r.err); $('#bMsg').textContent = r.err; $('#bGo').disabled=false; return; }
+    try{ const r = await api({action:'bonOpen', total:t, ref:'BRS '+ref, date:d});
+      if(!r.ok){ toast(r.err); $('.msg').textContent = r.err; $('#bGo').disabled=false; return; }
       BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
 }
@@ -671,22 +630,11 @@ async function closeCurrentSilently(){
     if(r.ok){ const b=r.bon; info = `Bon ${esc(b.ref||'')} tsedd: ${b.ok}/${b.total}${b.miss?' · na9s '+b.miss:''}<br>`; BON=null; renderBon(); } }catch(e){}
   return info;
 }
-async function handleBonPhoto(f){
-  if(!f) return;
-  sheetOpen(`<div class="ico">…</div><h3>Bon de retour</h3><div class="msg">Kan9ra l'bon…</div>`);
-  const prev = await closeCurrentSilently();
-  let r = {};
-  try{ r = await readBon(f); }catch(err){}
-  openBonDialog({qr:r.qr||'', ref:r.ref||'', total:r.total||'', photo:true,
-    msg: prev + ((r.ref&&r.total) ? `T2kked: ra9m l'bon w total. Ila kayn ghalat beddlo` : "Ma 9ritch kolchi — kmmel b yeddek")});
-}
-$('#bonPic').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value=''; handleBonPhoto(f); };
-$('#bonPic2').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value=''; handleBonPhoto(f); };
-$('#bonManual').onclick = ()=>openBonDialog({photo:true, msg:"Kteb ra9m l'bon w total li f l'bon"});
-$('#bonManual2').onclick = async ()=>{
+$('#bonNew').onclick = ()=>openBonDialog();
+$('#bonOther').onclick = async ()=>{
   sheetOpen(`<div class="ico">…</div><h3>Bon de retour</h3><div class="msg">Kansedd l'bon l'9dim…</div>`);
   const prev = await closeCurrentSilently();
-  openBonDialog({photo:true, msg: prev+"Kteb ra9m l'bon jdid w total"});
+  openBonDialog({msg: prev});
 };
 
 async function closeBonNow(){
