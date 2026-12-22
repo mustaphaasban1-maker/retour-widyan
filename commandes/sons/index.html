@@ -1,0 +1,21 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sons dyal notification</title>
+<style>
+body{margin:0;background:#101215;color:#EDEBE6;font-family:-apple-system,system-ui,sans-serif;padding:24px 18px}
+h1{font-size:20px;margin:0 0 4px}p{color:#9A9890;margin:0 0 18px;font-size:14px}
+button{display:flex;align-items:center;gap:14px;width:100%;background:#1A1D21;border:1px solid #2A2E33;border-radius:16px;color:#EDEBE6;padding:16px;margin-bottom:10px;font:600 17px inherit;font-family:inherit;text-align:left;cursor:pointer}
+button b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#E9CF92,#C9A45C);color:#1a1408;font-size:18px}
+button small{display:block;font-weight:400;color:#9A9890;font-size:13px;margin-top:2px}
+button.on{border-color:#E9CF92}
+</style></head><body>
+<h1>Sons dyal commande jdida</h1><p>Clicki 3la kol wa7d bach tsma3o, w goul lia l'ra9m li 3jbek.</p>
+<button data-s="n1"><b>1</b><span>Chime<small>Jouj nghamat tal3in</small></span></button>
+<button data-s="n2"><b>2</b><span>Marimba<small>4 nghamat sri3in</small></span></button>
+<button data-s="n3"><b>3</b><span>Glass<small>Ding wa7d dyal kas</small></span></button>
+<button data-s="n4"><b>4</b><span>Coin<small>Sot dyal flous</small></span></button>
+<button data-s="n5"><b>5</b><span>Harpe<small>Nghamat tal3in b chwiya</small></span></button>
+<button data-s="n6"><b>6</b><span>Ding-dong<small>B7al jaras dyal lbab</small></span></button>
+<script>
+const A={};document.querySelectorAll('button').forEach(b=>{const a=new Audio(b.dataset.s+'.wav');a.preload='auto';A[b.dataset.s]=a;
+b.onclick=()=>{Object.values(A).forEach(x=>{x.pause();x.currentTime=0});document.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');a.play();if(navigator.vibrate)navigator.vibrate([60,40,60]);};});
+</script></body></html>
