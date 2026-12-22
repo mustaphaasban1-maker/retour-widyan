@@ -186,11 +186,14 @@ function data_() {
     list.forEach(x => {
       const k = packKey_(x.prod);
       if (k.std) { const q = (x.qty || 1) * (k.m || 1); const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += q; if (x.late) P.late += q; }
-      else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day });
+      else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day, mod: !!x.mod });
     });
     return { packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
       custom: custom.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)), n: list.length };
   };
+  // commandes li tbeddlo lyouma (b téléphone, ma kaytseftch l app)
+  const EVT = events_(), modPh = {}; EVT.filter(e => e.t === 'mod').forEach(e => { modPh[e.ph] = 1; });
+  going.forEach(x => { if (x.ph && modPh[x.ph]) x.mod = true; delete x.ph; });
   const main = build(going.filter(x => !x.ag)), ag = build(going.filter(x => x.ag));
   const res = {
     at: Utilities.formatDate(new Date(), tz, 'HH:mm'),
@@ -198,7 +201,7 @@ function data_() {
     total: Object.values(counts).reduce((a, b) => a + b, 0),
     late: going.filter(x => x.late).length,
     packs: main.packs, custom: main.custom, agadir: ag,
-    out: outToday_(),
+    events: EVT.map(e => ({ t: e.t, at: e.at, c: e.c, v: e.v, old: e.old, nw: e.nw })).reverse(),
     going: going.sort((a, b) => ((b.ag ? 2 : 0) + (b.late ? 1 : 0)) - ((a.ag ? 2 : 0) + (a.late ? 1 : 0)))
   };
   cache.put('data', JSON.stringify(res), 20);
@@ -208,7 +211,7 @@ function row_(r, src, day) {
   const qty = Number(r[12]) || 1;
   return { name: String(r[2] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[3] || '').trim(),
     note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1,
-    ag: /agadir/i.test(String(r[8] || '')) };
+    ag: /agadir/i.test(String(r[8] || '')), ph: phKey_(r[5]) };
 }
 
 
@@ -330,39 +333,80 @@ function confirmedNow_() {
   return out.map(x => Object.assign(x, { std: packKey_(x.p).std,
     key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
 }
+// Kol d9i9a (trigger): commande confirmée jdida / tbeddlat / tannulat -> notification + log l app
+const phKey_ = ph => String(ph || '').replace(/\D/g, '').slice(-9);
+const cleanTx_ = s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+function events_() {                                          // tbeddlat / tannulat lyouma
+  const tz = 'Africa/Casablanca', today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  let ev = []; try { ev = JSON.parse(PropertiesService.getScriptProperties().getProperty('EVENTS') || '[]'); } catch (e) {}
+  return ev.filter(x => x.day === today);
+}
+function osSend_(key, head, body) {
+  const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Key ' + key },
+    payload: JSON.stringify({
+      app_id: OS_APP, target_channel: 'push',
+      included_segments: ['Total Subscriptions'],            // ghir staff li dkhlo l'app b PIN w daro Allow
+      headings: { en: head }, contents: { en: body },
+      url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
+    })
+  });
+  if (res.getResponseCode() >= 300) console.log('OneSignal ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+}
 // smiya b9at notifyTaghyir bach trigger l9dim ykhdem
 function notifyTaghyir() {
   const key = PropertiesService.getScriptProperties().getProperty('OS_KEY'); if (!key) return;
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
   try {
-    const P = PropertiesService.getScriptProperties();
-    let seen = {}; const raw = P.getProperty('NOTIF_SEEN2'); const first = !raw;
-    if (raw) try { seen = JSON.parse(raw); } catch (e) {}
-    const now = Date.now(), list = confirmedNow_();
-    const fresh = list.filter(x => !seen[x.key]);
-    list.forEach(x => { seen[x.key] = now; });                // akher mra tchafet
-    Object.keys(seen).forEach(k => { if (now - seen[k] > 864e5) delete seen[k]; });   // khrjat 9bel 24h -> tnsat
-    P.setProperty('NOTIF_SEEN2', JSON.stringify(seen));
-    if (first || !fresh.length) return;                      // awel mra: ma kanseftou walo 3la l9dam
-    const clean = s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
-    const line = x => clean(x.p) + ' — ' + clean(x.c) + (x.v ? ', ' + clean(x.v) : '') + (x.ag ? ' (Agadir)' : '');
-    const nT = fresh.filter(x => !x.std).length;
-    const head = fresh.length === 1
-      ? (fresh[0].std ? '✅ Commande confirmée' : '✏️ Commande confirmée b taghyir')
-      : '✅ ' + fresh.length + ' commandes confirmées' + (nT ? ' (' + nT + ' b taghyir)' : '');
-    const body = fresh.length === 1 ? line(fresh[0])
-      : fresh.slice().sort((a, b) => a.std - b.std).slice(0, 5).map(x => (x.std ? '• ' : '✏️ ') + line(x)).join('\n') + (fresh.length > 5 ? '\n+' + (fresh.length - 5) + ' okhrin' : '');
-    const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Key ' + key },
-      payload: JSON.stringify({
-        app_id: OS_APP, target_channel: 'push',
-        included_segments: ['Total Subscriptions'],          // ghir staff li dkhlo l'app b PIN w daro Allow
-        headings: { en: head }, contents: { en: body },
-        url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
-      })
+    const P = PropertiesService.getScriptProperties(), tz = 'Africa/Casablanca';
+    const now = Date.now(), day = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), hm = Utilities.formatDate(new Date(), tz, 'HH:mm');
+    let T = {}; const raw = P.getProperty('TRACK'); const first = !raw;
+    if (raw) try { T = JSON.parse(raw); } catch (e) {}
+    let EV = []; try { EV = JSON.parse(P.getProperty('EVENTS') || '[]'); } catch (e) {}
+    // commandes confirmées daba, b téléphone
+    const cur = {};
+    confirmedNow_().forEach(x => { const k = phKey_(x.ph); if (!k) return;
+      const C = cur[k] = cur[k] || { p: [], c: cleanTx_(x.c), v: cleanTx_(x.v), ag: x.ag, std: true };
+      C.p.push(cleanTx_(x.p)); C.std = C.std && x.std; });
+    Object.values(cur).forEach(C => { C.p = C.p.sort().join(' | '); });
+    const fresh = [], mods = [], gone = [];
+    Object.keys(cur).forEach(k => {
+      const C = cur[k], O = T[k];
+      if (!O) fresh.push(C);
+      else if (O.p !== C.p) mods.push({ k: k, c: C.c, v: C.v, old: O.p, nw: C.p });
+      T[k] = { p: C.p, c: C.c, v: C.v, t: now };
     });
-    if (res.getResponseCode() >= 300) console.log('OneSignal ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+    Object.keys(T).forEach(k => { if (!cur[k]) gone.push(k); });
+    // li ghabo: wach tannulaw wla khrjou (Digylog)?
+    const cancelled = [];
+    if (gone.length) {
+      const ss = SpreadsheetApp.openById(NEW_ID), st = {};
+      const scan = (sh, r0, nc, phc, stc) => { const l = sh.getLastRow(); if (l < r0) return;
+        const from = Math.max(r0, l - 600); sh.getRange(from, 1, l - from + 1, nc).getValues().forEach(r => { const k = phKey_(r[phc]); if (k && gone.indexOf(k) >= 0) st[k] = stc(r); }); };
+      scan(ss.getSheetByName('Digylog'), 2, 13, 4, () => 'out');
+      scan(ss.getSheetByName('Annulé'), 2, 10, 5, () => 'ann');
+      scan(ss.getSheetByName('Orders'), 2, 10, 5, r => /annul/i.test(String(r[8])) ? 'ann' : 'other');
+      scan(ss.getSheetByName('Send'), 6, 13, 5, r => /annul/i.test(String(r[8])) ? 'ann' : 'other');
+      gone.forEach(k => {
+        if (st[k] === 'ann') { cancelled.push(Object.assign({ k: k }, T[k])); delete T[k]; }
+        else if (st[k] === 'out' || now - T[k].t > 864e5) delete T[k];   // khrjat wla tnsat mn ba3d 24h
+      });
+    }
+    P.setProperty('TRACK', JSON.stringify(T));
+    if (first) return;                                       // awel mra: ma kanseftou walo 3la l9dam
+    mods.forEach(m => EV.push({ day: day, at: hm, t: 'mod', ph: m.k, c: m.c, v: m.v, old: m.old, nw: m.nw }));
+    cancelled.forEach(x => EV.push({ day: day, at: hm, t: 'ann', ph: x.k, c: x.c, v: x.v, old: x.p }));
+    EV = EV.filter(x => x.day === day).slice(-60);
+    if (mods.length || cancelled.length) { P.setProperty('EVENTS', JSON.stringify(EV)); CacheService.getScriptCache().remove('data'); }
+    const who = x => x.c + (x.v ? ', ' + x.v : '');
+    if (fresh.length) {
+      const nT = fresh.filter(x => !x.std).length, line = x => x.p + ' — ' + who(x) + (x.ag ? ' (Agadir)' : '');
+      osSend_(key, fresh.length === 1 ? (fresh[0].std ? '✅ Commande confirmée' : '✅ Commande confirmée b taghyir') : '✅ ' + fresh.length + ' commandes confirmées' + (nT ? ' (' + nT + ' b taghyir)' : ''),
+        fresh.length === 1 ? line(fresh[0]) : fresh.slice(0, 5).map(x => '• ' + line(x)).join('\n') + (fresh.length > 5 ? '\n+' + (fresh.length - 5) + ' okhrin' : ''));
+    }
+    mods.forEach(m => osSend_(key, '✏️ Commande tbeddlat — ' + who(m), m.old + '\n➜ ' + m.nw));
+    cancelled.forEach(x => osSend_(key, '❌ Commande tannulat — ' + who(x), x.p + '\nMa tb9ach ttwjjed.'));
   } finally { lock.releaseLock(); }
 }
 
