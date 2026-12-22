@@ -593,15 +593,21 @@ function osSetup(name){
   const box = $('#ntf'), t = $('#ntfT'), b = $('#ntfB');
   if (isIOS && !standalone) { box.hidden = false; b.hidden = true; t.innerHTML = 'F iPhone: clicki <b style="display:inline">Partager</b> mn ta7t, mn ba3d <b style="display:inline">Sur l\'écran d\'accueil</b>. 7el l\'app mn l\'icône w chghel notifications.'; return; }
   if (!('Notification' in window)) { box.hidden = true; return; }
+  const granted = () => ('Notification' in window) && Notification.permission === 'granted';
+  const sync = () => { box.hidden = granted(); };
+  sync();                                              // ila deja Allow -> ma katbanch
+  b.hidden = false;
+  b.onclick = async () => {
+    box.hidden = true;                                 // katghber dghya mlli yclicki
+    try { if (window.OneSignal && OneSignal.Notifications) await OneSignal.Notifications.requestPermission(); else await Notification.requestPermission(); } catch(e){}
+    try { if (granted()) await OneSignal.User.PushSubscription.optIn(); } catch(e){}
+    setTimeout(()=>{ sync(); if(!granted()) toast('Notifications ma t7llouch. Chouf Réglages > Notifications.'); else toast('Notifications khddamin'); }, 600);
+  };
   window.osAfterInit = async () => {
     try { if (OS_NAME) await OneSignal.login(OS_NAME); } catch(e){}
-    const on = () => OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn;
-    box.hidden = on();
-    b.hidden = false;
-    b.onclick = async () => {
-      try { await OneSignal.Notifications.requestPermission(); await OneSignal.User.PushSubscription.optIn(); } catch(e){}
-      setTimeout(()=>{ box.hidden = on(); if(!on()) toast('Notifications ma t7llouch. Chouf Réglages > Notifications.'); else toast('Notifications khddamin'); }, 800);
-    };
+    try { OneSignal.Notifications.addEventListener('permissionChange', sync); } catch(e){}
+    try { if (granted() && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn(); } catch(e){}
+    sync();
   };
   if (window.OS_READY) window.osAfterInit();
 }
