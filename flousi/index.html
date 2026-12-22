@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Vault</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#0A1A15;--bg2:#0E231C;--card:#112A22;--card2:#0F251E;--line:rgba(201,164,92,.16);--line2:rgba(243,235,221,.07);
@@ -313,7 +313,7 @@ function drawPad(){
   drawDots();
 }
 function drawDots(){ const n=Math.max(4,typed.length); $('#dots').innerHTML = Array.from({length:n},(_,i)=>`<i class="${i<typed.length?'f':''}"></i>`).join(''); }
-$('#pad').addEventListener('click',e=>{
+$('#pad').addEventListener('pointerdown',e=>{ e.preventDefault();
   const b=e.target.closest('button'); if(!b) return; const k=b.dataset.k;
   if(k==='⌫') typed=typed.slice(0,-1); else if(typed.length<8) typed+=k;
   $('#lerr').textContent=''; drawDots();
@@ -323,16 +323,19 @@ $('#pad').addEventListener('click',e=>{
 });
 async function tryLogin(){
   if(typed.length<4) return; PIN=typed;
-  try{ const j=await api({api:'login'}); if(j.ok){ store.set('fl_pin',PIN); store.set('fl_len',String(PIN.length)); typed=''; $('#login').hidden=true; load(); }
+  $('#lerr').textContent='…';
+  try{ const j=await api({api:'stats'}); if(j.ok){ store.set('fl_pin',PIN); store.set('fl_len',String(PIN.length)); typed=''; $('#lerr').textContent=''; $('#login').hidden=true; useStats(j); }
     else { $('#lerr').textContent=j.err||'PIN ghalat'; $('#pad').classList.add('shake'); setTimeout(()=>$('#pad').classList.remove('shake'),400); typed=''; drawDots(); PIN=''; } }
   catch(e){ $('#lerr').textContent='Ma kaynach connexion'; }
 }
-function logout(silent){ store.del('fl_pin'); PIN=''; ST=null; typed=''; drawDots(); $('#login').hidden=false; if(!silent) toast('Khrjti'); }
+function logout(silent){ store.del('fl_pin'); store.del('fl_st'); PIN=''; ST=null; typed=''; drawDots(); $('#login').hidden=false; if(!silent) toast('Khrjti'); }
 $('#out').onclick=()=>{ if(confirm('Tkhrej mn Vault?')) logout(); };
 
 /* ---------- data ---------- */
+function useStats(j){ ST=j; CFG=j.cfg; render(); if(!j.month||j.month===new Date().toISOString().slice(0,7)) try{ localStorage.setItem('fl_st',JSON.stringify(j)); }catch(e){} }
+function fromCache(){ try{ const j=JSON.parse(localStorage.getItem('fl_st')||'null'); if(j&&j.ok){ ST=j; CFG=j.cfg; render(); return true; } }catch(e){} return false; }
 async function load(month){
-  try{ const j=await api({api:'stats', month}); if(!j.ok){ if(j.err) toast(j.err); return; } ST=j; CFG=j.cfg; render(); }
+  try{ const j=await api({api:'stats', month}); if(!j.ok){ if(j.err) toast(j.err); return; } useStats(j); }
   catch(e){ toast('Ma t9raych, 3awd'); }
 }
 function ringSvg(p){ const r=48,c=2*Math.PI*r,v=Math.min(p,1); const col=p>1?'#E48A78':p>.8?'#E8C27A':'#C9A45C';
@@ -555,13 +558,12 @@ function lock(){ if(!store.get('fl_pin')) return; $('#login').hidden=false; type
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt && Date.now()-hiddenAt>120000) lock(); });
 // bla zoom
 document.addEventListener('gesturestart', e=>e.preventDefault());
-let lastT=0; document.addEventListener('touchend', e=>{ const n=Date.now(); if(n-lastT<300 && !e.target.closest('input,textarea')) e.preventDefault(); lastT=n; }, {passive:false});
 
 drawPad();
-if(PIN){ if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
+if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261222230121';
+const APP_V = '20261222230701';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
