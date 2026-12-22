@@ -821,7 +821,7 @@ if(PIN){ if(store.get('rw_admin')) setTimeout(()=>setAdmin(true),0); start(store
 else $('#login').classList.add('on');
 
 // Emoji l kol wa7d (bnat w drari mkhtalfin)
-const AVA={mustapha:'🤵🏻‍♂️',ayoub:'🙋🏻‍♂️',brahim:'🧑🏽‍🔧',nadia:'💁🏻‍♀️',wiam:'🙋🏻‍♀️',mariam:'👩🏻‍💼',meriem:'👩🏻‍💼',zineb:'🧕🏻',hajar:'👩🏽‍🎨',sara:'👩🏻‍🦰',salma:'👱🏻‍♀️',fatima:'👩🏻',khadija:'👩🏽',hamza:'🧔🏻',youssef:'👨🏻‍💻',mohamed:'👨🏽',omar:'🧑🏻‍🚀',ali:'👦🏻'};
+const AVA={mustapha:'🤵🏻‍♂️',ayoub:'🙋🏻‍♂️',brahim:'🧑🏻‍🔧',nadia:'💁🏻‍♀️',wiam:'🙋🏻‍♀️',mariam:'👩🏻‍💼',meriem:'👩🏻‍💼',zineb:'🧕🏻',hajar:'👩🏽‍🎨',sara:'👩🏻‍🦰',salma:'👱🏻‍♀️',fatima:'👩🏻',khadija:'👩🏽',hamza:'🧔🏻',youssef:'👨🏻‍💻',mohamed:'👨🏽',omar:'🧑🏻‍🚀',ali:'👦🏻'};
 const AV_F=['🧚🏻‍♀️','👸🏻','💃🏻','🧝🏻‍♀️'], AV_M=['🦸🏻‍♂️','🧙🏻‍♂️','🕵🏻‍♂️','🧑🏻‍🍳'];
 function avFor(n){ n=String(n||'').trim().toLowerCase(); if(!n||n==='—') return '🙂';
   if(AVA[n]) return AVA[n]; let h=0; for(const c of n) h=(h*31+c.charCodeAt(0))>>>0;
