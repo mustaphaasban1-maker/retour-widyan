@@ -273,6 +273,12 @@ function scan_(raw, who, force) {
       if (chk !== code) return { ok: true, res: 'busy', msg: 'Str t7errek — 3awd scan' };
       const newVal = tb.kind === 'K' ? 'Retour reçu' : 'Retour reçu';
       sh.getRange(r, tb.write).setValue(newVal);
+      // Commande deja f onglet Retournée: Etat finale K "Retournée" -> "Retour reçu" 7ta hiya
+      if (tb.name === 'Retournée') {
+        const ef = nss.getSheetByName('Etat finale');
+        const er = ef ? findRow_(ef, 14, code) : 0;
+        if (er && String(ef.getRange(er, 11).getValue()).trim() === 'Retournée') ef.getRange(er, 11).setValue('Retour reçu');
+      }
       SpreadsheetApp.flush();
       logScan_(log, info, '✅ Retour reçu', who, tb.name + ' ' + tb.kind + r, force ? 'Forcé: ' + notRet : '');
       return Object.assign({ ok: true, res: 'ok', msg: 'Retour reçu ✔', forced: !!force }, info);
