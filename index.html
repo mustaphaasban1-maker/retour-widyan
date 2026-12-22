@@ -194,6 +194,8 @@ body.is-admin .stats{display:none}
 
 .bon{margin-bottom:14px;border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(242,165,65,.25)}
 .bon .btn.ghost{width:100%}
+.sct{margin:4px 2px 10px;font-size:22px;color:var(--cream)}
+.hb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .bon .bh{display:flex;align-items:center;gap:12px}
 .bon .bh>div{flex:1}
 .bon .l{font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--honey)}
@@ -237,12 +239,13 @@ body.is-admin .stats{display:none}
 
   <section class="view on" id="vScan">
     <div class="bon" id="bonBox">
-      <div id="bonNone"><button class="btn ghost" id="bonNew">Bon jdid dyal ramasseur</button></div>
+      <div id="bonNone"><button class="btn" id="bonNew" style="width:100%">Scan bon de retour</button><button id="bonManual" style="display:block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer">Dkhel l'bon b yeddek</button></div>
       <div id="bonOn" style="display:none">
-        <div class="bh"><div><div class="l">Bon <span id="bonRef"></span></div><div class="n"><span id="bonOk">0</span> / <span id="bonTot">0</span></div></div><button class="btn" id="bonEnd">Sedd l'bon</button></div>
+        <div class="bh"><div><div class="l">Bon de retour <span id="bonRef"></span></div><div class="n"><span id="bonOk">0</span> / <span id="bonTot">0</span></div></div><button class="btn" id="bonEnd">Sedd l'bon</button></div>
         <div class="bar"><i id="bonBar"></i></div>
       </div>
     </div>
+    <h2 class="serif sct">Scani colis</h2>
     <div class="scanner">
       <div id="reader"></div>
       <div class="frame"><i></i><i></i><i></i><i></i></div>
@@ -250,7 +253,7 @@ body.is-admin .stats{display:none}
       <div class="idle" id="idle">
         <div>
           <div class="bee"><img src="logo.png" alt=""></div>
-          <button class="btn" id="startCam">Bda scan</button>
+          <button class="btn" id="startCam">Scani colis</button>
           <div class="hint" style="margin-top:12px">Wjjah camera l barcode wla QR dyal ticket</div>
         </div>
       </div>
@@ -264,9 +267,13 @@ body.is-admin .stats{display:none}
       <button class="btn" type="submit">OK</button>
     </form>
 
-    <div class="sec">
-      <h2 class="serif">Akher scans <span id="recentN"></span></h2>
-      <div id="recent"><div class="empty">Mazal 7ta scan.</div></div>
+</section>
+
+  <section class="view" id="vHist">
+    <div class="sec" style="margin-top:6px">
+      <h2 class="serif">History lyouma <span id="histN"></span></h2>
+      <div id="histBons"></div>
+      <div id="recent"><div class="empty">Mazal 7ta scan lyouma.</div></div>
     </div>
   </section>
 
@@ -316,6 +323,7 @@ body.is-admin .stats{display:none}
 
 <nav>
   <button class="on stf" data-v="vScan">Scan</button>
+  <button class="stf" data-v="vHist">History</button>
   <button class="adm" data-v="vAdmin">Dashboard</button>
   <button class="adm" data-v="vList">Lista</button>
 </nav>
@@ -347,15 +355,20 @@ let AC;
 function beep(kind){
   try{
     AC = AC || new (window.AudioContext||window.webkitAudioContext)();
-    const seq = {ok:[[880,.09],[1320,.14]], dup:[[660,.12],[660,.12]], warn:[[520,.18],[420,.22]], nf:[[300,.25],[220,.3]], bad:[[300,.2]]}[kind]||[[700,.1]];
+    if(AC.state==='suspended') AC.resume();
+    const good = kind==='ok';
+    // Dazt: 3 notes tal3in (sine). Ma daztch: buzzer ghlid (square) 2 merrat.
+    const seq = good ? [[880,.09,'sine'],[1175,.09,'sine'],[1568,.22,'sine']] : [[196,.22,'square'],[147,.38,'square']];
     let t = AC.currentTime;
-    seq.forEach(([f,d])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d+.04; });
-    if (navigator.vibrate) navigator.vibrate(kind==='ok'?80:[60,60,60]);
+    seq.forEach(([f,d,tp])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=tp; o.frequency.value=f;
+      const vol = good ? .55 : .28;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.setValueAtTime(vol,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d+(good?.02:.06); });
+    if (navigator.vibrate) navigator.vibrate(good?60:[180,80,180]);
   }catch(e){}
 }
 
+['touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{ try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} },{once:true, passive:true}));
 /* ---------- login ---------- */
 let entry = '';
 function buildPad(){
@@ -390,7 +403,7 @@ async function refresh(){
     if(r.admin && document.body.classList.contains('is-admin')) loadAdmin();
     $('#stMine').textContent = r.mine||0;
     $('#stToday').textContent = r.today||0;
-    renderList(); renderRecent(r.recent||[]);
+    renderList(); renderRecent(r.recent||[], r.bons||[]);
   }catch(e){}
 }
 function renderList(){
@@ -402,12 +415,16 @@ function renderList(){
       <div class="m"><div class="t">${esc(i.t)}</div><div class="c">${esc(i.c)} · ${esc(i.v)}</div><div class="s">${esc(i.s)}${i.a?' · '+esc(i.a):''}</div></div>
       <div class="p">${dh(i.p)}</div></div>`).join('') : '<div class="empty">Walo</div>';
 }
-function renderRecent(rec){
-  $('#recentN').textContent = rec.length? '' : '';
-  $('#recent').innerHTML = rec.length ? rec.map(r=>`
-    <div class="card ${r.res.startsWith('✅')?'':'done'}"><div class="dot" style="${r.res.startsWith('✅')?'background:var(--ok);box-shadow:0 0 10px var(--ok)':r.res.startsWith('❌')?'background:var(--bad);box-shadow:none':''}"></div>
-      <div class="m"><div class="t">${esc(r.t)}</div><div class="c">${esc(r.c||'—')}</div><div class="s">${esc(r.res)} · ${esc(r.by)}</div></div>
-      <div class="p" style="font-size:13px;font-family:Montserrat">${esc(r.at)}</div></div>`).join('') : '<div class="empty">Mazal 7ta scan.</div>';
+function renderRecent(rec, bons){
+  const ok = rec.filter(r=>r.res.startsWith('✅')).length;
+  $('#histN').textContent = ok ? ok+' wslou' : '';
+  bons = bons||[];
+  $('#histBons').innerHTML = bons.map(b=>`<div class="row2"><div class="k">Bon ${esc(b.ref||'')} · ${esc(b.at.slice(6))}</div><div class="n">${b.ok}/${b.total}</div><div class="v" style="color:${b.status==='Mfto7'?'var(--honey)':b.miss?'#ff8a8f':'#7fe0a8'}">${b.status==='Mfto7'?'Mfto7':b.miss?'Na9s '+b.miss:'Kaml'}</div></div>`).join('');
+  $('#recent').innerHTML = rec.length ? rec.map(r=>{ const g=r.res.startsWith('✅'), x=r.res.startsWith('❌')||r.res.startsWith('⚠');
+    const col = g?'var(--ok)':x?'var(--bad)':'var(--dup)';
+    return `<div class="card"><div class="dot" style="background:${col};box-shadow:0 0 10px ${col}"></div>
+      <div class="m"><div class="t">${esc(r.t)}</div><div class="c">${esc(r.c||'—')}${r.v?' · '+esc(r.v):''}</div><div class="s">${esc(r.res)}</div></div>
+      <div class="p" style="font:700 13px Montserrat,system-ui,sans-serif">${esc(r.at)}</div></div>`; }).join('') : '<div class="empty">Mazal 7ta scan lyouma.</div>';
 }
 $('#q').oninput = renderList;
 
@@ -646,7 +663,8 @@ function openBonDialog(pref){
       BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
 }
-$('#bonNew').onclick = ()=>openBonDialog();
+$('#bonNew').onclick = async ()=>{ if(!scanner) await startCam(); toast("Wjjah camera l QR dyal l'bon (25-30 cm)"); };
+$('#bonManual').onclick = ()=>openBonDialog();
 
 /* Scan dyal QR dyal l'bon b camera: kanakhdo tswira mn video w kan9raw ra9m + total */
 async function frameBlob(){

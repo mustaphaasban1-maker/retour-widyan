@@ -141,11 +141,15 @@ function list_(who) {
       if (r[0] instanceof Date && Utilities.formatDate(r[0], 'Africa/Casablanca', 'yyyy-MM-dd') === today
           && String(r[6]).indexOf('✅') === 0) { todayCount++; if (who && r[7] === who) mine++; }
     });
-    rows.slice(-15).reverse().forEach(r => recent.push({
-      at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Africa/Casablanca', 'HH:mm') : '',
-      t: String(r[1]), c: String(r[2]), res: String(r[6]), by: String(r[7]) }));
+    const rows11 = sc.getRange(sl - n + 1, 1, n, 11).getValues();
+    rows11.slice().reverse().forEach(r => {
+      if (!(r[0] instanceof Date) || Utilities.formatDate(r[0], 'Africa/Casablanca', 'yyyy-MM-dd') !== today) return;
+      recent.push({ at: Utilities.formatDate(r[0], 'Africa/Casablanca', 'HH:mm'), t: String(r[1]), c: String(r[2]), v: String(r[3]),
+        res: String(r[6]), by: String(r[7]), bon: String(r[10] || '') });
+    });
   }
-  return { items: items, today: todayCount, mine: mine, recent: recent, bon: who ? openBon_(who) : null };
+  const bons = bonsRecent_().filter(b => b.at && b.at.slice(0, 5) === Utilities.formatDate(new Date(), 'Africa/Casablanca', 'dd/MM'));
+  return { items: items, today: todayCount, mine: mine, recent: recent, bons: bons, bon: who ? openBon_(who) : null };
 }
 
 /* ---------------- Admin ---------------- */
