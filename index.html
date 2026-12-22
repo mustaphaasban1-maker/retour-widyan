@@ -77,10 +77,9 @@ body.is-admin .stats{display:none}
 .bonacts .btn{flex:1}
 
 /* scanner */
-.scanner{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:#0B0C0E;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
-#reader{position:absolute;inset:0;opacity:0}
+.scanner{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1/1;background:#0B0C0E;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+#reader{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;opacity:0}
 .scanner.live #reader{opacity:1}
-#reader video{width:100%!important;height:100%!important;object-fit:cover}
 #reader__dashboard,#reader__header_message,#reader img{display:none!important}
 #reader__scan_region{min-height:100%}
 .cellface{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;padding:20px}
@@ -250,8 +249,10 @@ body.is-admin nav button.stf{display:none}
 #login .lg{position:relative;z-index:1}
 
 /* camera: video kaymla l'cadre, bla cadre dyal library */
-#qr-shaded-region{border-color:transparent!important;background:transparent!important}
-#qr-shaded-region>div{display:none!important}
+#reader__scan_region{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
+#reader__scan_region{overflow:hidden}
+#reader video{position:absolute!important;left:0!important;top:50%!important;width:100%!important;height:auto!important;transform:translateY(-50%)}
+#qr-shaded-region{display:none!important}
 .target{inset:20% 12%}
 </style>
 </head>
@@ -585,7 +586,7 @@ async function startCam(){
   try{
     scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],
       experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
-    await scanner.start({facingMode:'environment'}, {fps:30, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, focusMode:'continuous'}, qrbox:(w,h)=>({width:Math.floor(w*.85), height:Math.floor(h*.6)})},
+    await scanner.start({facingMode:'environment'}, {fps:30, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, focusMode:'continuous'}},
       txt => { const c=parseCode(txt); const now=Date.now();
         // nfs l'code ma kayt3awdch: camera katb9a tchouf nfs ticket -> ntjahlouh (ghir ila daz 30 tania)
         if(!c || DONE.has(c)) return;
