@@ -6,6 +6,11 @@
  */
 const NEW_ID = '1RT2kmpfMj_6CFgKlU06SejwIzRq7JWNNK_lvSvhK3zk';
 const CONF_RX = /confirm|changement d.?adresse/i;
+// Agadir / COLIIX: staff (ghir hado) kayclickiw "Khrjat" mlli ysellmo l'colis
+const SHIPPERS = ['ayoub', 'brahim'];
+const SHIP_TAB = '📦 Agadir-COLIIX';
+const SHIP_START = '2026-12-22';
+const CMD_ID = '1QvdzwED3tMOij1hs8lHeh8jT2jjTHgnpwSbJb0olco0';
 
 /* ---------------- Menu ---------------- */
 function onOpen() {
@@ -78,7 +83,8 @@ function handle_(p) {
     if (u === null) return { ok: false, err: 'pin' };
     if (u === false) return { ok: false, err: 'locked' };
     if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
-    if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin }, data_()); }
+    if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
+    if (p.action === 'ship') { const r = shipSet_(u, String(p.sk || ''), p.on !== false && p.on !== 0); if (!r.ok) return r; return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
     if (p.action === 'adminAnalyse') { if (p.fresh) CacheService.getScriptCache().remove('analyse'); return Object.assign({ ok: true }, analyse_()); }
@@ -125,6 +131,43 @@ function statusGroup_(st) {
   return s;
 }
 
+
+function shipKey_(ph, prod) {
+  const raw = String(ph || '').replace(/\D/g, '').slice(-9) + '|' + cleanTx_(prod);
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('').slice(0, 14);
+}
+function shipSheet_() {
+  const ss = SpreadsheetApp.openById(CMD_ID); let sh = ss.getSheetByName(SHIP_TAB);
+  if (!sh) { sh = ss.insertSheet(SHIP_TAB, 0); sh.getRange(1, 1, 1, 7).setValues([['Khrjat', 'Chkoun', 'Tari9a', 'Client', 'Ville', 'Produit', 'Key']]).setFontWeight('bold').setBackground('#0D2A4A').setFontColor('#F2A541');
+    sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm'); sh.hideColumns(7); }
+  return sh;
+}
+function shipped_() {
+  const sh = SpreadsheetApp.openById(CMD_ID).getSheetByName(SHIP_TAB), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(r => { if (r[6]) out[String(r[6])] = { at: r[0], by: r[1], kind: r[2], c: r[3], v: r[4], p: r[5] }; });
+  return out;
+}
+function canShip_(u) { return !!u && (u.admin || SHIPPERS.indexOf(String(u.name || '').trim().toLowerCase()) >= 0); }
+function shipSet_(u, sk, on) {
+  if (!canShip_(u)) return { ok: false, err: 'Ghir Ayoub w Brahim y9dro ydiro hadi' };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = shipSheet_();
+    if (on) {
+      if (shipped_()[sk]) return { ok: true };
+      CacheService.getScriptCache().remove('data');
+      const x = (data_().going || []).find(g => g.sk === sk);
+      if (!x) return { ok: false, err: 'Ma l9itch had l\'commande' };
+      sh.appendRow([new Date(), u.name, x.kind, x.name, x.city, x.prod, sk]);
+    } else {
+      const n = sh.getLastRow(); if (n >= 2) { const v = sh.getRange(2, 7, n - 1, 1).getValues();
+        for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === sk) sh.deleteRow(i + 2); }
+    }
+    CacheService.getScriptCache().remove('data');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
 function data_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('data');
@@ -138,6 +181,7 @@ function data_() {
   const ov = ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : [];
   const counts = {}; const going = [];
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const SH = shipped_();
   let day = '';
   ov.forEach(r => {
     const a = String(r[0] || '');
@@ -146,7 +190,7 @@ function data_() {
     if (!r[5] && !r[2]) return;                 // str khawi
     const g = statusGroup_(r[8]);
     counts[g] = (counts[g] || 0) + 1;
-    if (g === 'Confirmé') going.push(row_(r, 'Orders', day));
+    if (g === 'Confirmé') { const x = row_(r, 'Orders', day); if (x.sk && SH[x.sk]) { counts[g]--; return; } going.push(x); }
   });
   // Send (confirmées, mazal ma tkhrjat ticket)
   const sd = ss.getSheetByName('Send');
@@ -161,18 +205,33 @@ function data_() {
     const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
     const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
+    if (x.sk && SH[x.sk]) { counts[g]--; return; }
     going.push(x);
   });
   // Digylog: ticket khrej walakin l'colis mazal f magasin ("En cours de réception au network")
   const dg = ss.getSheetByName('Digylog');
   const dl = dg.getLastRow();
   const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
-  let dday = '';
+  let dday = '', dymd = '';
   dv.forEach(r => {
-    const dm = String(r[0] || '').match(/(\d{1,2}\/\d{1,2})\/\d{4}/);
-    if (dm && !r[4]) { dday = dm[1]; return; }
+    const dm = String(r[0] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dm && !r[4]) { dday = ('0' + dm[1]).slice(-2) + '/' + ('0' + dm[2]).slice(-2); dymd = dm[3] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2); return; }
     if (!r[4]) return;
     const kk = String(r[10] || '').trim(), jj = String(r[9] || '');
+    // Agadir / COLIIX (bla tracking dyal Digylog): katb9a 7ta Ayoub wla Brahim yclicki "Khrjat"
+    const trk = String(r[11] || '').trim();
+    if (!/^S[A-Z0-9]{8}$/i.test(trk)) {
+      const kind = /agadir/i.test(jj) ? 'Agadir' : /coliix/i.test(String(r[8]) + ' ' + kk + ' ' + trk) ? 'COLIIX' : '';
+      if (kind) {
+        if (!dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
+        const sk = shipKey_(r[4], r[1]); if (SH[sk]) return;
+        counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+        going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
+          note: String(r[8] || '').trim(), st: jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: dymd < today,
+          ag: kind === 'Agadir', kind: kind, sk: sk });
+        return;
+      }
+    }
     // Agadir f Digylog = deja khrjat (bla Digylog) -> ma katbanch. Ghir "réception au network" mazal f magasin.
     const isAg = false;
     if (!/r[ée]ception au network/i.test(kk)) return;
@@ -201,6 +260,8 @@ function data_() {
     total: Object.values(counts).reduce((a, b) => a + b, 0),
     late: going.filter(x => x.late).length,
     packs: main.packs, custom: main.custom, agadir: ag,
+    shipToday: Object.keys(SH).filter(k => SH[k].at instanceof Date && Utilities.formatDate(SH[k].at, tz, 'yyyy-MM-dd') === today)
+      .map(k => ({ sk: k, at: Utilities.formatDate(SH[k].at, tz, 'HH:mm'), by: String(SH[k].by), kind: String(SH[k].kind), c: String(SH[k].c), v: String(SH[k].v), p: String(SH[k].p) })).reverse(),
     events: EVT.map(e => ({ t: e.t, at: e.at, c: e.c, v: e.v, old: e.old, nw: e.nw })).reverse(),
     going: going.sort((a, b) => ((b.ag ? 2 : 0) + (b.late ? 1 : 0)) - ((a.ag ? 2 : 0) + (a.late ? 1 : 0)))
   };
@@ -211,7 +272,9 @@ function row_(r, src, day) {
   const qty = Number(r[12]) || 1;
   return { name: String(r[2] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[3] || '').trim(),
     note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1,
-    ag: /agadir/i.test(String(r[8] || '')), ph: phKey_(r[5]) };
+    ag: /agadir/i.test(String(r[8] || '')), ph: phKey_(r[5]),
+    kind: /agadir/i.test(String(r[8] || '')) ? 'Agadir' : /coliix/i.test(String(r[1] || '') + ' ' + String(r[8] || '')) ? 'COLIIX' : '',
+    sk: (/agadir/i.test(String(r[8] || '')) || /coliix/i.test(String(r[1] || '') + ' ' + String(r[8] || ''))) ? shipKey_(r[5], r[3]) : '' };
 }
 
 
