@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1D17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flousi">
+<link rel="apple-touch-icon" href="icon-180.png?v=1">
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="manifest" href="manifest.json">
+<title>Flousi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A1A15;--bg2:#0E231C;--card:#112A22;--card2:#0F251E;--line:rgba(201,164,92,.16);--line2:rgba(243,235,221,.07);
+  --gold:#C9A45C;--gold2:#E8D3A2;--ivory:#F3EBDD;--ink2:#A9B6AD;--ink3:#76867C;--red:#E48A78;--green:#86D3A8;
+  --serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,-apple-system,system-ui,sans-serif;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ivory);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
+  background:radial-gradient(130% 70% at 50% -10%,#16382C 0%,var(--bg) 55%) fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px}
+.num{font-variant-numeric:tabular-nums}
+.dh{font-size:.55em;color:var(--ink2);margin-left:6px;font-family:var(--sans);font-weight:500;letter-spacing:.3px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0 10px}
+.brand{display:flex;align-items:center;gap:11px}
+.mono{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 22px var(--serif);color:#1b150a;
+  background:conic-gradient(from 200deg,#8a6a2e,#f1dfaf,#b58e45,#f6e8bd,#8a6a2e);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.4)}
+.brand h1{font:600 24px var(--serif);letter-spacing:.4px;color:var(--gold2)}
+.brand small{display:block;font-size:11px;color:var(--ink3);letter-spacing:.4px;margin-top:-2px}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(243,235,221,.04);border:1px solid var(--line2);color:var(--ink2);cursor:pointer}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:22px 20px 18px;margin:6px 0 14px;
+  background:linear-gradient(155deg,#17402F 0%,#0F2A20 55%,#0B2019 100%);border:1px solid var(--line);
+  box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;
+  border:1px solid rgba(201,164,92,.18);box-shadow:0 0 0 22px rgba(201,164,92,.04),0 0 0 46px rgba(201,164,92,.025)}
+.hero .l{font-size:13px;color:var(--ink2)}
+.hero .big{font:600 50px/1.05 var(--serif);margin-top:6px;letter-spacing:.3px;
+  background:linear-gradient(100deg,#c89f52,#f4e3b4 45%,#c89f52);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .big .dh{-webkit-text-fill-color:var(--gold)}
+.hero .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink2)}
+.hero .row b{color:var(--ivory);font-weight:600}
+
+.accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.acc{background:var(--card2);border:1px solid var(--line2);border-radius:16px;padding:12px;text-align:left;cursor:pointer}
+.acc span{display:block;font-size:12px;color:var(--ink3)}
+.acc b{display:block;font:600 21px var(--serif);margin-top:3px;color:var(--ivory)}
+
+.card{background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:16px;margin-bottom:12px}
+.card h2,.sec h2{font:600 20px var(--serif);color:var(--gold2);letter-spacing:.2px;margin-bottom:10px}
+.mon{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}
+.ring{position:relative;width:110px;height:110px}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .c b{font:600 24px var(--serif);display:block}
+.ring .c small{font-size:11px;color:var(--ink3)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--ink2)}
+.kv b{font-weight:600}
+.kv b.r{color:var(--red)}.kv b.g{color:var(--green)}
+.msg{font-size:13.5px;color:var(--ink2);line-height:1.5;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}
+.coop{display:flex;justify-content:space-between;align-items:center}
+.coop .v{font:600 26px var(--serif)}
+
+.tx{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line2);cursor:pointer}
+.tx:last-child{border-bottom:0}
+.tx .e{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;background:rgba(243,235,221,.05)}
+.tx .t{font-size:14.5px;font-weight:600;line-height:1.3}
+.tx .s{font-size:12px;color:var(--ink3);margin-top:2px}
+.tx .a{font:600 18px var(--serif);text-align:right;white-space:nowrap}
+.tx .a.in{color:var(--green)}
+.tx .a.n{color:var(--ink2)}
+.day{font-size:12px;color:var(--ink3);margin:14px 2px 4px;letter-spacing:.3px}
+.link{background:none;border:0;color:var(--gold);font-weight:600;font-size:13.5px;cursor:pointer;padding:8px 0}
+
+/* views */
+.view{display:none}.view.on{display:block}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips.sc{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:0 -18px 10px;padding-left:18px;padding-right:18px}
+.chip{flex:none;border:1px solid var(--line2);background:rgba(243,235,221,.03);color:var(--ink2);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.on{background:linear-gradient(180deg,#E8D3A2,#C49B52);color:#1b150a;border-color:transparent}
+.search{width:100%;background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;margin-bottom:8px;outline:none}
+.search:focus{border-color:var(--line)}
+
+.bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0}
+.bar .n{font-size:14px}
+.bar .v{font:600 16px var(--serif)}
+.bar .v small{font:500 11.5px var(--sans);color:var(--ink3);margin-left:6px}
+.bar .tr{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(243,235,221,.06);overflow:hidden;position:relative}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9c7a3a,var(--gold2));border-radius:3px}
+.bar .tr u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink3);text-decoration:none}
+.hist{width:100%;border-collapse:collapse;font-size:13.5px}
+.hist th{font-size:11.5px;font-weight:500;color:var(--ink3);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line2)}
+.hist th:first-child,.hist td:first-child{text-align:left}
+.hist td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line2)}
+.hist td.g{color:var(--green)}.hist td.r{color:var(--red)}
+.goal{padding:10px 0;border-bottom:1px solid var(--line2)}
+.goal:last-child{border-bottom:0}
+.goal .h{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+.goal .h span{color:var(--gold2);font-family:var(--serif);font-size:17px}
+.goal .tr{height:8px;border-radius:4px;background:rgba(243,235,221,.06);overflow:hidden;margin:8px 0 6px}
+.goal .tr i{display:block;height:100%;background:linear-gradient(90deg,#9c7a3a,var(--gold2))}
+.goal .s{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3)}
+
+/* nav + fab */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 14px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,26,21,0),rgba(10,26,21,.92) 30%);}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:center;
+  background:rgba(17,42,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:6px}
+nav button{border:0;background:none;color:var(--ink3);font-size:11.5px;font-weight:600;padding:8px 2px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:21px;height:21px}
+nav button.on{color:var(--gold2)}
+.fab{width:58px;height:58px;margin:-22px auto 0;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#1b150a;
+  background:conic-gradient(from 200deg,#9c7a3a,#f1dfaf,#c49b52,#f6e8bd,#9c7a3a);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 5px var(--bg)}
+.fab svg{width:26px;height:26px}
+
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(3,10,8,.6);backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,#132F25,#0D241C);border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:rgba(243,235,221,.18);margin:0 auto 12px}
+.sheet .in{max-width:520px;margin:0 auto}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{border:0;background:none;color:var(--ink2);font-weight:600;font-size:13.5px;padding:10px 4px;border-radius:10px;cursor:pointer}
+.seg button.on{background:linear-gradient(180deg,#E8D3A2,#C49B52);color:#1b150a}
+.amt{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:6px 0 14px}
+.amt input{width:100%;max-width:280px;text-align:center;background:none;border:0;outline:none;font:600 52px var(--serif);color:var(--ivory);caret-color:var(--gold)}
+.amt input::placeholder{color:rgba(243,235,221,.18)}
+.amt span{font-size:16px;color:var(--ink2)}
+.lab{font-size:12px;color:var(--ink3);margin:12px 2px 7px}
+.inp{width:100%;background:rgba(0,0,0,.22);border:1px solid var(--line2);border-radius:13px;padding:12px 13px;outline:none;color-scheme:dark}
+.inp:focus{border-color:var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-weight:700;font-size:16px;cursor:pointer;margin-top:16px;color:#1b150a;
+  background:linear-gradient(180deg,#EED9A5,#C49B52);box-shadow:0 8px 20px rgba(196,155,82,.25)}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:none;border:1px solid rgba(228,138,120,.45);color:var(--red);box-shadow:none;margin-top:10px}
+.err{color:var(--red);font-size:13px;text-align:center;margin-top:10px;min-height:18px}
+
+/* login */
+#login{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;
+  background:radial-gradient(120% 70% at 50% 0%,#17402F,var(--bg) 60%)}
+#login .mono{width:74px;height:74px;font-size:40px;margin-bottom:14px}
+#login h1{font:600 36px var(--serif);color:var(--gold2)}
+#login p{color:var(--ink3);font-size:13px;margin:4px 0 24px}
+.dots{display:flex;gap:12px;margin-bottom:24px;min-height:14px}
+.dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--gold);display:block}
+.dots i.f{background:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,74px);gap:14px}
+.pad button{height:74px;border-radius:50%;border:1px solid var(--line);background:rgba(243,235,221,.03);font:500 28px var(--serif);color:var(--ivory);cursor:pointer}
+.pad button:active{background:rgba(201,164,92,.15)}
+.pad .x{border:0;background:none;font:600 13px var(--sans);color:var(--ink2)}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:70;background:#1A3A2E;border:1px solid var(--line);color:var(--ivory);
+  padding:11px 16px;border-radius:14px;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.empty{color:var(--ink3);text-align:center;padding:26px 10px;font-size:14px}
+.upd{text-align:center;color:var(--ink3);font-size:12px;margin:8px 0}
+@media (prefers-reduced-motion:reduce){.sheet,.ov{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="mono">F</div>
+  <h1>Flousi</h1>
+  <p>Dkhel l'PIN dyalek</p>
+  <div class="dots" id="dots"></div>
+  <div class="pad" id="pad"></div>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><div class="mono">F</div><div><h1>Flousi</h1><small id="sub">—</small></div></div>
+    <button class="ic" id="out" aria-label="Khrej"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M14 16l4-4-4-4"/><path d="M18 12H9"/></svg></button>
+  </div>
+
+  <!-- HOME -->
+  <section class="view on" id="vHome">
+    <div class="hero">
+      <div class="l">Ch7al 3ndi bs7a7</div>
+      <div class="big num" id="hWorth">—</div>
+      <div class="row"><div>F yeddi <b class="num" id="hHand">—</b></div><div>Coop <b class="num" id="hCoop">—</b></div><div>Ghadi ydkhol <b class="num" id="hIn">—</b></div></div>
+    </div>
+    <div class="accs" id="accs"></div>
+    <div class="card">
+      <h2>Had chhar</h2>
+      <div class="mon">
+        <div class="ring" id="ring"></div>
+        <div>
+          <div class="kv"><span>Khrejt</span><b class="num" id="mOut">—</b></div>
+          <div class="kv"><span>Budget</span><b class="num" id="mMax">—</b></div>
+          <div class="kv"><span>Dkhal dyali</span><b class="num g" id="mIn">—</b></div>
+          <div class="kv"><span>Tawfir</span><b class="num" id="mSave">—</b></div>
+        </div>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="card coop"><div><h2 style="margin:0">Coop</h2><div style="font-size:12.5px;color:var(--ink3);margin-top:2px" id="coopL">—</div></div><div class="v num" id="coopV">—</div></div>
+    <div class="card"><h2>Akhir l'7arakat</h2><div id="recent"></div><button class="link" data-go="vHist">Chouf kolchi</button></div>
+    <div class="upd" id="upd"></div>
+  </section>
+
+  <!-- HISTORIQUE -->
+  <section class="view" id="vHist">
+    <div class="sec"><h2>Historique</h2></div>
+    <div class="chips sc" id="hMonths"></div>
+    <input class="search" id="q" placeholder="9elleb: makla, CIH, coop…" autocomplete="off">
+    <div id="hList"></div>
+  </section>
+
+  <!-- ANALYSE -->
+  <section class="view" id="vAn">
+    <div class="sec"><h2>Fin mchaw flousi</h2></div>
+    <div class="chips sc" id="aMonths"></div>
+    <div class="card"><div class="kv"><span>Masarif</span><b class="num" id="aOut">—</b></div><div class="kv"><span>Dkhal dyali</span><b class="num g" id="aIn">—</b></div><div class="kv"><span>Tawfir</span><b class="num" id="aSave">—</b></div></div>
+    <div class="card"><div style="font-size:12px;color:var(--ink3);margin-bottom:4px">Khett rmadi = chhar li fat</div><div id="aCats"></div></div>
+    <div class="card"><h2>12 chhar</h2><table class="hist" id="aHist"></table></div>
+  </section>
+
+  <!-- GOALS -->
+  <section class="view" id="vGoals">
+    <div class="sec"><h2>Ahdafi</h2></div>
+    <div class="card" id="goals"></div>
+    <div class="card"><h2>Sl7 compte</h2><div style="font-size:13px;color:var(--ink2);margin-bottom:10px">Ila l'ra9m f l'app ma bhalch dyal l'banque wla jib, kteb l'ra9m l7a9i9i.</div><div class="chips" id="adjAccs"></div></div>
+  </section>
+</div>
+
+<nav><div class="in">
+  <button class="on" data-v="vHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Flousi</button>
+  <button data-v="vHist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Historique</button>
+  <button class="fab" id="fab" aria-label="Zid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="vAn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analyse</button>
+  <button data-v="vGoals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Ahdaf</button>
+</div></nav>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/FLOUSI_DEPLOY_ID/exec';
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm = n => Math.round(Number(n)||0).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
+const DH = n => `${fm(n)}<span class="dh">dh</span>`;
+const store = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, del:k=>{try{localStorage.removeItem(k)}catch(e){}} };
+let PIN = store.get('fl_pin') || '', ST = null, CFG = null;
+const EMO = {Makla:'🍽️',Lma:'💧',Cafe:'☕',Gasoil:'⛽',Cars:'🚌',Parfum:'🧴',Shopping:'🛍️',Autre:'•','Sellef l lkhdma':'💼','Rj3 mn lkhdma':'💼','Flouss lkhdma dkhlo 3ndi':'💼','Rddit flouss l lkhdma':'💼','Salaire / Dkhal':'💰','Flouss rj3o lia':'↩︎',Bdya:'◆',Transfer:'⇄',Ajustement:'✎'};
+const BIZN = {sellef:'Khllest 3la coop',rj3:'Coop rddat lia',hold_in:'Dkhlo 3ndi flouss coop',hold_out:'Rddit flouss l coop'};
+
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>e.classList.remove('on'),2600); }
+async function api(body){
+  const r = await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:PIN},body))});
+  const j = await r.json();
+  if(!j.ok && /PIN/.test(j.err||'')){ logout(true); }
+  return j;
+}
+
+/* ---------- login ---------- */
+let typed='';
+function drawPad(){
+  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  $('#pad').innerHTML = keys.map(k=>k?`<button data-k="${k}" class="${k==='⌫'?'x':''}">${k}</button>`:'<span></span>').join('');
+  drawDots();
+}
+function drawDots(){ const n=Math.max(4,typed.length); $('#dots').innerHTML = Array.from({length:n},(_,i)=>`<i class="${i<typed.length?'f':''}"></i>`).join(''); }
+$('#pad').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const k=b.dataset.k;
+  if(k==='⌫') typed=typed.slice(0,-1); else if(typed.length<8) typed+=k;
+  $('#lerr').textContent=''; drawDots();
+  clearTimeout(drawPad._t);
+  const want=Number(store.get('fl_len')||0);
+  if(want ? typed.length===want : typed.length>=4) drawPad._t=setTimeout(tryLogin, want?50:900);
+});
+async function tryLogin(){
+  if(typed.length<4) return; PIN=typed;
+  try{ const j=await api({api:'login'}); if(j.ok){ store.set('fl_pin',PIN); store.set('fl_len',String(PIN.length)); typed=''; $('#login').hidden=true; load(); }
+    else { $('#lerr').textContent=j.err||'PIN ghalat'; $('#pad').classList.add('shake'); setTimeout(()=>$('#pad').classList.remove('shake'),400); typed=''; drawDots(); PIN=''; } }
+  catch(e){ $('#lerr').textContent='Ma kaynach connexion'; }
+}
+function logout(silent){ store.del('fl_pin'); PIN=''; ST=null; typed=''; drawDots(); $('#login').hidden=false; if(!silent) toast('Khrjti'); }
+$('#out').onclick=()=>{ if(confirm('Tkhrej mn Flousi?')) logout(); };
+
+/* ---------- data ---------- */
+async function load(month){
+  try{ const j=await api({api:'stats', month}); if(!j.ok){ if(j.err) toast(j.err); return; } ST=j; CFG=j.cfg; render(); }
+  catch(e){ toast('Ma t9raych, 3awd'); }
+}
+function ringSvg(p){ const r=48,c=2*Math.PI*r,v=Math.min(p,1); const col=p>1?'#E48A78':p>.8?'#E8C27A':'#C9A45C';
+  return `<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(243,235,221,.07)" stroke-width="9"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c*v} ${c}"/></svg>`; }
+function txRow(x){
+  const isN = x.cat==='Transfer'||x.cat==='Ajustement', inn=x.inn>0;
+  const v = inn? x.inn : x.out;
+  return `<div class="tx" data-row="${x.row||''}"><div class="e">${EMO[x.cat]||'•'}</div><div><div class="t">${esc(x.label||x.cat)}</div><div class="s">${esc(x.cat)}${x.acc?' · '+esc(x.acc):''}${x.note?' · '+esc(x.note):''}</div></div><div class="a num ${isN?'n':inn?'in':''}">${inn?'+':'−'}${fm(v)}</div></div>`;
+}
+function render(){
+  const s=ST.s, P=ST;
+  $('#sub').textContent = 'Update '+P.at;
+  $('#hWorth').innerHTML = DH(s.realWorth);
+  $('#hHand').textContent = fm(s.totalBal)+' dh'; $('#hCoop').textContent = fm(s.bizOwed)+' dh'; $('#hIn').textContent = fm(s.incoming)+' dh';
+  $('#accs').innerHTML = CFG.accounts.map(a=>`<button class="acc" data-adj="${a}"><span>${a}</span><b class="num">${fm(s.bal[a])}</b></button>`).join('');
+  const p = s.max? s.month/s.max : 0;
+  $('#ring').innerHTML = ringSvg(p)+`<div class="c"><div><b class="num">${Math.round(p*100)}%</b><small>mn budget</small></div></div>`;
+  $('#mOut').innerHTML = DH(s.month); $('#mMax').innerHTML = DH(s.max); $('#mIn').innerHTML = DH(s.monthIn);
+  const sv = s.monthIn - s.month; $('#mSave').innerHTML = DH(sv); $('#mSave').className='num '+(sv<0?'r':'g');
+  $('#msg').innerHTML = `${s.month>s.max?'⚠️ Fetti l\'budget b '+fm(s.month-s.max)+' dh.':'T9der tkhrej lyouma <b style="color:var(--ivory)">'+fm(s.perDay)+' dh</b>.'}${s.streak?' 🔥 '+s.streak+' youm katsajjel.':''}${s.message?'<br>'+esc(s.message):''}`;
+  $('#coopV').innerHTML = DH(Math.abs(s.bizOwed)); $('#coopL').textContent = s.bizOwed>=0?'Kantsal coop':'Coop katsalni';
+  $('#recent').innerHTML = (s.recent||[]).length ? s.recent.map(txRow).join('') : '<div class="empty">Walo mazal</div>';
+  renderAn();
+  if($('#vHist').classList.contains('on')) loadList();
+  renderGoals();
+}
+
+/* ---------- months ---------- */
+function monthsChips(sel, el, cb){
+  const now=new Date(), out=[];
+  for(let i=0;i<6;i++){ const d=new Date(now.getFullYear(),now.getMonth()-i,1); const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    out.push(`<button class="chip ${k===sel?'on':''}" data-m="${k}">${i===0?'Had chhar':d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'})}</button>`); }
+  el.innerHTML = out.join(''); el.onclick = e=>{ const b=e.target.closest('[data-m]'); if(b) cb(b.dataset.m); };
+}
+
+/* ---------- historique ---------- */
+let HM = null, HQ = '';
+async function loadList(){
+  if(!HM) HM = ST ? ST.month : '';
+  monthsChips(HM, $('#hMonths'), m=>{ HM=m; loadList(); });
+  $('#hList').innerHTML = '<div class="empty">Kaytcharja…</div>';
+  const j = await api({api:'list', month: HQ?'':HM, q: HQ});
+  if(!j.ok){ $('#hList').innerHTML='<div class="empty">'+esc(j.err||'Mochkil')+'</div>'; return; }
+  LIST = j.rows;
+  if(!LIST.length){ $('#hList').innerHTML='<div class="empty">Walo</div>'; return; }
+  let cur='', h='';
+  LIST.forEach(x=>{ if(x.date!==cur){ cur=x.date; const d=x.date?new Date(x.date+'T12:00:00'):null; h+=`${h?'</div>':''}<div class="day">${d?d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'—'}</div><div class="card" style="padding:4px 14px">`; } h+=txRow(x); });
+  $('#hList').innerHTML = h+'</div>';
+}
+let LIST=[];
+$('#q').addEventListener('input',()=>{ clearTimeout(loadList._q); loadList._q=setTimeout(()=>{ HQ=$('#q').value.trim(); loadList(); },350); });
+
+/* ---------- analyse ---------- */
+let AM = null;
+function renderAn(){
+  if(!ST) return; AM = ST.month;
+  monthsChips(AM, $('#aMonths'), m=>{ load(m); });
+  $('#aOut').innerHTML = DH(ST.mOut); $('#aIn').innerHTML = DH(ST.mIn);
+  const sv=ST.mIn-ST.mOut; $('#aSave').innerHTML = DH(sv); $('#aSave').className='num '+(sv<0?'r':'g');
+  const mx = Math.max(1,...ST.cats.map(c=>Math.max(c.v,c.prev)));
+  const tot = ST.cats.reduce((a,c)=>a+c.v,0)||1;
+  $('#aCats').innerHTML = ST.cats.filter(c=>c.v||c.prev).sort((a,b)=>b.v-a.v).map(c=>`<div class="bar"><span class="n">${EMO[c.cat]||'•'} ${esc(c.cat)}</span><span class="v num">${fm(c.v)}<small>${Math.round(100*c.v/tot)}%</small></span><div class="tr"><i style="width:${100*c.v/mx}%"></i>${c.prev?`<u style="left:${Math.min(99,100*c.prev/mx)}%"></u>`:''}</div></div>`).join('') || '<div class="empty">Walo f had chhar</div>';
+  $('#aHist').innerHTML = '<tr><th>Chhar</th><th>Dkhal</th><th>Masarif</th><th>B9a</th></tr>' + ST.hist.slice().reverse().filter(h=>h.inn||h.out).map(h=>{ const d=new Date(h.m+'-01T12:00:00'); return `<tr><td>${d.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</td><td>${fm(h.inn)}</td><td>${fm(h.out)}</td><td class="${h.save<0?'r':'g'}">${fm(h.save)}</td></tr>`; }).join('');
+}
+
+/* ---------- goals ---------- */
+function renderGoals(){
+  const g = ST.s.goals||[];
+  $('#goals').innerHTML = g.length ? g.map(x=>`<div class="goal"><div class="h"><div>${esc(x.name)}</div><span class="num">${Math.round(x.pct*100)}%</span></div><div class="tr"><i style="width:${x.pct*100}%"></i></div><div class="s"><span>${fm(x.done)} / ${fm(x.target)} dh · ba9i ${fm(x.left)}</span><button class="link" style="padding:0" data-goal="${esc(x.name)}">+ Zid</button></div></div>`).join('') : '<div class="empty">Ma kayn 7ta hadaf</div>';
+  $('#adjAccs').innerHTML = CFG.accounts.map(a=>`<button class="chip" data-adj="${a}">${a} · ${fm(ST.s.bal[a])}</button>`).join('');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheetBody').innerHTML=html; $('#ov').classList.add('on'); $('#sheet').classList.add('on'); }
+function closeSheet(){ $('#ov').classList.remove('on'); $('#sheet').classList.remove('on'); }
+$('#ov').onclick = closeSheet;
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const chipsHtml = (list,sel,attr) => list.map(c=>`<button class="chip ${c===sel?'on':''}" data-${attr}="${esc(c)}">${EMO[c]&&EMO[c]!=='•'?EMO[c]+' ':''}${esc(c)}</button>`).join('');
+
+let F = {};
+function addSheet(type){
+  F = { type: type||F.type||'khraj', amount:'', cat:'', acc:'Cash', from:'CIH', to:'Cash', biz:'sellef', label:'', note:'', date: today() };
+  drawAdd();
+}
+function drawAdd(){
+  const t=F.type;
+  const seg = `<div class="seg">${[['khraj','Khraj'],['dkhal','Dkhal'],['coop','Coop'],['transfer','Transfer']].map(([k,l])=>`<button data-t="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div>`;
+  let body = `<div class="amt"><input id="fAmt" inputmode="decimal" placeholder="0" value="${esc(F.amount)}"><span>dh</span></div>`;
+  if(t==='khraj') body += `<div class="lab">Categorie</div><div class="chips">${chipsHtml(CFG.categories,F.cat,'cat')}</div>`;
+  if(t==='dkhal') body += `<div class="lab">Mnin</div><div class="chips">${chipsHtml(CFG.dkhalCats,F.cat,'cat')}</div>`;
+  if(t==='coop') body += `<div class="lab">Chno w9e3</div><div class="chips">${Object.keys(BIZN).map(k=>`<button class="chip ${F.biz===k?'on':''}" data-biz="${k}">${BIZN[k]}</button>`).join('')}</div>`;
+  if(t==='transfer') body += `<div class="lab">Mn</div><div class="chips">${chipsHtml(CFG.accounts,F.from,'from')}</div><div class="lab">L</div><div class="chips">${chipsHtml(CFG.accounts,F.to,'to')}</div>`;
+  else body += `<div class="lab">Fin</div><div class="chips">${chipsHtml(CFG.accounts,F.acc,'acc')}</div>
+    <div class="lab">Tafasil (ikhtiyari)</div><input class="inp" id="fLab" placeholder="${t==='khraj'?'B7al: ftour, taxi…':'Chno'}" value="${esc(F.label)}">
+    <div class="two" style="margin-top:8px"><input class="inp" id="fDate" type="date" value="${F.date}" max="${today()}"><input class="inp" id="fNote" placeholder="Mola7ada" value="${esc(F.note)}"></div>`;
+  openSheet(seg+body+`<button class="btn" id="fSave">Sajjel</button><div class="err" id="fErr"></div>`);
+  const a=$('#fAmt'); setTimeout(()=>a.focus(),250);
+}
+function grab(){ const v=id=>{const e=$(id);return e?e.value:''}; F.amount=v('#fAmt'); if($('#fLab')){ F.label=v('#fLab'); F.note=v('#fNote'); F.date=v('#fDate')||today(); } }
+$('#sheetBody').addEventListener('click', async e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.t){ grab(); F.type=b.dataset.t; F.cat=''; drawAdd(); return; }
+  for(const k of ['cat','acc','from','to','biz']) if(b.dataset[k]!==undefined && !b.id){ grab(); F[k]=b.dataset[k]; (EDIT?drawEdit:drawAdd)(); return; }
+  if(b.id==='fSave') return save();
+  if(b.id==='eSave') return saveEdit();
+  if(b.id==='eDel') return delRow();
+  if(b.id==='gSave') return saveGoal();
+  if(b.id==='jSave') return saveAdj();
+});
+async function save(){
+  grab(); const amt=Number(String(F.amount).replace(',','.'));
+  if(!amt||amt<=0) return $('#fErr').textContent='Kteb l\'montant';
+  let body;
+  if(F.type==='transfer'){ if(F.from===F.to) return $('#fErr').textContent='Khtar jouj comptes mkhtalfin'; body={api:'transfer',from:F.from,to:F.to,amount:amt}; }
+  else if(F.type==='coop') body={api:'add',type:F.biz,amount:amt,acc:F.acc,label:F.label||BIZN[F.biz],note:F.note,date:F.date};
+  else { if(!F.cat) return $('#fErr').textContent='Khtar categorie'; body={api:'add',type:F.type,amount:amt,cat:F.cat,acc:F.acc,label:F.label||F.cat,note:F.note,date:F.date}; }
+  $('#fSave').disabled=true;
+  try{ const j=await api(body); if(!j.ok){ $('#fErr').textContent=j.err; $('#fSave').disabled=false; return; } ST=j; CFG=j.cfg; closeSheet(); render(); toast('Tsajjel ✓'); }
+  catch(e){ $('#fErr').textContent='Ma tsajjelch, 3awd'; $('#fSave').disabled=false; }
+}
+
+/* edit / delete */
+let EDIT=null;
+document.addEventListener('click', e=>{
+  const t=e.target.closest('.tx[data-row]'); if(t && t.dataset.row){ const x=(LIST.concat(ST&&ST.s.recent||[])).find(r=>String(r.row)===t.dataset.row); if(x) openEdit(x); else toast('Chouf Historique bach tbeddel'); }
+});
+function openEdit(x){
+  EDIT=x; F={ amount:String(x.out||x.inn), cat:x.cat, acc:x.acc||'Cash', label:x.label, note:x.note, date:x.date||today() }; drawEdit();
+}
+function drawEdit(){
+  const x=EDIT, isOut=x.out>0, fixed=['Transfer','Ajustement','Bdya'].includes(x.cat), isBiz=/lkhdma/.test(x.cat);
+  const list = isBiz ? [x.cat] : isOut ? CFG.categories : CFG.dkhalCats;
+  let h = `<div class="sec"><h2>${isOut?'Khraj':'Dkhal'}</h2></div>`;
+  if(fixed){ h += `<div style="font-size:14px;color:var(--ink2);line-height:1.5">${esc(x.label)}<br>${fm(x.out||x.inn)} dh · ${esc(x.acc||'')}<br><br>Had l'no3 ma kaytbeddelch, t9der ghir tmse7o.</div><button class="btn ghost" id="eDel">Mse7</button><div class="err" id="fErr"></div>`; return openSheet(h); }
+  h += `<div class="amt"><input id="fAmt" inputmode="decimal" value="${esc(F.amount)}"><span>dh</span></div>
+   <div class="lab">Categorie</div><div class="chips">${chipsHtml(list,F.cat,'cat')}</div>
+   <div class="lab">Fin</div><div class="chips">${chipsHtml(CFG.accounts,F.acc,'acc')}</div>
+   <div class="lab">Tafasil</div><input class="inp" id="fLab" value="${esc(F.label)}">
+   <div class="two" style="margin-top:8px"><input class="inp" id="fDate" type="date" value="${F.date}"><input class="inp" id="fNote" placeholder="Mola7ada" value="${esc(F.note)}"></div>
+   <button class="btn" id="eSave">Sajjel tbdil</button><button class="btn ghost" id="eDel">Mse7</button><div class="err" id="fErr"></div>`;
+  openSheet(h);
+}
+async function saveEdit(){
+  grab(); const amt=Number(String(F.amount).replace(',','.')); if(!amt||amt<=0) return $('#fErr').textContent='Kteb l\'montant';
+  const j=await api({api:'edit',row:EDIT.row,sig:EDIT.sig,amount:amt,cat:F.cat,acc:F.acc,label:F.label,note:F.note,date:F.date});
+  if(!j.ok) return $('#fErr').textContent=j.err;
+  ST=j; closeSheet(); EDIT=null; render(); loadList(); toast('Tbeddel ✓');
+}
+async function delRow(){
+  if(!confirm('Tmse7 had l\'7araka?')) return;
+  const j=await api({api:'del',row:EDIT.row,sig:EDIT.sig}); if(!j.ok) return $('#fErr').textContent=j.err;
+  ST=j; closeSheet(); EDIT=null; render(); loadList(); toast('Tmse7at');
+}
+
+/* goal + adjust */
+let GN='', AJ='';
+document.addEventListener('click', e=>{
+  const g=e.target.closest('[data-goal]'); if(g){ GN=g.dataset.goal; openSheet(`<div class="sec"><h2>${esc(GN)}</h2></div><div class="amt"><input id="gAmt" inputmode="decimal" placeholder="0"><span>dh</span></div><button class="btn" id="gSave">Zid l'hadaf</button><div class="err" id="fErr"></div>`); setTimeout(()=>$('#gAmt').focus(),250); }
+  const a=e.target.closest('[data-adj]'); if(a && !$('#sheet').classList.contains('on')){ AJ=a.dataset.adj; openSheet(`<div class="sec"><h2>Sl7 ${esc(AJ)}</h2></div><div style="font-size:13px;color:var(--ink2);text-align:center">F l'app: ${fm(ST.s.bal[AJ])} dh. Kteb ch7al kayn b sse7.</div><div class="amt"><input id="jAmt" inputmode="decimal" placeholder="${Math.round(ST.s.bal[AJ])}"><span>dh</span></div><button class="btn" id="jSave">Sl7</button><div class="err" id="fErr"></div>`); setTimeout(()=>$('#jAmt').focus(),250); }
+});
+async function saveGoal(){ const v=Number(String($('#gAmt').value).replace(',','.')); if(!v) return $('#fErr').textContent='Kteb l\'montant';
+  const j=await api({api:'goal',name:GN,amount:v}); if(!j.ok) return $('#fErr').textContent=j.err; ST=j; closeSheet(); render(); toast('Tzad l\'hadaf ✓'); }
+async function saveAdj(){ const v=$('#jAmt').value; if(v==='') return $('#fErr').textContent='Kteb l\'ra9m';
+  const j=await api({api:'adjust',acc:AJ,real:v}); if(!j.ok) return $('#fErr').textContent=j.err; ST=j; closeSheet(); render(); toast(AJ+' tsl7 ✓'); }
+
+/* nav */
+$('#fab').onclick = ()=>{ if(!CFG) return; EDIT=null; addSheet('khraj'); };
+document.querySelectorAll('nav [data-v],[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.v||b.dataset.go;
+  document.querySelectorAll('nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  window.scrollTo(0,0);
+  if(v==='vHist') loadList();
+}));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && PIN) load(ST?ST.month:undefined); });
+
+drawPad();
+if(PIN){ $('#login').hidden=true; load(); }
+
+// Mise à jour automatique
+const APP_V = '0';
+async function checkUpdate(){
+  try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
+    const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
+}
+setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
+</script>
+</body>
+</html>
