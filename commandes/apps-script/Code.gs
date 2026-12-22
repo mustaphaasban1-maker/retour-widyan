@@ -298,7 +298,7 @@ function outToday_() {
 }
 
 
-/* ---------------- 🔔 Notifications: commande confirmée b taghyir ---------------- */
+/* ---------------- 🔔 Notifications: kol commande confirmée jdida ---------------- */
 const OS_APP = '65f171bb-c916-4640-8a65-f43bba36e831';
 const NOTIF_TO = ['ayoub', 'brahim', 'wiam', 'nadia'];
 function osKeySet() {
@@ -311,14 +311,13 @@ function osKeySet() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'notifyTaghyir') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('notifyTaghyir').timeBased().everyMinutes(1).create();
   notifyTaghyir();
-  ui.alert('✅ Notifications khddamin. Kol d9i9a kanchoufo commandes jdad b taghyir.');
+  ui.alert('✅ Notifications khddamin. Kol d9i9a kanchoufo commandes confirmées jdad.');
 }
-function taghyirNow_() {
+function confirmedNow_() {
   const ss = SpreadsheetApp.openById(NEW_ID), out = [];
   const o = ss.getSheetByName('Orders'), ol = o.getLastRow();
   (ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : []).forEach(r => {
     if (!r[5] || statusGroup_(r[8]) !== 'Confirmé') return;
-    if (packKey_(r[3]).std) return;
     out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(String(r[8])) });
   });
   const sd = ss.getSheetByName('Send'), sl = sd.getLastRow();
@@ -326,36 +325,40 @@ function taghyirNow_() {
     if (!r[5]) return;
     const st = String(r[8] || '').trim();
     if (st && statusGroup_(st) !== 'Confirmé') return;
-    if (packKey_(r[3]).std) return;
     out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st) });
   });
-  return out.map(x => Object.assign(x, { key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
+  return out.map(x => Object.assign(x, { std: packKey_(x.p).std,
+    key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
 }
+// smiya b9at notifyTaghyir bach trigger l9dim ykhdem
 function notifyTaghyir() {
   const key = PropertiesService.getScriptProperties().getProperty('OS_KEY'); if (!key) return;
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
   try {
     const P = PropertiesService.getScriptProperties();
-    let seen = {}; const raw = P.getProperty('NOTIF_SEEN'); const first = !raw;
+    let seen = {}; const raw = P.getProperty('NOTIF_SEEN2'); const first = !raw;
     if (raw) try { seen = JSON.parse(raw); } catch (e) {}
-    const now = Date.now(), list = taghyirNow_();
+    const now = Date.now(), list = confirmedNow_();
     const fresh = list.filter(x => !seen[x.key]);
-    list.forEach(x => { seen[x.key] = seen[x.key] || now; });
-    Object.keys(seen).forEach(k => { if (now - seen[k] > 10 * 864e5) delete seen[k]; });
-    P.setProperty('NOTIF_SEEN', JSON.stringify(seen));
+    list.forEach(x => { seen[x.key] = now; });                // akher mra tchafet
+    Object.keys(seen).forEach(k => { if (now - seen[k] > 864e5) delete seen[k]; });   // khrjat 9bel 24h -> tnsat
+    P.setProperty('NOTIF_SEEN2', JSON.stringify(seen));
     if (first || !fresh.length) return;                      // awel mra: ma kanseftou walo 3la l9dam
     const clean = s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
-    const body = fresh.length === 1
-      ? clean(fresh[0].p) + '\n' + clean(fresh[0].c) + (fresh[0].v ? ', ' + clean(fresh[0].v) : '') + (fresh[0].ag ? ' (Agadir)' : '')
-      : fresh.slice(0, 4).map(x => '• ' + clean(x.p) + ' (' + clean(x.v || x.c) + ')').join('\n') + (fresh.length > 4 ? '\n+' + (fresh.length - 4) + ' okhrin' : '');
+    const line = x => clean(x.p) + ' — ' + clean(x.c) + (x.v ? ', ' + clean(x.v) : '') + (x.ag ? ' (Agadir)' : '');
+    const nT = fresh.filter(x => !x.std).length;
+    const head = fresh.length === 1
+      ? (fresh[0].std ? '✅ Commande confirmée' : '✏️ Commande confirmée b taghyir')
+      : '✅ ' + fresh.length + ' commandes confirmées' + (nT ? ' (' + nT + ' b taghyir)' : '');
+    const body = fresh.length === 1 ? line(fresh[0])
+      : fresh.slice().sort((a, b) => a.std - b.std).slice(0, 5).map(x => (x.std ? '• ' : '✏️ ') + line(x)).join('\n') + (fresh.length > 5 ? '\n+' + (fresh.length - 5) + ' okhrin' : '');
     const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Key ' + key },
       payload: JSON.stringify({
         app_id: OS_APP, target_channel: 'push',
         include_aliases: { external_id: NOTIF_TO },
-        headings: { en: fresh.length === 1 ? '✅ Commande b taghyir' : '✅ ' + fresh.length + ' commandes b taghyir' },
-        contents: { en: body },
+        headings: { en: head }, contents: { en: body },
         url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
       })
     });
