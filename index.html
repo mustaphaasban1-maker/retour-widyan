@@ -396,24 +396,31 @@ const esc = s => noEmo(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const dh = p => (p===''||p==null)?'':(Number(p)?Number(p).toLocaleString('fr-FR')+' dh':esc(p));
 
 /* ---------- sound ---------- */
-let AC;
-function beep(kind){
+let AC, SND = {};
+function initAudio(){
   try{
     AC = AC || new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==='suspended') AC.resume();
-    const good = kind==='ok';
-    // Dazt: 3 notes tal3in (sine). Ma daztch: buzzer ghlid (square) 2 merrat.
-    const seq = good ? [[880,.08,'sine'],[1175,.08,'sine'],[1568,.2,'sine']] : [[185,.26,'square']];
-    let t = AC.currentTime;
-    seq.forEach(([f,d,tp])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=tp; o.frequency.value=f;
-      const vol = good ? .55 : .28;
-      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.setValueAtTime(vol,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d+(good?.02:.06); });
-    if (navigator.vibrate) navigator.vibrate(good?50:150);
+    [['ok','snd-ok.wav'],['err','snd-err.wav']].forEach(([k,u])=>{ if(SND[k]) return; SND[k]='loading';
+      fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>AC.decodeAudioData(b,ok,ko))).then(buf=>SND[k]=buf).catch(()=>{ SND[k]=null; }); });
+  }catch(e){}
+}
+// Dazt: bip dyal scanner. Ma daztch: buzz 9sir.
+function beep(kind){
+  try{
+    initAudio();
+    const good = kind==='ok', buf = SND[good?'ok':'err'];
+    if(buf && buf!=='loading'){ const src=AC.createBufferSource(); src.buffer=buf; const g=AC.createGain(); g.gain.value=good?0.9:0.8; src.connect(g).connect(AC.destination); src.start(); }
+    else { // ila mazal ma tcharjawch
+      const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime, d=good?.16:.28;
+      o.type=good?'sine':'square'; o.frequency.value=good?2700:150;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(good?.5:.25,t+.004); g.gain.setValueAtTime(good?.5:.25,t+d-.02); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); }
+    if (navigator.vibrate) navigator.vibrate(good?40:150);
   }catch(e){}
 }
 
-['touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{ try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} },{once:true, passive:true}));
+['touchstart','click'].forEach(ev=>document.addEventListener(ev, initAudio, {once:true, passive:true}));
 /* ---------- login ---------- */
 let entry = '';
 function buildPad(){
@@ -435,10 +442,10 @@ async function tryLogin(auto){
   try{
     const r = await fetch(API, {method:'POST', body: JSON.stringify({pin, action:'login'})}).then(x=>x.json());
     if(seq !== loginSeq || pin !== entry) return;           // tbeddel PIN f west
-    if(r.ok){ PIN = pin; store.set('rw_pin',PIN); store.set('rw_name',r.name); setAdmin(r.admin); $('#login').classList.remove('on'); entry=''; drawDots(); start(r.name); beep('ok'); return; }
+    if(r.ok){ PIN = pin; store.set('rw_pin',PIN); store.set('rw_name',r.name); setAdmin(r.admin); $('#login').classList.remove('on'); entry=''; drawDots(); start(r.name); return; }
     if(r.err==='locked'){ $('#lerr').textContent='Bzaf dyal l\'mo7awalat — tsenna 15 d9i9a'; entry=''; drawDots(); return; }
     // ghalat: f l'auto ma ngoulou walo 7ta y3mmer 8 wla yclicki OK
-    if(!auto || pin.length===8){ $('#lerr').textContent='PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); beep('bad'); }
+    if(!auto || pin.length===8){ $('#lerr').textContent='PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); }
   }catch(e){ if(!auto) $('#lerr').textContent='Ma kaynch internet'; }
 }
 function doLogout(){ store.del('rw_pin'); PIN=''; setAdmin(false); document.querySelector('nav button').click(); stopCam(); $('#login').classList.add('on'); }
