@@ -41,7 +41,7 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 .who button{margin-top:4px;background:none;border:0;color:var(--honey);font:600 11px Montserrat,system-ui,sans-serif;padding:0;cursor:pointer}
 
 /* stats */
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:16px}
 .stat{border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
   border:1px solid rgba(242,165,65,.22);backdrop-filter:blur(6px)}
 .stat .n{font:700 34px/1 "Playfair Display",Georgia,serif;color:var(--gold)}
@@ -216,7 +216,7 @@ body.is-admin .stats{display:none}
 
   <div class="stats">
     <div class="stat"><div class="n" id="stMine">—</div><div class="l">Scaniti lyouma</div></div>
-    <div class="stat"><div class="n" id="stToday">—</div><div class="l">Retours lyoum (kamlin)</div></div>
+    <div id="stToday" style="display:none"></div>
   </div>
 
   <section class="view on" id="vScan">
