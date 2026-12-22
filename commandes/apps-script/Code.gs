@@ -149,7 +149,10 @@ function data_() {
   const sv = sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : [];
   sv.forEach(r => {
     if (!r[2] && !r[3] && !r[5]) return;
-    counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+    // ila Mariam beddlat statut f Send (Annulé, Reporté...) -> ma kat7sebch f li ghadi ykhrjo
+    const g = String(r[8] || '').trim() ? statusGroup_(r[8]) : 'Confirmé';
+    counts[g] = (counts[g] || 0) + 1;
+    if (g !== 'Confirmé') return;
     going.push(row_(r, 'Send', r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'dd/MM/yyyy') : String(r[10] || '')));
   });
   // Produits
