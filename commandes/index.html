@@ -760,8 +760,8 @@ function renderShip(){
     <div class="days">${chips.map(d=>`<button data-d="${d}" class="${d===SHIPD?'on':''}">${lab(d)}</button>`).join('')}<input type="date" id="shipPick" value="${SHIPD}" max="${r.today}"></div>
     <div class="hero2">
       <span class="l">${isT?'Total lyouma':'Total khrej nhar '+dd+'/'+m}</span>
-      <div class="big">${tot}<small>pack</small></div>
-      <div class="sub">${S.n} commande${S.ok?' · '+S.ok+' bla pack':''}${isT&&(S0.n||P.n)?` · ${S0.n} khrjo, ${P.n} mazal`:''}</div>
+      <div class="big">${S.n}<small>commande</small></div>
+      <div class="sub">${tot} pack${S.ok?' · '+S.ok+' bla pack':''}${isT&&(S0.n||P.n)?` · ${S0.n} khrjo, ${P.n} mazal`:''}</div>
     </div>
     ${row('باقة اليسر',S.ly,S.lyT)}${row('باقة اليسر الجديدة',S.jd,S.jdT)}`;
 }
