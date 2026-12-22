@@ -105,9 +105,9 @@ function checkPin_(pin) {
 // "باقة اليسر" -> Pack lyousser ; "باقة اليسر الجديدة" -> Pack lyousser ljadida ; lba9i kima howa
 function packKey_(prod) {
   const s = String(prod || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
-  // "باقة اليسر", "2 باقات اليسر", "3 باقة اليسر الجديدة"...
-  const m = s.match(/^(?:(\d{1,2})\s*)?باق(?:ة|ات) اليسر( الجديدة)?$/);
-  if (m) return { std: true, k: m[2] ? 'Pack lyousser ljadida' : 'Pack lyousser', m: Number(m[1]) || 1 };
+  // Ghir pack wa7d bla 7ta taghyir. "2 باقات اليسر" katb9a f taghyir.
+  if (s === 'باقة اليسر') return { std: true, k: 'Pack lyousser' };
+  if (s === 'باقة اليسر الجديدة') return { std: true, k: 'Pack lyousser ljadida' };
   return { std: false, k: s };
 }
 function statusGroup_(st) {
