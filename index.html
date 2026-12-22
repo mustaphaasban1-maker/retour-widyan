@@ -603,8 +603,8 @@ function openBonDialog(pref){
     <input class="fld big" id="bRef" inputmode="numeric" autocomplete="off">
     <label class="lbl">Total commandes</label>
     <input class="fld big" id="bTot" inputmode="numeric" autocomplete="off">
-    ${pref.add?'':`<label class="lbl">Date dyal l'bon</label>
-    <input class="fld big" type="date" id="bDate" value="${today}" max="${today}">`}
+    <label class="lbl">Date dyal l'bon</label>
+    <input class="fld big" type="date" id="bDate" value="${today}" max="${today}">
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
   $('#bCancel').onclick = closeRes;
   $('#bGo').onclick = async ()=>{
@@ -612,7 +612,7 @@ function openBonDialog(pref){
     if(ref.length<3){ toast("Kteb ra9m l'bon"); $('#bRef').focus(); return; }
     if(!(t>0)){ toast("Kteb total commandes"); $('#bTot').focus(); return; }
     $('#bGo').disabled = true;
-    try{ const r = pref.add && BON ? await api({action:'bonAdd', bon:BON.id, total:t, ref:'BRS '+ref})
+    try{ const r = pref.add && BON ? await api({action:'bonAdd', bon:BON.id, total:t, ref:'BRS '+ref, date:d})
                                : await api({action:'bonOpen', total:t, ref:'BRS '+ref, date:d});
       if(!r.ok){ toast(r.err); $('.msg').textContent = r.err; $('#bGo').disabled=false; return; }
       BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }

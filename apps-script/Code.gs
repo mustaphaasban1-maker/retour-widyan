@@ -93,7 +93,7 @@ function handle_(p) {
     if (p.action === 'list') { const l = list_(who); l.codes = l.items.filter(i => !i.ok).map(i => i.t); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
     if (p.action === 'scan') { CUR_BON = String(p.bon || ''); return scan_(p.code, who, !!p.force); }
     if (p.action === 'bonOpen') return bonOpen_(who, p.total, p.ref, p.qr, p.date);
-    if (p.action === 'bonAdd') return bonAdd_(who, String(p.bon || ''), p.total, p.ref);
+    if (p.action === 'bonAdd') return bonAdd_(who, String(p.bon || ''), p.total, p.ref, p.date);
     if (p.action === 'bonClose') return bonClose_(who, String(p.bon || ''));
     // ---- Admin ghir ----
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
@@ -243,12 +243,12 @@ function bonInfo_(r) {
 }
 // Ra9m l'bon deja kayn? (l'bons l'mjmou3in: "BRS 1 + BRS 2")
 function bonDup_(v, ref, qr) {
-  const refN = String(ref || '').replace(/\D/g, '');
+  const refN = (String(ref || '').match(/\d{3,}/) || [''])[0];
   return v.find(r => (qr && String(r[10]).toLowerCase() === qr) ||
-    (refN.length >= 3 && String(r[3]).split('+').some(x => x.replace(/\D/g, '') === refN)));
+    (refN.length >= 3 && String(r[3]).split('+').some(x => (x.match(/\d{3,}/) || [''])[0] === refN)));
 }
 // Autre bon: kanzidouh l nfs l'bon l'mfto7 (ra9m + total kayt'jem3o)
-function bonAdd_(who, id, total, ref) {
+function bonAdd_(who, id, total, ref, date) {
   total = Math.round(Number(total)); ref = String(ref || '').trim();
   if (!(total > 0 && total < 1000)) return { ok: false, err: 'Kteb total commandes' };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -260,7 +260,8 @@ function bonAdd_(who, id, total, ref) {
     for (let i = v.length - 1; i >= 0; i--) {
       if (String(v[i][0]) !== id || v[i][9] !== 'Mfto7') continue;
       const nt = (Number(v[i][4]) || 0) + total;
-      const nr = (String(v[i][3]) ? String(v[i][3]) + ' + ' : '') + ref;
+      const m = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const nr = (String(v[i][3]) ? String(v[i][3]) + ' + ' : '') + ref + (m ? ' (' + m[3] + '/' + m[2] + ')' : '');
       sh.getRange(i + 2, 4, 1, 2).setValues([[nr.slice(0, 120), nt]]);
       v[i][3] = nr; v[i][4] = nt;
       return { ok: true, bon: bonInfo_(v[i]) };
