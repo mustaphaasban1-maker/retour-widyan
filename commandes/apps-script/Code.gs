@@ -169,8 +169,9 @@ function data_() {
     if (dm && !r[4]) { dday = dm[1]; return; }
     if (!r[4]) return;
     const kk = String(r[10] || '').trim(), jj = String(r[9] || '');
-    const isAg = /agadir/i.test(jj) && !kk;                 // Agadir: kaykhrjo bla Digylog
-    if (!isAg && !/r[ée]ception au network/i.test(kk)) return;
+    // Agadir f Digylog = deja khrjat (bla Digylog) -> ma katbanch. Ghir "réception au network" mazal f magasin.
+    const isAg = false;
+    if (!/r[ée]ception au network/i.test(kk)) return;
     counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
     going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
       note: String(r[8] || '').trim(), st: kk || jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false, ag: isAg });
