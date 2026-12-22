@@ -1,0 +1,177 @@
+/**
+ * COMMANDES WIDYAN LJANNA — backend dyal app "Commandes dyal lyouma"
+ * Kay9ra GHIR (read-only) mn NEW SHEET: Orders (statuts) + Send (confirmées li ghadi ykhrjo).
+ * Ma kaykteb walo f NEW SHEET.
+ * PIN dyal staff kaytzad mn menu "🐝 Commandes" (ma kaybanch f sheet).
+ */
+const NEW_ID = '1RT2kmpfMj_6CFgKlU06SejwIzRq7JWNNK_lvSvhK3zk';
+const CONF_RX = /confirm|changement d.?adresse/i;
+
+/* ---------------- Menu ---------------- */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('🐝 Commandes')
+    .addItem('🔐 Zid / beddel PIN (staff)', 'pinAdd')
+    .addItem('👑 Zid / beddel PIN Admin', 'pinAddAdmin')
+    .addItem('🗑️ 7iyed PIN', 'pinRemove')
+    .addItem('👥 Chkoun 3ndo PIN', 'pinList')
+    .addToUi();
+}
+function pins_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('PINS') || '{}'); }
+  catch (e) { return {}; }
+}
+function savePins_(p) { PropertiesService.getScriptProperties().setProperty('PINS', JSON.stringify(p)); }
+function pinName_(v) { return typeof v === 'string' ? v : (v && v.n) || ''; }
+function pinIsAdmin_(v) { return !!(v && typeof v === 'object' && v.a); }
+function setPin_(name, pin, admin) {
+  name = String(name || '').trim(); pin = String(pin || '').trim();
+  if (!name) throw new Error('Smiya khawya');
+  if (!/^\d{4,8}$/.test(pin)) throw new Error('PIN khasso ykon 4 7ta 8 ar9am');
+  const all = pins_();
+  if (all[pin] && pinName_(all[pin]).toLowerCase() !== name.toLowerCase()) throw new Error('Had PIN deja 3nd chi wa7ed akhor');
+  Object.keys(all).forEach(k => { if (pinName_(all[k]).toLowerCase() === name.toLowerCase()) delete all[k]; });
+  all[pin] = admin ? { n: name, a: 1 } : name;
+  savePins_(all);
+}
+function delPin_(name) {
+  const all = pins_(); let c = 0;
+  Object.keys(all).forEach(k => { if (pinName_(all[k]).toLowerCase() === String(name).trim().toLowerCase()) { delete all[k]; c++; } });
+  savePins_(all); return c;
+}
+function pinAdd() { pinPrompt_(false); }
+function pinAddAdmin() { pinPrompt_(true); }
+function pinPrompt_(admin) {
+  const ui = SpreadsheetApp.getUi();
+  const n = ui.prompt(admin ? '👑 Smiya dyal l\'admin' : 'Smiya dyal staff', ui.ButtonSet.OK_CANCEL);
+  if (n.getSelectedButton() !== ui.Button.OK || !n.getResponseText().trim()) return;
+  const p = ui.prompt('PIN (4 7ta 8 ar9am)', ui.ButtonSet.OK_CANCEL);
+  if (p.getSelectedButton() !== ui.Button.OK) return;
+  try { setPin_(n.getResponseText(), p.getResponseText(), admin); ui.alert('✅ PIN dyal ' + n.getResponseText().trim() + (admin ? ' (admin)' : '') + ' tzad.'); }
+  catch (e) { ui.alert('⚠️ ' + e.message); }
+}
+function pinRemove() {
+  const ui = SpreadsheetApp.getUi();
+  const n = ui.prompt('Smiya li bghiti t7iyed lih PIN', ui.ButtonSet.OK_CANCEL);
+  if (n.getSelectedButton() !== ui.Button.OK) return;
+  ui.alert(delPin_(n.getResponseText()) ? '✅ T7iyed.' : 'Ma l9itch had smiya.');
+}
+function pinList() {
+  const v = Object.values(pins_());
+  SpreadsheetApp.getUi().alert(v.length ? '👥 ' + v.map(x => pinName_(x) + (pinIsAdmin_(x) ? ' 👑' : '')).join(', ') : 'Mazal 7ta PIN.');
+}
+
+/* ---------------- API ---------------- */
+function doGet(e) { return json_(handle_((e && e.parameter) || {})); }
+function doPost(e) {
+  let p = {};
+  try { p = JSON.parse(e.postData.contents); } catch (err) { p = (e && e.parameter) || {}; }
+  return json_(handle_(p));
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function handle_(p) {
+  try {
+    if (p.action === 'ping') return { ok: true };
+    const u = checkPin_(String(p.pin || ''));
+    if (u === null) return { ok: false, err: 'pin' };
+    if (u === false) return { ok: false, err: 'locked' };
+    if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
+    if (p.action === 'data') return Object.assign({ ok: true, name: u.name, admin: u.admin }, data_());
+    if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
+    if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
+    if (p.action === 'adminPinSet') { setPin_(p.name, p.newPin, false); return { ok: true, msg: 'PIN dyal ' + p.name + ' tzad', staff: staff_() }; }
+    if (p.action === 'adminPinDel') {
+      if (Object.values(pins_()).some(v => pinIsAdmin_(v) && pinName_(v).toLowerCase() === String(p.name).toLowerCase()))
+        return { ok: false, err: 'Admin ma kayt7iyedch mn l\'app' };
+      delPin_(p.name); return { ok: true, msg: p.name + ' t7iyed', staff: staff_() };
+    }
+    return { ok: false, err: 'action' };
+  } catch (err) {
+    return { ok: false, err: String(err && err.message || err) };
+  }
+}
+function staff_() { return Object.values(pins_()).map(v => ({ n: pinName_(v), a: pinIsAdmin_(v) })); }
+
+function checkPin_(pin) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinFails') || 0);
+  if (fails >= 40) return false;
+  const v = pins_()[pin];
+  if (!v) { cache.put('pinFails', String(fails + 1), 900); return null; }
+  return { name: pinName_(v), admin: pinIsAdmin_(v) };
+}
+
+/* ---------------- Data ---------------- */
+// "باقة اليسر" -> Pack lyousser ; "باقة اليسر الجديدة" -> Pack lyousser ljadida ; lba9i kima howa
+function packKey_(prod) {
+  const s = String(prod || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+  if (s === 'باقة اليسر') return { std: true, k: 'Pack lyousser' };
+  if (s === 'باقة اليسر الجديدة') return { std: true, k: 'Pack lyousser ljadida' };
+  return { std: false, k: s };
+}
+function statusGroup_(st) {
+  const s = String(st || '').trim();
+  if (!s) return 'Jdida';
+  if (CONF_RX.test(s)) return 'Confirmé';
+  if (/pas de r/i.test(s)) return 'Pas de réponse';
+  if (/report|réport/i.test(s)) return 'Reporté';
+  if (/annul/i.test(s)) return 'Annulé';
+  if (/double/i.test(s)) return 'Double';
+  if (/fake|faux/i.test(s)) return 'Fake';
+  return s;
+}
+
+function data_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('data');
+  if (hit) return JSON.parse(hit);
+
+  const ss = SpreadsheetApp.openById(NEW_ID);
+  const tz = 'Africa/Casablanca';
+  // Orders
+  const o = ss.getSheetByName('Orders');
+  const ol = o.getLastRow();
+  const ov = ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : [];
+  const counts = {}; const going = [];
+  let day = '';
+  ov.forEach(r => {
+    const a = String(r[0] || '');
+    const dm = a.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+    if (dm && !r[5]) { day = dm[1]; return; }
+    if (!r[5] && !r[2]) return;                 // str khawi
+    const g = statusGroup_(r[8]);
+    counts[g] = (counts[g] || 0) + 1;
+    if (g === 'Confirmé') going.push(row_(r, 'Orders', day));
+  });
+  // Send (confirmées, mazal ma tkhrjat ticket)
+  const sd = ss.getSheetByName('Send');
+  const sl = sd.getLastRow();
+  const sv = sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : [];
+  sv.forEach(r => {
+    if (!r[2] && !r[3] && !r[5]) return;
+    counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+    going.push(row_(r, 'Send', r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'dd/MM/yyyy') : String(r[10] || '')));
+  });
+  // Produits
+  const packs = {}; const custom = [];
+  going.forEach(x => {
+    const k = packKey_(x.prod);
+    if (k.std) packs[k.k] = (packs[k.k] || 0) + (x.qty || 1);
+    else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty });
+  });
+  const res = {
+    at: Utilities.formatDate(new Date(), tz, 'HH:mm'),
+    counts: counts,
+    total: Object.values(counts).reduce((a, b) => a + b, 0),
+    packs: Object.keys(packs).map(k => ({ k: k, n: packs[k] })).sort((a, b) => b.n - a.n),
+    custom: custom,
+    going: going
+  };
+  cache.put('data', JSON.stringify(res), 20);
+  return res;
+}
+function row_(r, src, day) {
+  const qty = Number(r[12]) || 1;
+  return { name: String(r[2] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[3] || '').trim(),
+    note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1 };
+}
