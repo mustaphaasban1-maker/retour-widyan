@@ -493,7 +493,7 @@ async function doScan(raw, force){
   if(!force && DONE.has(code)){ beep('dup'); showRes('dup',{code, c:known&&known.c, v:known&&known.v, msg:'Deja tscanat daba'}); return; }
   if(!force && CODES.has(code)){
     DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); }
-    beep('ok'); showRes('ok', known?{code, c:known.c, v:known.v, a:known.a, p:known.p, msg:'Retour reçu'}:{code, msg:'Retour reçu'});
+    beep('ok'); setTimeout(maybeAutoClose, 0); showRes('ok', known?{code, c:known.c, v:known.v, a:known.a, p:known.p, msg:'Retour reçu'}:{code, msg:'Retour reçu'});
     const bid = BON?BON.id:''; QB++; Q = Q.then(()=>sendScan(raw, code, 0, bid)).finally(()=>{ QB--; });
     Q.then(()=>{ clearTimeout(doScan._r); doScan._r=setTimeout(refresh, 4000); });
     return;
@@ -505,7 +505,7 @@ async function doScan(raw, force){
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
     beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
-    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } }
+    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } setTimeout(maybeAutoClose, 0); }
     refresh();
   }catch(e){ beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
@@ -666,6 +666,35 @@ $('#bonPic').onchange = async e => {
   try{ r = await readBon(f); }catch(err){}
   openBonDialog({qr:r.qr||'', ref:r.ref||'', total:r.total||'', photo:true,
     msg: (r.ref&&r.total) ? `T2kked: ra9m l'bon w total. Ila kayn ghalat beddlo` : "Ma 9ritch kolchi — kmmel b yeddek"});
+};
+
+async function closeBonNow(){
+  if(!BON) return;
+  const id = BON.id;
+  try{ await Q; const r = await api({action:'bonClose', bon:id});
+    if(!r.ok){ toast(r.err); if($('#bClose')) $('#bClose').disabled=false; return; }
+    const b = r.bon; BON = null; renderBon();
+    const sh=$('#sheet'); sh.style.setProperty('--c', b.miss?'var(--bad)':'var(--ok)'); sh.className='sheet';
+    sh.innerHTML = `<div class="ico">${b.miss?'!':'✓'}</div><h3>${b.miss?'Bon na9s':'Bon kaml'}</h3><div class="msg">${esc(b.ref||'')}</div>
+      <div class="sum"><div><b>${b.total}</b><span>F l'bon</span></div><div><b>${b.ok}</b><span>Tscanaw</span></div>
+      <div class="${b.miss?'red':''}"><b>${b.miss}</b><span>Na9sin</span></div><div class="${b.bad?'red':''}"><b>${b.bad}</b><span>Mochkil</span></div></div>
+      <div class="row"><button class="btn" id="bOk">OK</button></div>`;
+    $('#res').classList.add('on'); busy=true; clearTimeout(showRes._t);
+    $('#bOk').onclick = closeRes; beep(b.miss?'warn':'ok'); refresh();
+  }catch(e){ toast('Ma kaynch internet'); if($('#bClose')) $('#bClose').disabled=false; }
+}
+// Bon katsedd bo7dha mlli Tscanaw = Total
+function maybeAutoClose(){
+  if(BON && BON.ok >= BON.total && !maybeAutoClose._on){ maybeAutoClose._on = true;
+    setTimeout(async ()=>{ await closeBonNow(); maybeAutoClose._on = false; }, 1700); }
+}
+$('#bonEnd').onclick = ()=>{
+  if(!BON) return;
+  const left = Math.max(0, BON.total-BON.ok);
+  sheetOpen(`<h3>Sedd l'bon?</h3><div class="msg">${left?('Mazal <b>'+left+'</b> colis ma tscanawch mn '+BON.total):'Kolchi tscana'}</div>
+    <div class="row"><button class="btn ghost" id="bBack">Rje3</button><button class="btn" id="bClose">Sedd</button></div>`);
+  $('#bBack').onclick = closeRes;
+  $('#bClose').onclick = ()=>{ $('#bClose').disabled = true; closeBonNow(); };
 };
 
 /* ---------- tabs ---------- */
