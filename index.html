@@ -361,6 +361,7 @@ async function refresh(){
     const r = await api({action:'list'});
     if(!r.ok){ if(r.err==='pin'){ doLogout(); } return; }
     ITEMS = r.items||[];
+    CODES = new Set((r.codes||[]).filter(c=>!DONE.has(c)));
     if(r.admin && document.body.classList.contains('is-admin')) loadAdmin();
     $('#stMine').textContent = r.mine||0;
     $('#stToday').textContent = r.today||0;
@@ -422,26 +423,50 @@ function showRes(kind, d, opts={}){
     $('#nextBtn').onclick = closeRes;
     if(opts.force) $('#forceBtn').onclick = ()=>doScan(d.code, true);
     clearTimeout(showRes._t);
-    if(kind==='ok' || kind==='dup') showRes._t = setTimeout(closeRes, 2600);
+    if(kind==='ok' || kind==='dup') showRes._t = setTimeout(closeRes, 1600);
   }
 }
 function closeRes(){ $('#res').classList.remove('on'); busy=false; if(!scanner) $('#code').focus(); }
 $('#res').onclick = e => { if(e.target.id==='res' && !$('#sheet').classList.contains('pending')) closeRes(); };
 
 /* ---------- scan ---------- */
+let CODES = new Set(), DONE = new Set(), Q = Promise.resolve();
+function bump(n){ $('#stToday').textContent = Math.max(0,(+$('#stToday').textContent||0)+n); $('#stMine').textContent = Math.max(0,(+$('#stMine').textContent||0)+n); }
+function markItem(code, ok){ const it=ITEMS.find(i=>i.t===code); if(it){ it.ok=ok; renderList(); } }
+async function sendScan(raw, code, tries){
+  try{
+    const r = await api({action:'scan', code: raw});
+    if(r.ok && (r.res==='ok' || r.res==='dup')) return;
+    DONE.delete(code); bump(-1); markItem(code,false);
+    if(!r.ok && r.err==='pin'){ doLogout(); return; }
+    beep('nf'); busy=true; showRes(r.res||'err', Object.assign({code}, r), {force: r.res==='warn' && r.canForce, msg: r.msg||r.err});
+  }catch(e){
+    if(tries<4){ await new Promise(ok=>setTimeout(ok, 2500*(tries+1))); return sendScan(raw, code, tries+1); }
+    DONE.delete(code); bump(-1); markItem(code,false);
+    beep('nf'); busy=true; showRes('err',{code,msg:'Ma tsjjlatch (internet) — 3awd scan'});
+  }
+}
 async function doScan(raw, force){
   const code = parseCode(raw);
   if(!code){ beep('bad'); showRes('bad',{msg:'3awd scan'}); return; }
-  busy = true;
   const known = ITEMS.find(i=>i.t===code);
-  showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg: known?'Kayna f lista':''});
+  // Instantané: code kayn f retours attendus -> natija daba, tsjil f l'khalfiya
+  if(!force && DONE.has(code)){ beep('dup'); showRes('dup',{code, c:known&&known.c, v:known&&known.v, msg:'Deja tscanat daba'}); return; }
+  if(!force && CODES.has(code)){
+    DONE.add(code); bump(1); markItem(code,true);
+    beep('ok'); showRes('ok', known?{code, c:known.c, v:known.v, a:known.a, p:known.p, msg:'Retour reçu'}:{code, msg:'Retour reçu'});
+    Q = Q.then(()=>sendScan(raw, code, 0));
+    Q.then(()=>{ clearTimeout(doScan._r); doScan._r=setTimeout(refresh, 4000); });
+    return;
+  }
+  busy = true;
+  showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg:''});
   try{
     const r = await api({action:'scan', code: raw, force: !!force});
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
     beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
-    if(r.res==='ok'){ const it=ITEMS.find(i=>i.t===r.code); if(it) it.ok=true; $('#stToday').textContent = (+$('#stToday').textContent||0)+1;
-      $('#stMine').textContent = (+$('#stMine').textContent||0)+1; renderList(); }
+    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); }
     refresh();
   }catch(e){ beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
@@ -519,6 +544,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- boot ---------- */
+setInterval(()=>{ if(PIN) fetch(API+'?action=ping').catch(()=>{}); }, 240000);
 function start(name){ $('#whoName').textContent=name; refresh(); clearInterval(start._i); start._i=setInterval(refresh, 60000); }
 buildPad();
 if(PIN){ if(store.get('rw_admin')) setTimeout(()=>setAdmin(true),0); start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok && r.err==='pin'){ doLogout(); } else if(!r.ok){} else { $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }

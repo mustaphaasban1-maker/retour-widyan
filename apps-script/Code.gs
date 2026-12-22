@@ -88,7 +88,7 @@ function handle_(p) {
     if (u === false) return { ok: false, err: 'locked' };
     const who = u.name;
     if (p.action === 'login') return { ok: true, name: who, admin: u.admin };
-    if (p.action === 'list') { const l = list_(who); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
+    if (p.action === 'list') { const l = list_(who); l.codes = l.items.filter(i => !i.ok).map(i => i.t); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
     if (p.action === 'scan') return scan_(p.code, who, !!p.force);
     // ---- Admin ghir ----
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
@@ -279,7 +279,6 @@ function scan_(raw, who, force) {
         const er = ef ? findRow_(ef, 14, code) : 0;
         if (er && String(ef.getRange(er, 11).getValue()).trim() === 'Retournée') ef.getRange(er, 11).setValue('Retour reçu');
       }
-      SpreadsheetApp.flush();
       logScan_(log, info, '✅ Retour reçu', who, tb.name + ' ' + tb.kind + r, force ? 'Forcé: ' + notRet : '');
       return Object.assign({ ok: true, res: 'ok', msg: 'Retour reçu ✔', forced: !!force }, info);
     }
