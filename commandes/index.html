@@ -593,8 +593,9 @@ function osSetup(name){
   const box = $('#ntf'), t = $('#ntfT'), b = $('#ntfB');
   if (isIOS && !standalone) { box.hidden = false; b.hidden = true; t.innerHTML = 'F iPhone: clicki <b style="display:inline">Partager</b> mn ta7t, mn ba3d <b style="display:inline">Sur l\'écran d\'accueil</b>. 7el l\'app mn l\'icône w chghel notifications.'; return; }
   if (!('Notification' in window)) { box.hidden = true; return; }
-  const granted = () => ('Notification' in window) && Notification.permission === 'granted';
-  const sync = () => { box.hidden = granted(); };
+  const granted = () => store.get('cm_ntf')==='1' || (('Notification' in window) && Notification.permission === 'granted')
+    || !!(window.OneSignal && OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+  const sync = () => { const g = granted(); if (g) store.set('cm_ntf','1'); box.hidden = g; };
   sync();                                              // ila deja Allow -> ma katbanch
   b.hidden = false;
   b.onclick = async () => {
@@ -606,6 +607,7 @@ function osSetup(name){
   window.osAfterInit = async () => {
     try { if (OS_NAME) await OneSignal.login(OS_NAME); } catch(e){}
     try { OneSignal.Notifications.addEventListener('permissionChange', sync); } catch(e){}
+    try { OneSignal.User.PushSubscription.addEventListener('change', sync); } catch(e){}
     try { if (granted() && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn(); } catch(e){}
     sync();
   };
