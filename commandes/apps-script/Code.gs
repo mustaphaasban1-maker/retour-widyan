@@ -236,6 +236,7 @@ function data_() {
     // Agadir f Digylog = deja khrjat (bla Digylog) -> ma katbanch. Ghir "réception au network" mazal f magasin.
     const isAg = false;
     if (!/r[ée]ception au network/i.test(kk)) return;
+    if (going.some(g => g.ph && g.ph === phKey_(r[4]))) return;   // deja f Send (katb9a tal 12) -> ma n3awdouhach
     counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
     going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
       note: String(r[8] || '').trim(), st: kk || jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false, ag: isAg });
@@ -392,7 +393,7 @@ function confirmedNow_() {
     if (!r[5]) return;
     const st = String(r[8] || '').trim();
     if (st && statusGroup_(st) !== 'Confirmé') return;
-    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st) });
+    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st), q: Number(r[12]) || 1 });
   });
   return out.map(x => Object.assign(x, { std: packKey_(x.p).std,
     key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
@@ -529,7 +530,7 @@ function analyse_() {
     const k = String(x.r[10] || '').trim();
     const res = /^livr/i.test(k) ? 'liv' : /^change/i.test(k) ? 'chg' : /retour/i.test(k) ? 'ret' : 'pend';
     return { d: x.d, res: res, k: k, recu: /re[çc]u/i.test(k), city: String(x.r[6] || '').trim(), v: num(x.r[7]),
-      std: packKey_(x.r[1]).std, jad: /الجديدة/.test(String(x.r[1])), reason: String(x.r[12] || '').trim(), p: String(x.r[1] || '') };
+      std: packKey_(x.r[1]).std, jad: /الجديدة/.test(String(x.r[1])), reason: String(x.r[12] || '').trim(), p: String(x.r[1] || ''), ph: phKey_(x.r[4]) };
   });
 
   // 2) Digylog: colis f triq
@@ -640,8 +641,10 @@ function analyse_() {
   fin.forEach(x => { if (!x.d || ago(x.d) > 60) return; const k = Utilities.formatDate(x.d, tz, 'yyyy-MM-dd');
     const S = ship[k] = ship[k] || { d: k, n: 0, ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 };
     const c = packCount_(x.p, 1); S.n++; ['ly', 'jd', 'lyT', 'jdT', 'ok'].forEach(f => S[f] += c[f]); });
-  const pend = { n: 0, ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 };
-  (data_().going || []).forEach(g => { const c = packCount_(g.prod, g.qty); pend.n++; ['ly', 'jd', 'lyT', 'jdT', 'ok'].forEach(f => pend[f] += c[f]); });
+  const pend = { n: 0, ly: 0, jd: 0, lyT: 0, jdT: 0, ok: 0 }, todayK = Utilities.formatDate(today, tz, 'yyyy-MM-dd'), efToday = {};
+  fin.forEach(x => { if (x.d && Utilities.formatDate(x.d, tz, 'yyyy-MM-dd') === todayK && x.ph) efToday[x.ph] = 1; });
+  // Send katb9a fiha l'commande 7ta 12 wakha tkhrej lha ticket -> ma n7sbouhach jouj mrat
+  confirmedNow_().forEach(g => { if (efToday[phKey_(g.ph)]) return; const c = packCount_(g.p, g.q); pend.n++; ['ly', 'jd', 'lyT', 'jdT', 'ok'].forEach(f => pend[f] += c[f]); });
 
   // Retournée li mazal ma wslat (machi Retour reçu)
   const notBack = fin.filter(x => x.res === 'ret' && !x.recu && ago(x.d) >= 10 && ago(x.d) <= 60);   // 9bel kant 'Retournée' hiya natija lkhra
