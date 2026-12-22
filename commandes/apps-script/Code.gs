@@ -167,26 +167,33 @@ function data_() {
   dv.forEach(r => {
     const dm = String(r[0] || '').match(/(\d{1,2}\/\d{1,2})\/\d{4}/);
     if (dm && !r[4]) { dday = dm[1]; return; }
-    if (!r[4] || !/r[ée]ception au network/i.test(String(r[10] || ''))) return;
+    if (!r[4]) return;
+    const kk = String(r[10] || '').trim(), jj = String(r[9] || '');
+    const isAg = /agadir/i.test(jj) && !kk;                 // Agadir: kaykhrjo bla Digylog
+    if (!isAg && !/r[ée]ception au network/i.test(kk)) return;
     counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
     going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
-      note: String(r[8] || '').trim(), st: String(r[10] || '').trim(), src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false });
+      note: String(r[8] || '').trim(), st: kk || jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false, ag: isAg });
   });
-  // Produits
-  const packs = {}; const custom = [];
-  going.forEach(x => {
-    const k = packKey_(x.prod);
-    if (k.std) { const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += (x.qty || 1); if (x.late) P.late += (x.qty || 1); }
-    else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day });
-  });
+  // Produits (Agadir bo7dha)
+  const build = list => {
+    const packs = {}; const custom = [];
+    list.forEach(x => {
+      const k = packKey_(x.prod);
+      if (k.std) { const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += (x.qty || 1); if (x.late) P.late += (x.qty || 1); }
+      else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day });
+    });
+    return { packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
+      custom: custom.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)), n: list.length };
+  };
+  const main = build(going.filter(x => !x.ag)), ag = build(going.filter(x => x.ag));
   const res = {
     at: Utilities.formatDate(new Date(), tz, 'HH:mm'),
     counts: counts,
     total: Object.values(counts).reduce((a, b) => a + b, 0),
     late: going.filter(x => x.late).length,
-    packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
-    custom: custom.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)),
-    going: going.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0))
+    packs: main.packs, custom: main.custom, agadir: ag,
+    going: going.sort((a, b) => ((b.ag ? 2 : 0) + (b.late ? 1 : 0)) - ((a.ag ? 2 : 0) + (a.late ? 1 : 0)))
   };
   cache.put('data', JSON.stringify(res), 20);
   return res;
@@ -194,5 +201,6 @@ function data_() {
 function row_(r, src, day) {
   const qty = Number(r[12]) || 1;
   return { name: String(r[2] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[3] || '').trim(),
-    note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1 };
+    note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1,
+    ag: /agadir/i.test(String(r[8] || '')) };
 }

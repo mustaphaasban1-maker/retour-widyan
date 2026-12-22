@@ -268,6 +268,8 @@ body.is-admin nav button.stf{display:none}
 .lt{display:block;font-size:12.5px;font-weight:600;color:var(--bad);margin-top:2px}
 .ltb{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--badbg);color:var(--bad);margin-left:6px}
 .cu .ltb{margin:0 0 6px}
+#agBox .list{border-color:rgba(201,164,92,.45)}
+#agBox h2{color:var(--gold2)}
 .upd{font-size:12.5px;color:var(--ink3);text-align:center;margin:6px 0 0}
 </style>
 </head>
@@ -301,6 +303,12 @@ body.is-admin nav button.stf{display:none}
     </div>
     <div class="tiles" id="tiles"></div>
 
+    <div id="agBox" hidden>
+      <div class="sec"><h2>Agadir <span id="agN"></span></h2>
+        <div class="list" id="agPacks"></div>
+        <div class="list" id="agCustom" style="margin-top:8px"></div>
+      </div>
+    </div>
     <div class="sec"><h2>Wjjdo</h2><div class="list" id="packs"></div></div>
     <div class="sec"><h2>Commandes b taghyir <span id="cuN"></span></h2><div class="list" id="custom"></div></div>
     <div class="upd"><span id="upd"></span> <button class="link" id="rf" style="background:none;border:0;color:var(--gold2);font:600 13px inherit;cursor:pointer;padding:6px">Refresh</button></div>
@@ -394,6 +402,12 @@ function render(){
   $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">${p.late} mt2akhrin</small>`:''}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
   $('#cuN').textContent = r.custom.length || '';
   $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu">${c.late?`<span class="ltb">Mt2akhra mn ${esc(c.day)}</span>`:''}<div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('') : '<div class="empty">Walo</div>';
+  const A = r.agadir || {n:0,packs:[],custom:[]};
+  $('#agBox').hidden = !A.n; $('#agN').textContent = A.n ? A.n+' commande' : '';
+  $('#agPacks').innerHTML = A.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}</span></div>`).join('');
+  $('#agPacks').hidden = !A.packs.length;
+  $('#agCustom').innerHTML = A.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('');
+  $('#agCustom').hidden = !A.custom.length;
   $('#upd').textContent = 'Last update '+r.at;
   renderGoing();
 }
@@ -403,7 +417,7 @@ function renderGoing(){
   const rows = r.going.filter(o=>!q || [o.name,o.city,o.prod,o.note].join(' ').toLowerCase().includes(q));
   $('#gN').textContent = r.going.length;
   $('#going').innerHTML = rows.length ? rows.map(o=>`<div class="card od"><div class="dot" style="${o.late?'background:var(--bad)':''}"></div><div class="m">
-      <div class="c">${esc(o.name||'—')}<span class="badge">${o.src==='Digylog'?'Ticket wajed':o.src}</span>${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
+      <div class="c">${esc(o.name||'—')}<span class="badge">${o.ag?'Agadir':(o.src==='Digylog'?'Ticket wajed':o.src)}</span>${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
       <div class="s" dir="auto">${o.qty>1?o.qty+' × ':''}${esc(o.prod)}</div>
       <div class="s">${esc(o.city)}${o.note?' — '+esc(o.note):''}</div></div></div>`).join('') : '<div class="empty">Walo</div>';
 }
