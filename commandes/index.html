@@ -265,6 +265,9 @@ body.is-admin nav button.stf{display:none}
 .cu .p{font-size:15.5px;font-weight:600;line-height:1.45}
 .cu .s{font-size:13px;color:var(--ink2);margin-top:2px}
 .od .badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--accentbg);color:var(--gold2);margin-left:6px}
+.lt{display:block;font-size:12.5px;font-weight:600;color:var(--bad);margin-top:2px}
+.ltb{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--badbg);color:var(--bad);margin-left:6px}
+.cu .ltb{margin:0 0 6px}
 .upd{font-size:12.5px;color:var(--ink3);text-align:center;margin:6px 0 0}
 </style>
 </head>
@@ -386,10 +389,11 @@ function render(){
   $('#kTot').textContent = r.total+' commande f Orders w Send';
   const keys = ORDER.map(x=>x[0]).filter(k=>k!=='Confirmé' && r.counts[k]);
   Object.keys(r.counts).forEach(k=>{ if(!keys.includes(k) && k!=='Confirmé') keys.push(k); });
-  $('#tiles').innerHTML = keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(LBL[k]||k)}</span></div>`; }).join('');
-  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
+  const lateTile = r.late ? `<div class="tile c-ann"><b>${r.late}</b><span>Mt2akhrin</span></div>` : '';
+  $('#tiles').innerHTML = lateTile + keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(LBL[k]||k)}</span></div>`; }).join('');
+  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">${p.late} mt2akhrin</small>`:''}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
   $('#cuN').textContent = r.custom.length || '';
-  $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('') : '<div class="empty">Walo</div>';
+  $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu">${c.late?`<span class="ltb">Mt2akhra mn ${esc(c.day)}</span>`:''}<div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('') : '<div class="empty">Walo</div>';
   $('#upd').textContent = 'Last update '+r.at;
   renderGoing();
 }
@@ -398,8 +402,8 @@ function renderGoing(){
   const q = ($('#q').value||'').trim().toLowerCase();
   const rows = r.going.filter(o=>!q || [o.name,o.city,o.prod,o.note].join(' ').toLowerCase().includes(q));
   $('#gN').textContent = r.going.length;
-  $('#going').innerHTML = rows.length ? rows.map(o=>`<div class="card od"><div class="dot"></div><div class="m">
-      <div class="c">${esc(o.name||'—')}<span class="badge">${o.src==='Send'?'Send':'Orders'}</span></div>
+  $('#going').innerHTML = rows.length ? rows.map(o=>`<div class="card od"><div class="dot" style="${o.late?'background:var(--bad)':''}"></div><div class="m">
+      <div class="c">${esc(o.name||'—')}<span class="badge">${o.src==='Send'?'Send':'Orders'}</span>${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
       <div class="s" dir="auto">${o.qty>1?o.qty+' × ':''}${esc(o.prod)}</div>
       <div class="s">${esc(o.city)}${o.note?' — '+esc(o.note):''}</div></div></div>`).join('') : '<div class="empty">Walo</div>';
 }

@@ -133,6 +133,7 @@ function data_() {
   const ol = o.getLastRow();
   const ov = ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : [];
   const counts = {}; const going = [];
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   let day = '';
   ov.forEach(r => {
     const a = String(r[0] || '');
@@ -153,22 +154,26 @@ function data_() {
     const g = String(r[8] || '').trim() ? statusGroup_(r[8]) : 'Confirmé';
     counts[g] = (counts[g] || 0) + 1;
     if (g !== 'Confirmé') return;
-    going.push(row_(r, 'Send', r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'dd/MM/yyyy') : String(r[10] || '')));
+    const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
+    const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
+    x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
+    going.push(x);
   });
   // Produits
   const packs = {}; const custom = [];
   going.forEach(x => {
     const k = packKey_(x.prod);
-    if (k.std) packs[k.k] = (packs[k.k] || 0) + (x.qty || 1);
-    else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty });
+    if (k.std) { const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += (x.qty || 1); if (x.late) P.late += (x.qty || 1); }
+    else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day });
   });
   const res = {
     at: Utilities.formatDate(new Date(), tz, 'HH:mm'),
     counts: counts,
     total: Object.values(counts).reduce((a, b) => a + b, 0),
-    packs: Object.keys(packs).map(k => ({ k: k, n: packs[k] })).sort((a, b) => b.n - a.n),
-    custom: custom,
-    going: going
+    late: going.filter(x => x.late).length,
+    packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
+    custom: custom.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)),
+    going: going.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0))
   };
   cache.put('data', JSON.stringify(res), 20);
   return res;
