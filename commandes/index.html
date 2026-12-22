@@ -368,6 +368,7 @@ function doLogout(){ store.del('cm_pin'); PIN=''; setAdmin(false); $('#login').c
 $('#logout').onclick=()=>{ if(confirm('Bghiti tkhrej?')) doLogout(); };
 
 /* ---------- data ---------- */
+const LBL = {'Jdida':'Mazal ma t3eyyet lihom'};
 const ORDER = [['Confirmé','c-conf'],['Pas de réponse','c-pas'],['Reporté','c-rep'],['Jdida','c-new'],['Annulé','c-ann'],['Double','c-ann'],['Fake','c-ann']];
 async function refresh(){
   try{
@@ -383,7 +384,7 @@ function render(){
   $('#kTot').textContent = r.total+' commande f Orders w Send';
   const keys = ORDER.map(x=>x[0]).filter(k=>k!=='Confirmé' && r.counts[k]);
   Object.keys(r.counts).forEach(k=>{ if(!keys.includes(k) && k!=='Confirmé') keys.push(k); });
-  $('#tiles').innerHTML = keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(k)}</span></div>`; }).join('');
+  $('#tiles').innerHTML = keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(LBL[k]||k)}</span></div>`; }).join('');
   $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span>${esc(p.k)}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
   $('#cuN').textContent = r.custom.length || '';
   $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('') : '<div class="empty">Walo</div>';
