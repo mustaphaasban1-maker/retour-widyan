@@ -81,6 +81,7 @@ function handle_(p) {
     if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin }, data_()); }
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
+    if (p.action === 'adminAnalyse') { if (p.fresh) CacheService.getScriptCache().remove('analyse'); return Object.assign({ ok: true }, analyse_()); }
     if (p.action === 'adminPinSet') { setPin_(p.name, p.newPin, false); return { ok: true, msg: 'PIN dyal ' + p.name + ' tzad', staff: staff_() }; }
     if (p.action === 'adminPinDel') {
       if (Object.values(pins_()).some(v => pinIsAdmin_(v) && pinName_(v).toLowerCase() === String(p.name).toLowerCase()))
@@ -363,4 +364,188 @@ function notifyTaghyir() {
     });
     if (res.getResponseCode() >= 300) console.log('OneSignal ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
   } finally { lock.releaseLock(); }
+}
+
+/* ---------------- 📊 Analyse (ghir admin) ---------------- */
+function reasonCat_(r) {
+  const s = String(r || '').toLowerCase();
+  if (!s.trim()) return '(bla sabab)';
+  if (/mhrs|mhars|cass|محلول|مهرس|مكسور/.test(s)) return 'Colis mhrrs / m7loul';
+  if (/msaf|مساف|d[ée]pla|voyage|ala bra|f anza|safar/.test(s)) return 'Msafer / machi f mdintou';
+  if (/pdr|pas de r|kat9t|kay9t|9taa|mkyjw|ma kayjaw|injoign|ma kaydir|sns w/.test(s)) return 'Ma kayjawbch (PDR)';
+  if (/100%|tabi3|machi tabi|m3jb|ma3jb|flous|\d{3}\s*dh|ghali|taman|mokassar/.test(s)) return 'Taman / jawda / produit';
+  if (/autre|blsa khra|blasa khra|mn 3nd|wslato/.test(s)) return 'Chra mn 3nd chi wa7d akhor';
+  if (/retard|livreur|hors zone|douar|zone/.test(s)) return 'Livreur / hors zone';
+  if (/gnaza|dorof|ظروف|mrid|مريض/.test(s)) return 'Dorof chakhsiya';
+  if (/annul|mabgha|ma bgha|matlb|madwz|ma tlb|ghala?t|dwzt|hta mn b3d|refus|bv/.test(s)) return 'Ma bghach / annula';
+  return 'Okhrin';
+}
+function anDate_(s) {                                   // "Date: 21/12/2026" / "21/12/2026" -> Date
+  const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+}
+function anRows_(sh, ncol, phoneCol, startRow) {        // kayrj3 [{d, r}] b tarikh dyal section
+  const last = sh.getLastRow(); startRow = startRow || 1;
+  if (last < startRow) return [];
+  const v = sh.getRange(startRow, 1, last - startRow + 1, ncol).getValues();
+  const out = []; let d = null;
+  v.forEach(r => {
+    if (!r[phoneCol]) { const dd = r[0] instanceof Date ? r[0] : anDate_(r[0]); if (dd) d = dd; return; }
+    out.push({ d: d, r: r });
+  });
+  return out;
+}
+function anCity_(c) {
+  return String(c || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+}
+function analyse_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('analyse'); if (hit) return JSON.parse(hit);
+  const ss = SpreadsheetApp.openById(NEW_ID), tz = 'Africa/Casablanca';
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const ago = d => d ? Math.floor((today - d) / 864e5) : 9999;
+  const num = x => Number(String(x || '').replace(/[^\d.]/g, '')) || 0;
+
+  // 1) Etat finale: kol commande li tseftat w natija dyalha
+  const ef = anRows_(ss.getSheetByName('Etat finale'), 14, 4, 5).filter(x => /\d{6,}/.test(String(x.r[4])));
+  const fin = ef.map(x => {
+    const k = String(x.r[10] || '').trim();
+    const res = /^livr/i.test(k) ? 'liv' : /^change/i.test(k) ? 'chg' : /retour/i.test(k) ? 'ret' : 'pend';
+    return { d: x.d, res: res, k: k, recu: /re[çc]u/i.test(k), city: String(x.r[6] || '').trim(), v: num(x.r[7]),
+      std: packKey_(x.r[1]).std, jad: /الجديدة/.test(String(x.r[1])), reason: String(x.r[12] || '').trim() };
+  });
+
+  // 2) Digylog: colis f triq
+  const dg = anRows_(ss.getSheetByName('Digylog'), 13, 4, 2);
+  const year = now.getFullYear();
+  const lastCh = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})/); if (!m) return null;
+    let d = new Date(year, Number(m[2]) - 1, Number(m[1])); if (d > now) d = new Date(year - 1, Number(m[2]) - 1, Number(m[1])); return d; };
+  const transit = []; dg.forEach(x => {
+    const r = x.r, k = String(r[10] || '').trim(), trk = String(r[11] || '').trim();
+    if (!/^S[A-Z0-9]{8}$/i.test(trk)) return;
+    if (!k || /r[ée]ception au network|^livr|annul/i.test(k)) return;
+    const ch = r[12] instanceof Date ? r[12] : lastCh(r[12]);
+    transit.push({ st: k.replace(/\s*\*$/, ''), days: ago(ch), age: ago(x.d), v: num(r[7]), c: String(r[3] || '').trim(),
+      city: String(r[6] || '').trim(), trk: trk, ret: /retour/i.test(k) });
+  });
+
+  // 3) Confirmation: leads 3la 7sab tarikh
+  const leads = [];
+  const addL = (d, s) => leads.push({ d: d, s: s });
+  fin.forEach(x => addL(x.d, 'conf'));
+  dg.forEach(x => addL(x.d, 'conf'));
+  const sd = ss.getSheetByName('Send'), sl = sd.getLastRow();
+  (sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : []).forEach(r => {
+    if (!r[5]) return; const st = String(r[8] || '').trim();
+    const g = st ? statusGroup_(st) : 'Confirmé';
+    addL(r[10] instanceof Date ? r[10] : anDate_(r[10]), g === 'Confirmé' ? 'conf' : g === 'Annulé' ? 'ann' : g === 'Fake' || g === 'Double' ? 'x' : 'pend');
+  });
+  const pending = { 'Reporté': [0, 9999], 'Pas de réponse': [0, 9999], 'Jdida': [0, 9999] };
+  anRows_(ss.getSheetByName('Orders'), 10, 5, 2).forEach(x => {
+    const st = String(x.r[8] || '').trim(), g = statusGroup_(st);
+    if (/hors/i.test(st)) return addL(x.d, 'x');
+    if (g === 'Confirmé') return addL(x.d, 'conf');
+    if (g === 'Annulé') return addL(x.d, 'ann');
+    if (g === 'Fake' || g === 'Double') return addL(x.d, 'x');
+    addL(x.d, 'pend');
+    if (pending[g]) { pending[g][0]++; pending[g][1] = Math.min(pending[g][1], x.d ? ago(x.d) : 9999) ; pending[g][2] = Math.max(pending[g][2] || 0, ago(x.d)); }
+  });
+  anRows_(ss.getSheetByName('Annulé'), 10, 5, 2).forEach(x => addL(x.d, 'ann'));
+  anRows_(ss.getSheetByName('Pas de réponses'), 10, 5, 2).forEach(x => addL(x.d, 'pdr'));
+  anRows_(ss.getSheetByName('Fake'), 10, 5, 2).forEach(x => addL(x.d, 'x'));
+
+  // KPIs
+  const kpi = days => {
+    const L = leads.filter(x => ago(x.d) < days), F = fin.filter(x => ago(x.d) < days);
+    const c = s => L.filter(x => x.s === s).length;
+    const conf = c('conf'), ann = c('ann'), pdr = c('pdr');
+    const liv = F.filter(x => x.res === 'liv'), ret = F.filter(x => x.res === 'ret');
+    const sum = a => a.reduce((s, x) => s + x.v, 0);
+    return { leads: L.filter(x => x.s !== 'x').length, conf: conf, ann: ann, pdr: pdr, fake: c('x'), pend: c('pend'),
+      txConf: conf + ann + pdr ? Math.round(1000 * conf / (conf + ann + pdr)) / 10 : null,
+      liv: liv.length, ret: ret.length, chg: F.filter(x => x.res === 'chg').length, enc: F.filter(x => x.res === 'pend').length,
+      txLiv: liv.length + ret.length ? Math.round(1000 * liv.length / (liv.length + ret.length)) / 10 : null,
+      livV: sum(liv), retV: sum(ret) };
+  };
+  const K = { d7: kpi(7), d30: kpi(30), d90: kpi(90) };
+  const tr = { n: transit.length, v: transit.reduce((s, x) => s + x.v, 0) };
+
+  // Simanat (12 lkhrin), b tarikh dyal commande
+  const weeks = [];
+  for (let i = 11; i >= 0; i--) {
+    const end = new Date(today.getTime() - i * 7 * 864e5), start = new Date(end.getTime() - 6 * 864e5);
+    const inW = d => d && d >= start && d <= end;
+    const L = leads.filter(x => inW(x.d)), F = fin.filter(x => inW(x.d));
+    const conf = L.filter(x => x.s === 'conf').length, den = conf + L.filter(x => x.s === 'ann' || x.s === 'pdr').length;
+    const liv = F.filter(x => x.res === 'liv').length, ret = F.filter(x => x.res === 'ret').length;
+    weeks.push({ w: Utilities.formatDate(start, tz, 'dd/MM'), conf: conf, txConf: den ? Math.round(100 * conf / den) : null,
+      liv: liv, ret: ret, chg: F.filter(x => x.res === 'chg').length, pend: F.filter(x => x.res === 'pend').length,
+      txLiv: liv + ret ? Math.round(1000 * liv / (liv + ret)) / 10 : null });
+  }
+
+  // Mdon (90 youm)
+  const F90 = fin.filter(x => ago(x.d) < 90 && x.res !== 'pend');
+  const cm = {};
+  F90.filter(x => anCity_(x.city)).forEach(x => { const k = anCity_(x.city); const C = cm[k] = cm[k] || { names: {}, n: 0, liv: 0, ret: 0, chg: 0, retV: 0 };
+    C.names[x.city] = (C.names[x.city] || 0) + 1; C.n++; C[x.res]++; if (x.res === 'ret') C.retV += x.v; });
+  const gLiv = F90.filter(x => x.res === 'liv').length, gRet = F90.filter(x => x.res === 'ret').length;
+  const gTx = gLiv + gRet ? gRet / (gLiv + gRet) : 0;
+  const cities = Object.keys(cm).map(k => { const C = cm[k]; const nm = Object.keys(C.names).sort((a, b) => C.names[b] - C.names[a])[0];
+    return { c: nm, n: C.n, liv: C.liv, ret: C.ret, chg: C.chg, retV: C.retV, txRet: C.liv + C.ret ? Math.round(1000 * C.ret / (C.liv + C.ret)) / 10 : 0 }; })
+    .filter(x => x.n >= 5).sort((a, b) => b.n - a.n).slice(0, 30);
+
+  // Produits (90 youm)
+  const prodOf = x => x.std ? (x.jad ? 'باقة اليسر الجديدة' : 'باقة اليسر') : 'B taghyir';
+  const pm = {};
+  F90.forEach(x => { const k = prodOf(x); const P = pm[k] = pm[k] || { p: k, n: 0, liv: 0, ret: 0, chg: 0 }; P.n++; P[x.res]++; });
+  const prods = Object.values(pm).map(P => Object.assign(P, { txRet: P.liv + P.ret ? Math.round(1000 * P.ret / (P.liv + P.ret)) / 10 : 0 })).sort((a, b) => b.n - a.n);
+
+  // Asbab dyal retour (90 youm)
+  const rm = {};
+  F90.filter(x => x.res === 'ret').forEach(x => { const k = reasonCat_(x.reason); rm[k] = (rm[k] || 0) + 1; });
+  const reasons = Object.keys(rm).map(k => ({ r: k, n: rm[k] })).sort((a, b) => b.n - a.n).slice(0, 10);
+
+  // Colis 3al9in (ma tbeddel statut 3 ayam wla ktar)
+  const stuck = transit.filter(x => x.days >= 3).sort((a, b) => b.days - a.days);
+  const sg = {}; stuck.forEach(x => { const G = sg[x.st] = sg[x.st] || { st: x.st, n: 0, v: 0 }; G.n++; G.v += x.v; });
+
+  // Confirmation: 14 youm
+  const conf14 = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 864e5), L = leads.filter(x => x.d && ago(x.d) === i);
+    const c = s => L.filter(x => x.s === s).length, conf = c('conf'), den = conf + c('ann') + c('pdr');
+    conf14.push({ d: Utilities.formatDate(d, tz, 'dd/MM'), leads: L.filter(x => x.s !== 'x').length, conf: conf, ann: c('ann'), pdr: c('pdr'), pend: c('pend'), x: c('x'),
+      tx: den ? Math.round(100 * conf / den) : null });
+  }
+
+  // Retournée li mazal ma wslat (machi Retour reçu)
+  const notBack = fin.filter(x => x.res === 'ret' && !x.recu && ago(x.d) >= 10 && ago(x.d) <= 60);   // 9bel kant 'Retournée' hiya natija lkhra
+
+  // 🚨 Alertes
+  const al = [];
+  const fmt = n => Math.round(n).toLocaleString('fr-FR');
+  if (K.d7.txConf != null && K.d30.txConf != null && K.d30.txConf - K.d7.txConf >= 8)
+    al.push({ l: 'red', t: 'Taux confirmation had simana ' + K.d7.txConf + '%, w f 30 youm kan ' + K.d30.txConf + '%.' });
+  const old5 = stuck.filter(x => x.days >= 5);
+  if (old5.length) al.push({ l: 'red', t: old5.length + ' colis f Digylog ma tbeddel statut dyalhom ktar mn 5 ayam (' + fmt(old5.reduce((s, x) => s + x.v, 0)) + ' DH).' });
+  cities.filter(x => x.liv + x.ret >= 15 && x.txRet / 100 >= Math.max(0.15, gTx + 0.08)).slice(0, 4).forEach(x =>
+    al.push({ l: 'orange', t: x.c + ': retour ' + x.txRet + '% f 90 youm (l3ada ' + Math.round(gTx * 1000) / 10 + '%).' }));
+  const tg = pm['B taghyir'], sp = pm['باقة اليسر'];
+  if (tg && sp && tg.liv + tg.ret >= 20 && tg.txRet - sp.txRet >= 5)
+    al.push({ l: 'orange', t: 'Commandes b taghyir kayrj3o ' + tg.txRet + '%, w باقة اليسر 3adiya ' + sp.txRet + '%.' });
+  if (notBack.length) al.push({ l: 'orange', t: notBack.length + ' colis "Retournée" mazal ma wslouch l magasin mn ktar mn 10 ayam (' + fmt(notBack.reduce((s, x) => s + x.v, 0)) + ' DH).' });
+  if (pending['Jdida'][0] && pending['Jdida'][2] >= 1) al.push({ l: 'orange', t: pending['Jdida'][0] + ' commande f Orders mazal ma t3eyyet lihom (l9dima fihom ' + pending['Jdida'][2] + ' youm).' });
+  if (pending['Reporté'][0] && pending['Reporté'][2] >= 7) al.push({ l: 'orange', t: pending['Reporté'][0] + ' Reporté f Orders, l9dima fihom mn ' + pending['Reporté'][2] + ' youm. Chouf wach mazal ghadi ytconfirmaw.' });
+  if (pending['Pas de réponse'][0] >= 10) al.push({ l: 'orange', t: pending['Pas de réponse'][0] + ' Pas de réponse mazal f Orders.' });
+  const late = data_().late; if (late) al.push({ l: 'orange', t: late + ' commande confirmée mt2akhra (mazal ma khrjat mn nhar dyal confirmation).' });
+  const encOld = fin.filter(x => x.res === 'pend' && ago(x.d) >= 15).length;
+  if (encOld) al.push({ l: 'orange', t: encOld + ' commande f Etat finale "Pas encore" mn ktar mn 15 youm.' });
+
+  const res = { at: Utilities.formatDate(now, tz, 'dd/MM HH:mm'), kpi: K, transit: tr, weeks: weeks, cities: cities, prods: prods,
+    reasons: reasons, stuckG: Object.values(sg).sort((a, b) => b.n - a.n),
+    stuck: stuck.slice(0, 60).map(x => ({ st: x.st, days: x.days, v: x.v, c: x.c, city: x.city, trk: x.trk })),
+    conf14: conf14, pending: Object.keys(pending).map(k => ({ k: k, n: pending[k][0], old: pending[k][2] || 0 })),
+    notBack: { n: notBack.length, v: notBack.reduce((s, x) => s + x.v, 0) }, alerts: al, gTxRet: Math.round(gTx * 1000) / 10 };
+  try { cache.put('analyse', JSON.stringify(res), 600); } catch (e) {}
+  return res;
 }
