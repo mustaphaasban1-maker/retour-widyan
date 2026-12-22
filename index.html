@@ -218,6 +218,8 @@ body.is-admin .stats{display:none}
 .locked{opacity:.35;filter:grayscale(.6);pointer-events:none}
 .lockmsg{display:none;text-align:center;margin:-2px 0 10px;font:700 13px Montserrat,system-ui,sans-serif;color:var(--honey)}
 body.nobon .lockmsg{display:block}
+.scanner.checking{box-shadow:0 0 0 3px var(--honey),0 30px 60px rgba(0,0,0,.45);animation:chk .8s ease-in-out infinite}
+@keyframes chk{50%{box-shadow:0 0 0 1px var(--honey),0 30px 60px rgba(0,0,0,.45)}}
 </style>
 </head>
 <body>
@@ -511,24 +513,25 @@ async function doScan(raw, force){
     return;
   }
   busy = true;
-  showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg:''});
+  document.querySelector('.scanner').classList.add('checking');
   try{
     const r = await api({action:'scan', code: raw, force: !!force, bon: BON?BON.id:''});
+    document.querySelector('.scanner').classList.remove('checking');
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
     beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
     if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } setTimeout(maybeAutoClose, 0); }
     refresh();
-  }catch(e){ beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
+  }catch(e){ document.querySelector('.scanner').classList.remove('checking'); beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
 $('#manual').onsubmit = e => { e.preventDefault(); const v=$('#code').value; $('#code').value=''; if(v.trim()) doScan(v); };
 
 /* ---------- camera ---------- */
 async function startCam(){
   try{
-    scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.EAN_13],
+    scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],
       experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
-    await scanner.start({facingMode:'environment'}, {fps:15, videoConstraints:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}, qrbox:(w,h)=>({width:Math.floor(w*.8), height:Math.floor(h*.55)}), aspectRatio:1},
+    await scanner.start({facingMode:'environment'}, {fps:30, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, focusMode:'continuous'}, qrbox:(w,h)=>({width:Math.floor(w*.85), height:Math.floor(h*.6)})},
       txt => { const c=parseCode(txt); const now=Date.now(); if(busy || (c===lastCode && now-lastAt<4000)) return; lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
     $('#idle').style.display='none'; $('#laser').style.display='block'; 
   }catch(e){ scanner=null; toast('Camera ma khdmatch — 3ti l\'autorisation'); }
