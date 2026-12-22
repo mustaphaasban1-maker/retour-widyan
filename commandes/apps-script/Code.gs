@@ -451,7 +451,7 @@ function notifyTaghyir() {
       const C = cur[k], O = T[k];
       if (!O) fresh.push(C);
       else if (O.p !== C.p) mods.push({ k: k, c: C.c, v: C.v, old: O.p, nw: C.p });
-      T[k] = { p: C.p, c: C.c, v: C.v, t: now, f: (O && O.f) || now };   // f = awel mra dkhlat l app
+      T[k] = { p: C.p, c: C.c, v: C.v, t: now, f: O ? O.f : now };   // f = awel mra dkhlat l app (l9dam bla tarikh)
     });
     Object.keys(T).forEach(k => { if (!cur[k]) gone.push(k); });
     // li ghabo: wach tannulaw wla khrjou (Digylog)?
