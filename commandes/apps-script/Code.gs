@@ -255,14 +255,17 @@ function data_() {
     list.forEach(x => {
       const k = packKey_(x.prod);
       if (k.std) { const q = (x.qty || 1) * (k.m || 1); const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += q; if (x.late) P.late += q; }
-      else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day, mod: !!x.mod });
+      else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day, mod: !!x.mod, ts: x.ts || 0, since: x.since || '' });
     });
     return { packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
-      custom: custom.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)), n: list.length };
+      custom: custom.sort((a, b) => (b.ts || 0) - (a.ts || 0)), n: list.length };   // jdid l'fou9
   };
   // commandes li tbeddlo lyouma (b téléphone, ma kaytseftch l app)
   const EVT = events_(), modPh = {}; EVT.filter(e => e.t === 'mod').forEach(e => { modPh[e.ph] = 1; });
-  going.forEach(x => { if (x.ph && modPh[x.ph]) x.mod = true; delete x.ph; });
+  let TR = {}; try { TR = JSON.parse(PropertiesService.getScriptProperties().getProperty('TRACK') || '{}'); } catch (e) {}
+  going.forEach(x => { if (x.ph && modPh[x.ph]) x.mod = true;
+    const f = x.ph && TR[x.ph] && TR[x.ph].f; if (f) { x.ts = f; x.since = Utilities.formatDate(new Date(f), tz, 'dd/MM HH:mm'); }
+    delete x.ph; });
   const main = build(going.filter(x => !x.ag)), ag = build(going.filter(x => x.ag));
   const res = {
     at: Utilities.formatDate(new Date(), tz, 'HH:mm'),
@@ -448,7 +451,7 @@ function notifyTaghyir() {
       const C = cur[k], O = T[k];
       if (!O) fresh.push(C);
       else if (O.p !== C.p) mods.push({ k: k, c: C.c, v: C.v, old: O.p, nw: C.p });
-      T[k] = { p: C.p, c: C.c, v: C.v, t: now };
+      T[k] = { p: C.p, c: C.c, v: C.v, t: now, f: (O && O.f) || now };   // f = awel mra dkhlat l app
     });
     Object.keys(T).forEach(k => { if (!cur[k]) gone.push(k); });
     // li ghabo: wach tannulaw wla khrjou (Digylog)?
