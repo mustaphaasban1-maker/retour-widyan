@@ -581,11 +581,12 @@ async function getTess(){
   if(TESS) return TESS;
   if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   TESS = await Tesseract.createWorker('eng');
+  try{ await TESS.setParameters({ tessedit_pageseg_mode: '6' }); }catch(e){}
   return TESS;
 }
 async function imgCanvas(src, rot){
   const img = await createImageBitmap(src);
-  const k = Math.min(1, 2200/Math.max(img.width,img.height));
+  const k = Math.min(2.5, 2600/Math.max(img.width,img.height));
   const w = Math.round(img.width*k), hh = Math.round(img.height*k);
   const c = document.createElement('canvas'); const sw = rot%180!==0;
   c.width = sw?hh:w; c.height = sw?w:hh;
@@ -595,11 +596,13 @@ async function imgCanvas(src, rot){
 }
 function parseBon(t){
   t = String(t||'').replace(/[|]/g,' ');
-  const ref = (t.match(/BRS\s*N\S{0,2}\s*[:：.]?\s*([0-9OoIlS]{5,8})/i)||[])[1];
-  let tot = (t.match(/Nombre[^\n:：]{0,20}[:：]\s*([0-9OoIl]{1,3})/i)||[])[1];
-  if(!tot) tot = (t.match(/TOTAL\s*[^0-9\n]{0,6}([0-9]{1,3})/i)||[])[1];
-  const fix = s => s ? s.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5') : '';
-  return { ref: fix(ref), total: parseInt(fix(tot),10) || 0 };
+  const fix = s => s ? s.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5').replace(/A/g,'4') : '';
+  const ref = (t.match(/BRS\s*N\S{0,2}\s*[:：.\-]?\s*([0-9OoIlS]{5,8})/i)||[])[1];
+  let tot = parseInt(fix((t.match(/Nombre[^\n:：]{0,24}[:：]\s*([0-9OoIlA]{1,3})\b/i)||[])[1]),10) || 0;
+  if(!tot) tot = parseInt((t.match(/TOTAL\s*[^0-9a-z\n]{0,6}([0-9]{1,3})\b/i)||[])[1],10) || 0;
+  // ila ma t9rach: n7esbo les lignes dyal l'commandes (kol ligne fiha "Coop Widyan Ljanna" / tracking / order)
+  const rows = t.split('\n').filter(l => /widyan|ljanna|janna|coop\s*w/i.test(l) || /\b6b[0-9a-f]{9,}/i.test(l)).length;
+  return { ref: fix(ref), total: tot, rows: rows };
 }
 async function readBon(file, qrKnown){
   let qr = qrKnown || '';
@@ -609,9 +612,10 @@ async function readBon(file, qrKnown){
   for(const rot of [0,90,270,180]){
     const c = await imgCanvas(file, rot);
     const r = await w.recognize(c); txt = r.data.text; const p = parseBon(txt);
-    if(p.ref && !best.ref) best.ref = p.ref; if(p.total && !best.total) best.total = p.total;
+    if(p.ref && !best.ref) best.ref = p.ref; if(p.total && !best.total) best.total = p.total; if(p.rows > (best.rows||0)) best.rows = p.rows;
     if(best.ref && best.total) break;
   }
+  if(!best.total && best.rows) { best.total = best.rows; best.fromRows = true; }
   return Object.assign(best, {qr, txt});
 }
 window.readBon = readBon; window.parseBon = parseBon;
@@ -645,8 +649,10 @@ function openBonDialog(pref){
 $('#bonNew').onclick = ()=>openBonDialog();
 
 /* Scan dyal QR dyal l'bon b camera: kanakhdo tswira mn video w kan9raw ra9m + total */
-function frameBlob(){
-  const v = document.querySelector('#reader video'); if(!v || !v.videoWidth) return Promise.resolve(null);
+async function frameBlob(){
+  const v = document.querySelector('#reader video'); if(!v || !v.videoWidth) return null;
+  try{ const tr = v.srcObject && v.srcObject.getVideoTracks()[0];
+    if(tr && 'ImageCapture' in window){ const b = await new ImageCapture(tr).takePhoto(); if(b && b.size > 50000) return b; } }catch(e){}
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext('2d').drawImage(v,0,0); return new Promise(ok=>c.toBlob(ok,'image/jpeg',.95));
 }
@@ -656,13 +662,13 @@ async function onBonQR(qr){
   sheetOpen(`<div class="ico">…</div><h3>Bon</h3><div class="msg">Kan9ra l'bon… khalli camera 3la l'bon</div>`);
   let r = {ref:'', total:0};
   try{
-    for(let i=0;i<3 && !(r.ref&&r.total);i++){
+    for(let i=0;i<3;i++){
       const b = await frameBlob(); if(!b) break;
-      const x = await readBon(b, qr); if(x.ref) r.ref = r.ref||x.ref; if(x.total) r.total = r.total||x.total;
-      if(!(r.ref&&r.total)) await new Promise(ok=>setTimeout(ok,500));
+      const x = await readBon(b, qr); if(x.ref) r.ref = r.ref||x.ref; if(x.total && (!r.total || r.fromRows)) { r.total = x.total; r.fromRows = x.fromRows; }
+      if(!(r.ref&&r.total&&!r.fromRows)) await new Promise(ok=>setTimeout(ok,400)); else break;
     }
   }catch(e){}
-  openBonDialog({qr, ref:r.ref, total:r.total, msg: (r.ref&&r.total)?`Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda`:"QR t9ra. Kteb total (w ra9m) li f l'bon"});
+  openBonDialog({qr, ref:r.ref, total:r.total, msg: (r.ref&&r.total)?(r.fromRows?`Bon <b>${esc(r.ref)}</b> · 7sebt <b>${r.total}</b> colis f l'bon — t2kked mn TOTAL`:`Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda`):"QR t9ra. Kteb total (w ra9m) li f l'bon"});
 }
 $('#bonEnd').onclick = ()=>{
   if(!BON) return;
