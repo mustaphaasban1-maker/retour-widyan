@@ -182,16 +182,31 @@ function data_() {
   const counts = {}; const going = [];
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const SH = shipped_();
-  // Digylog b téléphone: ila l'commande deja khrjat (statut mn ba3d "network" wla final), ma tb9ach tban wakha ba9ya f Send/Orders
+  // Digylog: kol star b tarikh dyalo (tarikh dyal ticket). Kanrbto kol commande f Send/Orders b star wa7d f Digylog:
+  // nafs téléphone + tarikh dyal ticket ma9bel mn tarikh dyal l'commande + (ila kaynin bzzaf) nafs l'produit.
+  // B7al haka client li 3ndo commande 9dima f triq w dar commande jdida, ma kaytkhltouch.
+  const ymdOf = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
+  const yest = Utilities.formatDate(new Date(Date.now() - 864e5), tz, 'yyyy-MM-dd');
   const dg = ss.getSheetByName('Digylog');
   const dl = dg.getLastRow();
   const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
-  const DGP = {};
-  dv.forEach(r => { if (!r[4]) return; DGP[phKey_(r[4])] = { k: String(r[10] || '').trim(), s: /^S[A-Z0-9]{8}$/i.test(String(r[11] || '').trim()) }; });
-  const gone_ = x => { const d = x.ph && DGP[x.ph]; if (!d) return false;
-    if (/livr|annul|retour/i.test(d.k)) return true;                        // final
-    return d.s && !!d.k && !/r[ée]ception au network/i.test(d.k); };        // ramasseur ddaha
-  const tk_ = x => { const d = x.ph && DGP[x.ph]; return !!(d && d.s && /r[ée]ception au network/i.test(d.k)); };
+  const DGL = {}, USED = {};
+  { let cur = ''; dv.forEach((r, i) => {
+    const y = !r[4] ? ymdOf(r[0]) : ''; if (y) { cur = y; return; }
+    if (!r[4]) return;
+    const trk = String(r[11] || '').trim();
+    (DGL[phKey_(r[4])] = DGL[phKey_(r[4])] || []).push({ i: i, ymd: cur, k: String(r[10] || '').trim(), s: /^S[A-Z0-9]{8}$/i.test(trk),
+      p: cleanTx_(r[1]), raw: String(r[1] || ''), col: /coliix/i.test(String(r[8]) + ' ' + String(r[10]) + ' ' + trk), ag: /agadir/i.test(String(r[9])) });
+  }); }
+  const dgFor_ = (x, minYmd) => { const L = x.ph && DGL[x.ph]; if (!L) return null;
+    const c = L.filter(d => !USED[d.i] && (!d.ymd || d.ymd >= minYmd)); if (!c.length) return null;
+    const pr = cleanTx_(x.prod), d = c.find(d => d.p === pr) || c[c.length - 1]; USED[d.i] = 1; return d; };
+  const goneD_ = d => /livr|annul|retour/i.test(d.k) || (d.s && !!d.k && !/r[ée]ception au network/i.test(d.k));   // ramasseur ddaha / final
+  const link_ = (x, d) => {                                       // x deja f Digylog (ticket)
+    if (d.s && /r[ée]ception au network/i.test(d.k)) x.tk = true;
+    if (!x.kind && (d.col || d.ag)) { x.kind = d.ag ? 'Agadir' : 'COLIIX'; x.sk = shipKey_(x.ph, d.raw); if (d.ag) x.ag = true; }
+    if (d.ymd && d.ymd < today) { x.late = true; x.day = d.ymd.slice(8) + '/' + d.ymd.slice(5, 7); }
+  };
   let day = '';
   ov.forEach(r => {
     const a = String(r[0] || '');
@@ -200,9 +215,14 @@ function data_() {
     if (!r[5] && !r[2]) return;                 // str khawi
     const g = statusGroup_(r[8]);
     counts[g] = (counts[g] || 0) + 1;
-    if (g === 'Confirmé') { const x = row_(r, 'Orders', day); if ((x.sk && SH[x.sk]) || gone_(x)) { counts[g]--; return; } if (tk_(x)) x.tk = true; going.push(x); }
+    if (g !== 'Confirmé') return;
+    const x = row_(r, 'Orders', day), d = dgFor_(x, ymdOf(day) || yest);
+    if ((x.sk && SH[x.sk]) || (d && goneD_(d))) { counts[g]--; return; }
+    if (d) link_(x, d);
+    if (x.sk && SH[x.sk]) { counts[g]--; return; }
+    going.push(x);
   });
-  // Send (confirmées, mazal ma tkhrjat ticket)
+  // Send (confirmées; katb9a fiha tal 12 dlil wakha tkhrej ticket)
   const sd = ss.getSheetByName('Send');
   const sl = sd.getLastRow();
   const sv = sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : [];
@@ -215,47 +235,34 @@ function data_() {
     const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
     const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
-    if ((x.sk && SH[x.sk]) || gone_(x)) { counts[g]--; return; }
-    if (tk_(x)) x.tk = true;
+    const d = dgFor_(x, dd ? Utilities.formatDate(dd, tz, 'yyyy-MM-dd') : yest);
+    if ((x.sk && SH[x.sk]) || (d && goneD_(d))) { counts[g]--; return; }
+    if (d) link_(x, d);
+    if (x.sk && SH[x.sk]) { counts[g]--; return; }
     going.push(x);
   });
-  // Digylog: ticket khrej walakin l'colis mazal f magasin ("En cours de réception au network")
+  // Digylog bo7dha (machi f Send/Orders): ticket wajed w mazal f magasin, wla Agadir / COLIIX li mazal ma tclickach "Khrjat"
   let dday = '', dymd = '';
-  dv.forEach(r => {
-    const dm = String(r[0] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (dm && !r[4]) { dday = ('0' + dm[1]).slice(-2) + '/' + ('0' + dm[2]).slice(-2); dymd = dm[3] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2); return; }
-    if (!r[4]) return;
+  dv.forEach((r, i) => {
+    const y = !r[4] ? ymdOf(r[0]) : ''; if (y) { dymd = y; dday = y.slice(8) + '/' + y.slice(5, 7); return; }
+    if (!r[4] || USED[i]) return;
     const kk = String(r[10] || '').trim(), jj = String(r[9] || '');
-    // Agadir / COLIIX (bla tracking dyal Digylog): katb9a 7ta Ayoub wla Brahim yclicki "Khrjat"
     const trk = String(r[11] || '').trim();
+    const base = { name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
+      note: String(r[8] || '').trim(), src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: !!dymd && dymd < today };
     if (!/^S[A-Z0-9]{8}$/i.test(trk)) {
+      // Agadir / COLIIX (bla tracking dyal Digylog): katb9a 7ta Ayoub wla Brahim yclicki "Khrjat"
       const kind = /agadir/i.test(jj) ? 'Agadir' : /coliix/i.test(String(r[8]) + ' ' + kk + ' ' + trk) ? 'COLIIX' : '';
-      if (kind) {
-        if (!dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
-        const sk = shipKey_(r[4], r[1]), ph = phKey_(r[4]);
-        // nafs l'commande deja f Send (katb9a tal 12): ma n3awdouhach, walakin n3tiwha COLIIX/Agadir + bouton
-        const gi = going.findIndex(g => g.sk === sk || (g.ph && g.ph === ph));
-        if (gi >= 0) {
-          const g = going[gi];
-          if (SH[sk] || (g.sk && SH[g.sk])) { going.splice(gi, 1); counts['Confirmé']--; return; }
-          if (!g.kind) { g.kind = kind; g.sk = sk; if (kind === 'Agadir') g.ag = true; }
-          return;
-        }
-        if (SH[sk]) return;
-        counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
-        going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
-          note: String(r[8] || '').trim(), st: jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: dymd < today,
-          ag: kind === 'Agadir', kind: kind, sk: sk });
-        return;
-      }
+      if (!kind || !dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
+      const sk = shipKey_(r[4], r[1]); if (SH[sk]) return;
+      counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+      going.push(Object.assign(base, { st: jj, ag: kind === 'Agadir', kind: kind, sk: sk }));
+      return;
     }
-    // Agadir f Digylog = deja khrjat (bla Digylog) -> ma katbanch. Ghir "réception au network" mazal f magasin.
-    const isAg = false;
+    // ticket wajed w mazal ma tscanach ("réception au network")
     if (!/r[ée]ception au network/i.test(kk)) return;
-    if (going.some(g => g.ph && g.ph === phKey_(r[4]))) return;   // deja f Send (katb9a tal 12) -> ma n3awdouhach
     counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
-    going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
-      note: String(r[8] || '').trim(), st: kk || jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: false, ag: isAg });
+    going.push(Object.assign(base, { st: kk, ag: false, tk: true }));
   });
   // Produits (Agadir bo7dha)
   const build = list => {
@@ -269,7 +276,9 @@ function data_() {
       custom: custom.sort((a, b) => (b.ts || 0) - (a.ts || 0)), n: list.length };   // jdid l'fou9
   };
   // commandes li tbeddlo lyouma (b téléphone, ma kaytseftch l app)
-  const EVT = events_(), modPh = {}; EVT.filter(e => e.t === 'mod').forEach(e => { modPh[e.ph] = 1; });
+  const goPh = {}; going.forEach(x => { if (x.ph) goPh[x.ph] = 1; });
+  const EVT = events_().filter(e => e.t !== 'mod' || goPh[e.ph]), modPh = {};   // tbeddlat w khrjat -> ma tb9ach tban
+  EVT.filter(e => e.t === 'mod').forEach(e => { modPh[e.ph] = 1; });
   let TR = {}; try { TR = JSON.parse(PropertiesService.getScriptProperties().getProperty('TRACK') || '{}'); } catch (e) {}
   going.forEach(x => { if (x.ph && modPh[x.ph]) x.mod = true;
     const f = x.ph && TR[x.ph] && TR[x.ph].f; if (f) { x.ts = f; x.since = Utilities.formatDate(new Date(f), tz, 'dd/MM HH:mm'); }
