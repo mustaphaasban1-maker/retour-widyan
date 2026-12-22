@@ -191,6 +191,22 @@ body.is-admin nav button.adm{display:inline-block}
 .row2 .v{position:relative;font:700 12px Montserrat,system-ui,sans-serif;color:rgba(255,248,236,.7);min-width:78px;text-align:right}
 body.is-admin nav button.stf{display:none}
 body.is-admin .stats{display:none}
+
+.bon{margin-bottom:14px;border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(242,165,65,.25)}
+.bon .btn.ghost{width:100%}
+.bon .bh{display:flex;align-items:center;gap:12px}
+.bon .bh>div{flex:1}
+.bon .l{font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--honey)}
+.bon .n{font:900 30px/1.1 "Playfair Display",Georgia,serif;color:var(--cream)}
+.bon .btn{padding:12px 16px;font-size:13px}
+.bon .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.bon .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--honey));border-radius:9px;transition:width .25s}
+.fld{display:block;width:100%;margin-top:10px;border-radius:14px;border:1px solid #e3d3b5;background:#fff;color:var(--navy);font:700 16px Montserrat,system-ui,sans-serif;padding:13px 14px;outline:none}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sum div{border-radius:14px;background:#fff;border:1px solid var(--cream-2);padding:10px 12px}
+.sum b{display:block;font:900 26px "Playfair Display",Georgia,serif;color:var(--navy)}
+.sum span{font:700 11px Montserrat,system-ui,sans-serif;color:#8a8f99;text-transform:uppercase;letter-spacing:1px}
+.sum .red b{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -220,6 +236,13 @@ body.is-admin .stats{display:none}
   </div>
 
   <section class="view on" id="vScan">
+    <div class="bon" id="bonBox">
+      <div id="bonNone"><button class="btn ghost" id="bonNew">Bon jdid dyal ramasseur</button></div>
+      <div id="bonOn" style="display:none">
+        <div class="bh"><div><div class="l">Bon <span id="bonRef"></span></div><div class="n"><span id="bonOk">0</span> / <span id="bonTot">0</span></div></div><button class="btn" id="bonEnd">Sedd l'bon</button></div>
+        <div class="bar"><i id="bonBar"></i></div>
+      </div>
+    </div>
     <div class="scanner">
       <div id="reader"></div>
       <div class="frame"><i></i><i></i><i></i><i></i></div>
@@ -274,6 +297,7 @@ body.is-admin .stats{display:none}
     <div class="sec"><h2 class="serif">Fin wslou li ghadi yrj3o</h2><div id="byStatus"></div></div>
     <div class="sec"><h2 class="serif">Sl3a li ghadi trj3</h2><div id="byArticle"></div></div>
     <div class="sec"><h2 class="serif">Mdon</h2><div id="byVille"></div></div>
+    <div class="sec"><h2 class="serif">Bons dyal ramasseur</h2><div id="bons"></div></div>
     <div class="sec"><h2 class="serif">Staff lyouma</h2><div id="byStaff"></div></div>
     <div class="sec"><h2 class="serif">Mochkil <span id="issN"></span></h2><div id="issues"></div></div>
     <div class="sec"><h2 class="serif">Kol scans</h2>
@@ -362,6 +386,7 @@ async function refresh(){
     if(!r.ok){ if(r.err==='pin'){ doLogout(); } return; }
     ITEMS = r.items||[];
     CODES = new Set((r.codes||[]).filter(c=>!DONE.has(c)));
+    if(!QB){ BON = r.bon || null; renderBon(); }
     if(r.admin && document.body.classList.contains('is-admin')) loadAdmin();
     $('#stMine').textContent = r.mine||0;
     $('#stToday').textContent = r.today||0;
@@ -430,18 +455,18 @@ function closeRes(){ $('#res').classList.remove('on'); busy=false; if(!scanner) 
 $('#res').onclick = e => { if(e.target.id==='res' && !$('#sheet').classList.contains('pending')) closeRes(); };
 
 /* ---------- scan ---------- */
-let CODES = new Set(), DONE = new Set(), Q = Promise.resolve();
+let CODES = new Set(), DONE = new Set(), Q = Promise.resolve(), QB = 0;
 function bump(n){ $('#stToday').textContent = Math.max(0,(+$('#stToday').textContent||0)+n); $('#stMine').textContent = Math.max(0,(+$('#stMine').textContent||0)+n); }
 function markItem(code, ok){ const it=ITEMS.find(i=>i.t===code); if(it){ it.ok=ok; renderList(); } }
-async function sendScan(raw, code, tries){
+async function sendScan(raw, code, tries, bonId){
   try{
-    const r = await api({action:'scan', code: raw});
+    const r = await api({action:'scan', code: raw, bon: bonId});
     if(r.ok && (r.res==='ok' || r.res==='dup')) return;
-    DONE.delete(code); bump(-1); markItem(code,false);
+    DONE.delete(code); bump(-1); markItem(code,false); if(BON&&BON.id===bonId){ BON.ok--; BON.bad++; renderBon(); }
     if(!r.ok && r.err==='pin'){ doLogout(); return; }
     beep('nf'); busy=true; showRes(r.res||'err', Object.assign({code}, r), {force: r.res==='warn' && r.canForce, msg: r.msg||r.err});
   }catch(e){
-    if(tries<4){ await new Promise(ok=>setTimeout(ok, 2500*(tries+1))); return sendScan(raw, code, tries+1); }
+    if(tries<4){ await new Promise(ok=>setTimeout(ok, 2500*(tries+1))); return sendScan(raw, code, tries+1, bonId); }
     DONE.delete(code); bump(-1); markItem(code,false);
     beep('nf'); busy=true; showRes('err',{code,msg:'Ma tsjjlatch (internet) — 3awd scan'});
   }
@@ -453,20 +478,20 @@ async function doScan(raw, force){
   // Instantané: code kayn f retours attendus -> natija daba, tsjil f l'khalfiya
   if(!force && DONE.has(code)){ beep('dup'); showRes('dup',{code, c:known&&known.c, v:known&&known.v, msg:'Deja tscanat daba'}); return; }
   if(!force && CODES.has(code)){
-    DONE.add(code); bump(1); markItem(code,true);
+    DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); }
     beep('ok'); showRes('ok', known?{code, c:known.c, v:known.v, a:known.a, p:known.p, msg:'Retour reçu'}:{code, msg:'Retour reçu'});
-    Q = Q.then(()=>sendScan(raw, code, 0));
+    const bid = BON?BON.id:''; QB++; Q = Q.then(()=>sendScan(raw, code, 0, bid)).finally(()=>{ QB--; });
     Q.then(()=>{ clearTimeout(doScan._r); doScan._r=setTimeout(refresh, 4000); });
     return;
   }
   busy = true;
   showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg:''});
   try{
-    const r = await api({action:'scan', code: raw, force: !!force});
+    const r = await api({action:'scan', code: raw, force: !!force, bon: BON?BON.id:''});
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
     beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
-    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); }
+    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } }
     refresh();
   }catch(e){ beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
@@ -514,6 +539,8 @@ function renderAdmin(){
   $('#bars').innerHTML=dv.map(([k,v])=>`<div class="b"><em>${v||''}</em><i style="height:${Math.round(v/mx*85)}%"></i><span>${k.slice(8)}/${k.slice(5,7)}</span></div>`).join('');
   const grp=(el,arr)=>{ const m=Math.max(1,...arr.map(x=>x.n)); $(el).innerHTML=arr.length?arr.map(x=>`<div class="row2"><div class="fill" style="width:${Math.round(x.n/m*100)}%"></div><div class="k">${esc(x.k)}</div><div class="n">${x.n}</div><div class="v">${d(x.v)}</div></div>`).join(''):'<div class="empty">Walo</div>'; };
   grp('#byStatus', r.byStatus||[]); grp('#byArticle', r.byArticle||[]); grp('#byVille', r.byVille||[]);
+  const bn=r.bons||[];
+  $('#bons').innerHTML=bn.length?bn.map(b=>`<div class="row2"><div class="k">${esc(b.at)} · ${esc(b.by)}${b.ref?' · '+esc(b.ref):''}</div><div class="n">${b.ok}/${b.total}</div><div class="v" style="color:${b.status==='Mfto7'?'var(--honey)':b.miss?'#ff8a8f':'#7fe0a8'}">${b.status==='Mfto7'?'Mfto7':b.miss?'Na9s '+b.miss:'Kaml'}</div></div>`).join(''):'<div class="empty">Mazal 7ta bon.</div>';
   const bs=Object.entries(r.byStaff);
   $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="row2"><div class="k">${esc(k)}</div><div class="n">${v.ok}</div><div class="v">${v.other?v.other+' mochkil':'mzyan'}</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyouma.</div>';
   $('#issN').textContent=r.issues.length||'';
@@ -537,6 +564,52 @@ $('#addSt').onsubmit=e=>{ e.preventDefault(); const name=$('#stName').value.trim
   if(!name||!/^\d{4,8}$/.test(pin)){ toast('Smiya + PIN (4-8 ar9am)'); return; }
   $('#stName').value=''; $('#stPin').value=''; loadAdmin({action:'adminPinSet', name, newPin:pin}); };
 
+
+/* ---------- bon dyal ramasseur ---------- */
+let BON = null;
+function renderBon(){
+  $('#bonNone').style.display = BON?'none':'block'; $('#bonOn').style.display = BON?'block':'none';
+  if(!BON) return;
+  $('#bonRef').textContent = BON.ref?('· '+BON.ref):''; $('#bonOk').textContent = BON.ok; $('#bonTot').textContent = BON.total;
+  $('#bonBar').style.width = Math.min(100, Math.round(BON.ok/Math.max(1,BON.total)*100))+'%';
+}
+function sheetOpen(html){ const sh=$('#sheet'); sh.style.setProperty('--c','var(--honey)'); sh.className='sheet'; sh.innerHTML=html; $('#res').classList.add('on'); busy=true; clearTimeout(showRes._t); }
+$('#bonNew').onclick = ()=>{
+  sheetOpen(`<h3>Bon jdid</h3><div class="msg">Chhal mn colis kayn f l'bon dyal ramasseur?</div>
+    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis (ex: 12)">
+    <input class="fld" id="bRef" placeholder="Ra9m l'bon (ila kayn)">
+    <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
+  setTimeout(()=>$('#bTot').focus(),100);
+  $('#bCancel').onclick = closeRes;
+  $('#bGo').onclick = async ()=>{
+    const t = parseInt($('#bTot').value,10); if(!(t>0)){ toast("Kteb chhal mn colis"); return; }
+    $('#bGo').disabled = true;
+    try{ const r = await api({action:'bonOpen', total:t, ref:$('#bRef').value.trim()});
+      if(!r.ok){ toast(r.err); $('#bGo').disabled=false; return; }
+      BON = r.bon; renderBon(); closeRes(); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
+  };
+};
+$('#bonEnd').onclick = ()=>{
+  if(!BON) return;
+  const left = Math.max(0, BON.total-BON.ok);
+  sheetOpen(`<h3>Sedd l'bon?</h3><div class="msg">${left?('Mazal <b>'+left+'</b> colis ma tscanawch mn '+BON.total):'Kolchi tscana'}</div>
+    <div class="row"><button class="btn ghost" id="bBack">Rje3</button><button class="btn" id="bClose">Sedd</button></div>`);
+  $('#bBack').onclick = closeRes;
+  $('#bClose').onclick = async ()=>{
+    $('#bClose').disabled = true;
+    try{ await Q; const r = await api({action:'bonClose', bon:BON.id});
+      if(!r.ok){ toast(r.err); $('#bClose').disabled=false; return; }
+      const b = r.bon; BON = null; renderBon();
+      const sh=$('#sheet'); sh.style.setProperty('--c', b.miss?'var(--bad)':'var(--ok)');
+      sh.innerHTML = `<div class="ico">${b.miss?'!':'✓'}</div><h3>${b.miss?'Bon na9s':'Bon kaml'}</h3><div class="msg">${esc(b.ref||'')}</div>
+        <div class="sum"><div><b>${b.total}</b><span>F l'bon</span></div><div><b>${b.ok}</b><span>Tscanaw</span></div>
+        <div class="${b.miss?'red':''}"><b>${b.miss}</b><span>Na9sin</span></div><div class="${b.bad?'red':''}"><b>${b.bad}</b><span>Mochkil</span></div></div>
+        <div class="row"><button class="btn" id="bOk">OK</button></div>`;
+      $('#bOk').onclick = closeRes; beep(b.miss?'warn':'ok');
+    }catch(e){ toast('Ma kaynch internet'); $('#bClose').disabled=false; }
+  };
+};
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -546,7 +619,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 /* ---------- boot ---------- */
 setInterval(()=>{ if(PIN) fetch(API+'?action=ping').catch(()=>{}); }, 240000);
 function start(name){ $('#whoName').textContent=name; refresh(); clearInterval(start._i); start._i=setInterval(refresh, 60000); }
-buildPad();
+buildPad(); renderBon();
 if(PIN){ if(store.get('rw_admin')) setTimeout(()=>setAdmin(true),0); start(store.get('rw_name')||''); api({action:'login'}).then(r=>{ if(!r.ok && r.err==='pin'){ doLogout(); } else if(!r.ok){} else { $('#whoName').textContent=r.name; setAdmin(r.admin); } }).catch(()=>{}); }
 else $('#login').classList.add('on');
 </script>

@@ -12,6 +12,8 @@ const OUT_RX = /relanc/i;
 const RCVD_RX = /^\s*retour\s*re[cç]u/i;
 const LIST_TAB = '📦 Retours attendus';
 const SCAN_TAB = '✅ Scans';
+const BON_TAB = '🧾 Bons';
+let CUR_BON = '';
 
 /* ---------------- Menu f sheet ---------------- */
 function onOpen() {
@@ -89,7 +91,9 @@ function handle_(p) {
     const who = u.name;
     if (p.action === 'login') return { ok: true, name: who, admin: u.admin };
     if (p.action === 'list') { const l = list_(who); l.codes = l.items.filter(i => !i.ok).map(i => i.t); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
-    if (p.action === 'scan') return scan_(p.code, who, !!p.force);
+    if (p.action === 'scan') { CUR_BON = String(p.bon || ''); return scan_(p.code, who, !!p.force); }
+    if (p.action === 'bonOpen') return bonOpen_(who, p.total, p.ref);
+    if (p.action === 'bonClose') return bonClose_(who, String(p.bon || ''));
     // ---- Admin ghir ----
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'admin') return Object.assign({ ok: true }, admin_());
@@ -141,7 +145,7 @@ function list_(who) {
       at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Africa/Casablanca', 'HH:mm') : '',
       t: String(r[1]), c: String(r[2]), res: String(r[6]), by: String(r[7]) }));
   }
-  return { items: items, today: todayCount, mine: mine, recent: recent };
+  return { items: items, today: todayCount, mine: mine, recent: recent, bon: who ? openBon_(who) : null };
 }
 
 /* ---------------- Admin ---------------- */
@@ -190,7 +194,78 @@ function admin_() {
     pendingList: pend.map(i => ({ t: i.t, c: i.c, tel: i.tel, v: i.v, a: art(i.a), p: i.p, s: stLabel(i.s), n: i.n })),
     today: { ok: Object.values(byStaff).reduce((a, b) => a + b.ok, 0), warn: warnToday, nf: nfToday, value: valToday },
     pending: l.items.filter(i => !i.ok).length, pendingValue: l.items.filter(i => !i.ok).reduce((a, i) => a + (Number(i.p) || 0), 0),
-    okAll: okAll, byStaff: byStaff, days: days, issues: issues, recent: recent, staff: staff };
+    okAll: okAll, bons: bonsRecent_(), byStaff: byStaff, days: days, issues: issues, recent: recent, staff: staff };
+}
+
+/* ---------------- Bons dyal ramasseur ---------------- */
+function bonSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(BON_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(BON_TAB);
+    sh.getRange(1, 1, 1, 10).setValues([['Bon', 'Bda', 'Staff', 'Ra9m l\'bon', 'Total f bon', 'Tscanaw', 'Mochkil', 'Na9sin', 'Tsedd', 'Statut']])
+      .setFontWeight('bold').setBackground('#0D2A4A').setFontColor('#F2A541');
+    sh.setFrozenRows(1);
+    sh.getRange('B:B').setNumberFormat('dd/mm/yyyy hh:mm'); sh.getRange('I:I').setNumberFormat('dd/mm/yyyy hh:mm');
+  }
+  return sh;
+}
+function openBon_(who) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(BON_TAB);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues();
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (v[i][2] === who && v[i][9] === 'Mfto7') return bonInfo_(v[i]);
+  }
+  return null;
+}
+function bonCounts_(id) {
+  const sc = SpreadsheetApp.getActive().getSheetByName(SCAN_TAB);
+  const n = sc.getLastRow(); let ok = 0, bad = 0;
+  if (n > 1) sc.getRange(2, 7, n - 1, 5).getValues().forEach(r => {
+    if (String(r[4]) !== id) return;
+    const res = String(r[0]);
+    if (res.indexOf('✅') === 0) ok++; else if (res.indexOf('🔁') !== 0) bad++;
+  });
+  return { ok: ok, bad: bad };
+}
+function bonInfo_(r) {
+  const c = bonCounts_(String(r[0]));
+  return { id: String(r[0]), at: r[1] instanceof Date ? Utilities.formatDate(r[1], 'Africa/Casablanca', 'dd/MM HH:mm') : '',
+    by: String(r[2]), ref: String(r[3]), total: Number(r[4]) || 0, ok: c.ok, bad: c.bad,
+    miss: Math.max(0, (Number(r[4]) || 0) - c.ok), status: String(r[9]) };
+}
+function bonOpen_(who, total, ref) {
+  total = Math.round(Number(total));
+  if (!(total > 0 && total < 1000)) return { ok: false, err: 'Kteb chhal mn colis f l\'bon' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const cur = openBon_(who);
+    if (cur) return { ok: true, bon: cur, msg: 'Deja 3ndek bon mfto7' };
+    const sh = bonSheet_();
+    const id = 'B' + Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyMMdd-HHmmss');
+    sh.appendRow([id, new Date(), who, String(ref || '').slice(0, 40), total, 0, 0, total, '', 'Mfto7']);
+    return { ok: true, bon: { id: id, at: '', by: who, ref: String(ref || ''), total: total, ok: 0, bad: 0, miss: total, status: 'Mfto7' } };
+  } finally { lock.releaseLock(); }
+}
+function bonClose_(who, id) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(BON_TAB);
+  if (!sh || sh.getLastRow() < 2) return { ok: false, err: 'Bon ma kaynch' };
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues();
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (String(v[i][0]) !== id) continue;
+    const b = bonInfo_(v[i]);
+    sh.getRange(i + 2, 6, 1, 5).setValues([[b.ok, b.bad, b.miss, new Date(), b.miss > 0 ? 'Na9s ' + b.miss : 'Kaml']]);
+    b.status = b.miss > 0 ? 'Na9s ' + b.miss : 'Kaml';
+    return { ok: true, bon: b };
+  }
+  return { ok: false, err: 'Bon ma kaynch' };
+}
+function bonsRecent_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(BON_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues();
+  return v.slice(-20).reverse().map(bonInfo_);
 }
 
 /* ---------------- Scan ---------------- */
@@ -291,7 +366,7 @@ function scan_(raw, who, force) {
 }
 
 function logScan_(log, info, res, who, where, note) {
-  log.appendRow([new Date(), info.code, info.c || '', info.v || '', info.a || '', info.p || '', res, who, where, note || '']);
+  log.appendRow([new Date(), info.code, info.c || '', info.v || '', info.a || '', info.p || '', res, who, where, note || '', CUR_BON || '']);
 }
 
 /* Test mn editor (ma kaykteb walo f NEW SHEET) */
