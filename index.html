@@ -829,6 +829,22 @@ function avFor(n){ n=String(n||'').trim().toLowerCase(); if(!n||n==='—') retur
 (function(){ const el=document.getElementById('whoName'), av=document.getElementById('whoAv'); if(!el||!av) return;
   const up=()=>{ av.firstChild.nodeValue = avFor(el.textContent); };
   new MutationObserver(up).observe(el,{childList:true,characterData:true,subtree:true}); up(); })();
+
+// Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
+const APP_V = '20261222164709';
+async function checkUpdate(){
+  try{
+    const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
+    const r = await fetch(base+'version.json?t='+Date.now(), {cache:'no-store'}); if(!r.ok) return;
+    const v = (await r.json()).v; if(!v || v===APP_V) return;
+    const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return;
+    sessionStorage.setItem(k, n+1);
+    location.replace(location.pathname+'?v='+v);
+  }catch(e){}
+}
+setInterval(checkUpdate, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 3000);
 </script>
 </body>
 </html>
