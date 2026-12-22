@@ -194,6 +194,7 @@ function data_() {
     total: Object.values(counts).reduce((a, b) => a + b, 0),
     late: going.filter(x => x.late).length,
     packs: main.packs, custom: main.custom, agadir: ag,
+    out: outToday_(),
     going: going.sort((a, b) => ((b.ag ? 2 : 0) + (b.late ? 1 : 0)) - ((a.ag ? 2 : 0) + (a.late ? 1 : 0)))
   };
   cache.put('data', JSON.stringify(res), 20);
@@ -204,4 +205,82 @@ function row_(r, src, day) {
   return { name: String(r[2] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[3] || '').trim(),
     note: String(r[1] || '').trim(), st: String(r[8] || '').trim(), src: src, day: day, qty: src === 'Send' ? qty : 1,
     ag: /agadir/i.test(String(r[8] || '')) };
+}
+
+
+/* ---------------- 🚚 Khrjat: chkoun khrej mn magasin w fo9ach ---------------- */
+const OUT_TAB = '🚚 Khrjat';
+function outSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(OUT_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(OUT_TAB, 0);
+    sh.getRange(1, 1, 1, 7).setValues([['Khrjat', 'Tari9a', 'Client', 'Ville', 'Produit', 'Tracking', 'Key']])
+      .setFontWeight('bold').setBackground('#0D2A4A').setFontColor('#F2A541');
+    sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm'); sh.hideColumns(7);
+  }
+  return sh;
+}
+function stateSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('_state');
+  if (!sh) { sh = ss.insertSheet('_state'); sh.hideSheet(); }
+  return sh;
+}
+// Trigger kol 5 d9aye9: kaychouf Digylog (read-only) w kaysjjel li khrjou
+function trackOut() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try {
+    const dg = SpreadsheetApp.openById(NEW_ID).getSheetByName('Digylog');
+    const n = dg.getLastRow(); if (n < 2) return;
+    const v = dg.getRange(2, 1, n - 1, 13).getValues();
+    const st = stateSheet_();
+    let state = {}; const raw = String(st.getRange(1, 1).getValue() || '');
+    const first = !raw; if (raw) try { state = JSON.parse(raw); } catch (e) {}
+    const now = new Date(), out = [], next = {};
+    v.forEach(r => {
+      if (!r[4]) return;                                       // ligne dyal date
+      const trk = String(r[11] || '').trim().toUpperCase();
+      const isS = /^S[A-Z0-9]{8}$/.test(trk);
+      const k = String(r[10] || '').trim(), j = String(r[9] || '');
+      const carrier = /agadir/i.test(j) ? 'Agadir' : /coliix/i.test(trk) ? 'COLIIX' : 'Digylog';
+      const key = isS ? trk : (String(r[4]).replace(/\D/g, '') + '|' + String(r[1]).trim().slice(0, 30));
+      const inStore = carrier === 'Digylog' && (!k || /r[ée]ception au network/i.test(k));
+      next[key] = inStore ? 'in' : 'out';
+      if (first) return;                                       // awel mra: ghir kan7fdo l'7ala
+      const prev = state[key];
+      if (prev === 'out') return;
+      if (prev === 'in' && inStore) return;
+      if (prev === undefined && inStore) return;
+      // khrej: ya jdid w deja barra (Agadir / COLIIX / Reçu), ya kan 'in' w tbeddel
+      const when = (carrier === 'Digylog' && r[12] instanceof Date) ? r[12] : now;
+      out.push([when, carrier, String(r[3] || '').trim(), String(r[6] || '').trim(), String(r[1] || '').trim(), isS ? trk : '', key]);
+    });
+    if (out.length) { const sh = outSheet_(); sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out); }
+    st.getRange(1, 1).setValue(JSON.stringify(next));
+    CacheService.getScriptCache().remove('data');
+  } finally { lock.releaseLock(); }
+}
+function setupTrigger() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'trackOut') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('trackOut').timeBased().everyMinutes(5).create();
+  outSheet_(); trackOut();
+}
+function outToday_() {
+  const tz = 'Africa/Casablanca', today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const sh = SpreadsheetApp.getActive().getSheetByName(OUT_TAB);
+  const res = { n: 0, by: {}, list: [], days: {} };
+  for (let i = 6; i >= 0; i--) res.days[Utilities.formatDate(new Date(Date.now() - i * 864e5), tz, 'yyyy-MM-dd')] = 0;
+  if (!sh || sh.getLastRow() < 2) return res;
+  const n = Math.min(sh.getLastRow() - 1, 3000);
+  sh.getRange(sh.getLastRow() - n + 1, 1, n, 6).getValues().forEach(r => {
+    if (!(r[0] instanceof Date)) return;
+    const d = Utilities.formatDate(r[0], tz, 'yyyy-MM-dd');
+    if (d in res.days) res.days[d]++;
+    if (d !== today) return;
+    res.n++; res.by[r[1]] = (res.by[r[1]] || 0) + 1;
+    res.list.push({ at: Utilities.formatDate(r[0], tz, 'HH:mm'), car: String(r[1]), c: String(r[2]), v: String(r[3]), p: String(r[4]) });
+  });
+  res.list.reverse();
+  return res;
 }
