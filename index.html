@@ -600,17 +600,13 @@ function openBonDialog(pref){
   const today = ymd(new Date()), yest = ymd(new Date(Date.now()-864e5));
   sheetOpen(`<h3>Bon de retour</h3><div class="msg">${pref.msg||''}</div>
     <label class="lbl">Ra9m l'bon</label>
-    <input class="fld big" id="bRef" placeholder="217739" inputmode="numeric" autocomplete="off">
+    <input class="fld big" id="bRef" inputmode="numeric" autocomplete="off">
     <label class="lbl">Total commandes</label>
-    <input class="fld big" id="bTot" placeholder="4" inputmode="numeric" autocomplete="off">
+    <input class="fld big" id="bTot" inputmode="numeric" autocomplete="off">
     <label class="lbl">Date dyal l'bon</label>
-    <div class="dchips"><button type="button" data-d="${today}" class="on">Lyouma</button><button type="button" data-d="${yest}">Lbare7</button><input type="date" id="bDate" value="${today}" max="${today}"></div>
+    <input class="fld big" type="date" id="bDate" value="${today}" max="${today}">
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
   setTimeout(()=>$('#bRef').focus(),150);
-  const chips = document.querySelectorAll('.dchips button');
-  const setD = d => { $('#bDate').value = d; chips.forEach(c=>c.classList.toggle('on', c.dataset.d===d)); };
-  chips.forEach(c=>c.onclick=()=>setD(c.dataset.d));
-  $('#bDate').onchange = ()=>setD($('#bDate').value);
   $('#bCancel').onclick = closeRes;
   $('#bGo').onclick = async ()=>{
     const ref = $('#bRef').value.replace(/\D/g,''), t = parseInt($('#bTot').value,10), d = $('#bDate').value;
