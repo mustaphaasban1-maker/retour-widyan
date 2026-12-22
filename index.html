@@ -239,10 +239,14 @@ body.is-admin .stats{display:none}
 
   <section class="view on" id="vScan">
     <div class="bon" id="bonBox">
-      <div id="bonNone"><label class="btn" style="display:block;text-align:center;width:100%">Swwer bon de retour<input type="file" id="bonPic" accept="image/*" capture="environment" style="display:none"></label></div>
+      <div id="bonNone"><label class="btn" style="display:block;text-align:center;width:100%">Swwer bon de retour<input type="file" id="bonPic" accept="image/*" capture="environment" style="display:none"></label><button id="bonManual" style="display:block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">Dkhel l'bon b yeddek (bla tswira)</button></div>
       <div id="bonOn" style="display:none">
         <div class="bh"><div><div class="l">Bon de retour <span id="bonRef"></span></div><div class="n"><span id="bonOk">0</span> / <span id="bonTot">0</span></div></div><button class="btn" id="bonEnd">Sedd l'bon</button></div>
         <div class="bar"><i id="bonBar"></i></div>
+        <div style="display:flex;justify-content:center;gap:18px;margin-top:4px">
+          <label style="display:inline-block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">+ Autre bon de retour<input type="file" id="bonPic2" accept="image/*" capture="environment" style="display:none"></label>
+          <button id="bonManual2" style="display:inline-block;margin:10px auto 0;background:none;border:0;color:var(--honey);font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;text-align:center">+ Autre bon b yeddek</button>
+        </div>
       </div>
     </div>
     <h2 class="serif sct">Scani colis</h2>
@@ -659,13 +663,30 @@ function openBonDialog(pref){
       BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
 }
-$('#bonPic').onchange = async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+// Ila kan bon mfto7 w bghaw bon akhor: kansseddo l'9dim (bla écran) 9bel
+async function closeCurrentSilently(){
+  if(!BON) return '';
+  const id = BON.id; let info = '';
+  try{ await Q; const r = await api({action:'bonClose', bon:id});
+    if(r.ok){ const b=r.bon; info = `Bon ${esc(b.ref||'')} tsedd: ${b.ok}/${b.total}${b.miss?' · na9s '+b.miss:''}<br>`; BON=null; renderBon(); } }catch(e){}
+  return info;
+}
+async function handleBonPhoto(f){
+  if(!f) return;
   sheetOpen(`<div class="ico">…</div><h3>Bon de retour</h3><div class="msg">Kan9ra l'bon…</div>`);
+  const prev = await closeCurrentSilently();
   let r = {};
   try{ r = await readBon(f); }catch(err){}
   openBonDialog({qr:r.qr||'', ref:r.ref||'', total:r.total||'', photo:true,
-    msg: (r.ref&&r.total) ? `T2kked: ra9m l'bon w total. Ila kayn ghalat beddlo` : "Ma 9ritch kolchi — kmmel b yeddek"});
+    msg: prev + ((r.ref&&r.total) ? `T2kked: ra9m l'bon w total. Ila kayn ghalat beddlo` : "Ma 9ritch kolchi — kmmel b yeddek")});
+}
+$('#bonPic').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value=''; handleBonPhoto(f); };
+$('#bonPic2').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value=''; handleBonPhoto(f); };
+$('#bonManual').onclick = ()=>openBonDialog({photo:true, msg:"Kteb ra9m l'bon w total li f l'bon"});
+$('#bonManual2').onclick = async ()=>{
+  sheetOpen(`<div class="ico">…</div><h3>Bon de retour</h3><div class="msg">Kansedd l'bon l'9dim…</div>`);
+  const prev = await closeCurrentSilently();
+  openBonDialog({photo:true, msg: prev+"Kteb ra9m l'bon jdid w total"});
 };
 
 async function closeBonNow(){
