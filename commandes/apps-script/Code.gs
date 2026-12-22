@@ -225,6 +225,7 @@ function data_() {
       if (kind) {
         if (!dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
         const sk = shipKey_(r[4], r[1]); if (SH[sk]) return;
+        if (going.some(g => g.sk === sk)) return;          // deja kayna mn Send (nafs l'commande)
         counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
         going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
           note: String(r[8] || '').trim(), st: jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: dymd < today,
