@@ -182,6 +182,16 @@ function data_() {
   const counts = {}; const going = [];
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const SH = shipped_();
+  // Digylog b téléphone: ila l'commande deja khrjat (statut mn ba3d "network" wla final), ma tb9ach tban wakha ba9ya f Send/Orders
+  const dg = ss.getSheetByName('Digylog');
+  const dl = dg.getLastRow();
+  const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
+  const DGP = {};
+  dv.forEach(r => { if (!r[4]) return; DGP[phKey_(r[4])] = { k: String(r[10] || '').trim(), s: /^S[A-Z0-9]{8}$/i.test(String(r[11] || '').trim()) }; });
+  const gone_ = x => { const d = x.ph && DGP[x.ph]; if (!d) return false;
+    if (/livr|annul|retour/i.test(d.k)) return true;                        // final
+    return d.s && !!d.k && !/r[ée]ception au network/i.test(d.k); };        // ramasseur ddaha
+  const tk_ = x => { const d = x.ph && DGP[x.ph]; return !!(d && d.s && /r[ée]ception au network/i.test(d.k)); };
   let day = '';
   ov.forEach(r => {
     const a = String(r[0] || '');
@@ -190,7 +200,7 @@ function data_() {
     if (!r[5] && !r[2]) return;                 // str khawi
     const g = statusGroup_(r[8]);
     counts[g] = (counts[g] || 0) + 1;
-    if (g === 'Confirmé') { const x = row_(r, 'Orders', day); if (x.sk && SH[x.sk]) { counts[g]--; return; } going.push(x); }
+    if (g === 'Confirmé') { const x = row_(r, 'Orders', day); if ((x.sk && SH[x.sk]) || gone_(x)) { counts[g]--; return; } if (tk_(x)) x.tk = true; going.push(x); }
   });
   // Send (confirmées, mazal ma tkhrjat ticket)
   const sd = ss.getSheetByName('Send');
@@ -205,13 +215,11 @@ function data_() {
     const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
     const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
-    if (x.sk && SH[x.sk]) { counts[g]--; return; }
+    if ((x.sk && SH[x.sk]) || gone_(x)) { counts[g]--; return; }
+    if (tk_(x)) x.tk = true;
     going.push(x);
   });
   // Digylog: ticket khrej walakin l'colis mazal f magasin ("En cours de réception au network")
-  const dg = ss.getSheetByName('Digylog');
-  const dl = dg.getLastRow();
-  const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
   let dday = '', dymd = '';
   dv.forEach(r => {
     const dm = String(r[0] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);

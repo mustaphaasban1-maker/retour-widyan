@@ -716,7 +716,7 @@ function renderGoing(){
   const rows = r.going.filter(o=>!q || [o.name,o.city,o.prod,o.note].join(' ').toLowerCase().includes(q));
   $('#gN').textContent = r.going.length;
   $('#going').innerHTML = rows.length ? rows.map(o=>`<div class="card od${o.mod?' mod':''}"><div class="dot" style="${o.late?'background:var(--bad)':''}"></div><div class="m">
-      <div class="c">${esc(o.name||'—')}<span class="badge">${o.ag?'Agadir':(o.src==='Digylog'?'Ticket wajed':o.src)}</span>${o.mod?'<span class="mdb">Tbeddlat</span>':''}${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
+      <div class="c">${esc(o.name||'—')}<span class="badge">${o.ag?'Agadir':((o.src==='Digylog'||o.tk)?'Ticket wajed':o.src)}</span>${o.mod?'<span class="mdb">Tbeddlat</span>':''}${o.late?`<span class="ltb">mn ${esc(o.day)}</span>`:''}</div>
       <div class="s" dir="auto">${o.qty>1?o.qty+' × ':''}${esc(o.prod)}</div>
       <div class="s">${esc(o.city)}${o.note?' — '+esc(o.note):''}</div></div></div>`).join('') : '<div class="empty">Walo</div>';
 }
@@ -865,7 +865,7 @@ document.addEventListener('click', async e=>{
 });
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261222175802';
+const APP_V = '20261222215111';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
