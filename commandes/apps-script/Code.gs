@@ -224,8 +224,16 @@ function data_() {
       const kind = /agadir/i.test(jj) ? 'Agadir' : /coliix/i.test(String(r[8]) + ' ' + kk + ' ' + trk) ? 'COLIIX' : '';
       if (kind) {
         if (!dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
-        const sk = shipKey_(r[4], r[1]); if (SH[sk]) return;
-        if (going.some(g => g.sk === sk)) return;          // deja kayna mn Send (nafs l'commande)
+        const sk = shipKey_(r[4], r[1]), ph = phKey_(r[4]);
+        // nafs l'commande deja f Send (katb9a tal 12): ma n3awdouhach, walakin n3tiwha COLIIX/Agadir + bouton
+        const gi = going.findIndex(g => g.sk === sk || (g.ph && g.ph === ph));
+        if (gi >= 0) {
+          const g = going[gi];
+          if (SH[sk] || (g.sk && SH[g.sk])) { going.splice(gi, 1); counts['Confirmé']--; return; }
+          if (!g.kind) { g.kind = kind; g.sk = sk; if (kind === 'Agadir') g.ag = true; }
+          return;
+        }
+        if (SH[sk]) return;
         counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
         going.push({ name: String(r[3] || '').trim(), city: String(r[6] || '').trim(), prod: String(r[1] || '').trim(),
           note: String(r[8] || '').trim(), st: jj, src: 'Digylog', day: dday, qty: Number(r[2]) || 1, late: dymd < today,
