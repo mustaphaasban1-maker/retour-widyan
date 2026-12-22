@@ -401,6 +401,12 @@ body.is-admin nav button[data-v="vHome"],body.is-admin nav button[data-v="vList"
 .shp .pr .nm small{display:block;font-size:12.5px;font-weight:500;color:var(--mod,#9B8CFF);margin-top:2px}
 .shp .tot{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-top:8px}
 .shp .pend{margin-top:10px;font-size:13.5px;color:var(--ink2);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 11px}
+.shp .hero2{position:relative;overflow:hidden;text-align:center;border-radius:14px;padding:16px 12px 14px;margin-bottom:6px;background:radial-gradient(120% 120% at 50% 0%,rgba(233,207,146,.18),rgba(233,207,146,.03) 60%);border:1px solid rgba(233,207,146,.35)}
+.shp .hero2 .l{display:block;font-size:13px;color:var(--ink2);letter-spacing:.3px}
+.shp .hero2 .big{font-size:64px;font-weight:700;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#c99d4e,#f6e3ad 45%,#c99d4e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shp .hero2 .big small{font-size:18px;font-weight:600;margin-left:6px;-webkit-text-fill-color:var(--gold2)}
+.shp .hero2 .sub{font-size:13px;color:var(--ink2);margin-top:6px}
+.shp .pr b{font-size:24px!important}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -715,14 +721,20 @@ function renderShip(){
   const days = r.ship||[]; if(!SHIPD) SHIPD = r.today;
   const lab = d => { const [y,m,dd]=d.split('-'); return d===r.today?'Lyouma':dd+'/'+m; };
   const chips = [r.today, ...days.map(x=>x.d).filter(d=>d!==r.today)].slice(0,8);
-  const S = days.find(x=>x.d===SHIPD) || {n:0,ly:0,jd:0,lyT:0,jdT:0,ok:0};
+  const S0 = days.find(x=>x.d===SHIPD) || {n:0,ly:0,jd:0,lyT:0,jdT:0,ok:0};
+  const isT = SHIPD===r.today, P = isT ? (r.shipPend||{n:0,ly:0,jd:0,lyT:0,jdT:0,ok:0}) : {n:0,ly:0,jd:0,lyT:0,jdT:0,ok:0};
+  const S = {}; ['n','ly','jd','lyT','jdT','ok'].forEach(k=>S[k]=(S0[k]||0)+(P[k]||0));
+  const tot = S.ly+S.jd;
+  const [y,m,dd] = SHIPD.split('-');
   const row = (n,v,t)=>`<div class="pr"><div class="nm" dir="rtl" style="text-align:left">${n}${t?`<small dir="ltr">mnhom ${t} b taghyir</small>`:''}</div><b>${v}</b></div>`;
-  const P = r.shipPend||{n:0};
-  $('#anShip').innerHTML = `<h2 style="margin:0 0 10px;font-size:17px">Khrjo</h2>
+  $('#anShip').innerHTML = `
     <div class="days">${chips.map(d=>`<button data-d="${d}" class="${d===SHIPD?'on':''}">${lab(d)}</button>`).join('')}<input type="date" id="shipPick" value="${SHIPD}" max="${r.today}"></div>
-    ${row('باقة اليسر',S.ly,S.lyT)}${row('باقة اليسر الجديدة',S.jd,S.jdT)}${S.ok?row('Okhrin (bla pack)',S.ok,0):''}
-    <div class="tot"><span>${S.n} commande khrjat (ticket)</span><span>${S.ly+S.jd} pack</span></div>
-    ${SHIPD===r.today && P.n?`<div class="pend"><div style="margin-bottom:6px">Mazal ghadi ykhrjo lyouma (${P.n} commande):</div><div style="display:flex;justify-content:space-between"><span dir="rtl">باقة اليسر</span><b style="color:var(--ink)">${P.ly}${P.lyT?` <small style="color:var(--mod);font-weight:500">(${P.lyT} taghyir)</small>`:''}</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span dir="rtl">باقة اليسر الجديدة</span><b style="color:var(--ink)">${P.jd}${P.jdT?` <small style="color:var(--mod);font-weight:500">(${P.jdT} taghyir)</small>`:''}</b></div></div>`:''}`;
+    <div class="hero2">
+      <span class="l">${isT?'Total lyouma':'Total khrej nhar '+dd+'/'+m}</span>
+      <div class="big">${tot}<small>pack</small></div>
+      <div class="sub">${S.n} commande${S.ok?' · '+S.ok+' bla pack':''}${isT&&(S0.n||P.n)?` · ${S0.n} khrjo, ${P.n} mazal`:''}</div>
+    </div>
+    ${row('باقة اليسر',S.ly,S.lyT)}${row('باقة اليسر الجديدة',S.jd,S.jdT)}`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('#anShip .days button'); if(b){ SHIPD=b.dataset.d; renderShip(); } });
 document.addEventListener('change',e=>{ if(e.target.id==='shipPick' && e.target.value){ SHIPD=e.target.value; renderShip(); } });
