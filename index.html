@@ -242,6 +242,12 @@ body.is-admin nav button.stf{display:none}
 .stat .n{color:var(--gold2)}
 .box h3{letter-spacing:.3px}
 .st .k i{box-shadow:0 0 8px var(--c)}
+
+/* PIN: khtout dhabia (guilloché) */
+#login{overflow:hidden}
+#login::before{content:"";position:absolute;inset:-10% -20%;background:url(lines.svg) center/cover no-repeat;opacity:.9;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+#login .lg{position:relative;z-index:1}
 </style>
 </head>
 <body>
