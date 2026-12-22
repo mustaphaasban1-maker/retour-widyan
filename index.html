@@ -574,18 +574,70 @@ function renderBon(){
   $('#bonBar').style.width = Math.min(100, Math.round(BON.ok/Math.max(1,BON.total)*100))+'%';
 }
 function sheetOpen(html){ const sh=$('#sheet'); sh.style.setProperty('--c','var(--honey)'); sh.className='sheet'; sh.innerHTML=html; $('#res').classList.add('on'); busy=true; clearTimeout(showRes._t); }
+/* 9raya dyal bon mn tswira: ra9m (BRS N°), total (Nombre commandes) w QR */
+let TESS = null;
+function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+async function getTess(){
+  if(TESS) return TESS;
+  if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  TESS = await Tesseract.createWorker('eng');
+  return TESS;
+}
+async function imgCanvas(src, rot){
+  const img = await createImageBitmap(src);
+  const k = Math.min(1, 2200/Math.max(img.width,img.height));
+  const w = Math.round(img.width*k), hh = Math.round(img.height*k);
+  const c = document.createElement('canvas'); const sw = rot%180!==0;
+  c.width = sw?hh:w; c.height = sw?w:hh;
+  const x = c.getContext('2d'); x.filter='grayscale(1) contrast(1.4)';
+  x.translate(c.width/2,c.height/2); x.rotate(rot*Math.PI/180); x.drawImage(img,-w/2,-hh/2,w,hh);
+  return c;
+}
+function parseBon(t){
+  t = String(t||'').replace(/[|]/g,' ');
+  const ref = (t.match(/BRS\s*N\S{0,2}\s*[:：.]?\s*([0-9OoIlS]{5,8})/i)||[])[1];
+  let tot = (t.match(/Nombre[^\n:：]{0,20}[:：]\s*([0-9OoIl]{1,3})/i)||[])[1];
+  if(!tot) tot = (t.match(/TOTAL\s*[^0-9\n]{0,6}([0-9]{1,3})/i)||[])[1];
+  const fix = s => s ? s.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5') : '';
+  return { ref: fix(ref), total: parseInt(fix(tot),10) || 0 };
+}
+async function readBon(file){
+  let qr = '';
+  try{ if(!document.getElementById('qrtmp')){ const d=document.createElement('div'); d.id='qrtmp'; d.style.display='none'; document.body.appendChild(d); }
+    const q = new Html5Qrcode('qrtmp'); const s = await q.scanFile(file, false); if(/^brs/i.test(s)) qr = s.trim(); }catch(e){}
+  const w = await getTess(); let best = {ref:'',total:0}, txt='';
+  for(const rot of [0,90,270,180]){
+    const c = await imgCanvas(file, rot);
+    const r = await w.recognize(c); txt = r.data.text; const p = parseBon(txt);
+    if(p.ref && !best.ref) best.ref = p.ref; if(p.total && !best.total) best.total = p.total;
+    if(best.ref && best.total) break;
+  }
+  return Object.assign(best, {qr, txt});
+}
+window.readBon = readBon; window.parseBon = parseBon;
+
 $('#bonNew').onclick = ()=>{
-  sheetOpen(`<h3>Bon jdid</h3><div class="msg">Chhal mn colis kayn f l'bon dyal ramasseur?</div>
-    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis (ex: 12)">
-    <input class="fld" id="bRef" placeholder="Ra9m l'bon (ila kayn)">
+  sheetOpen(`<h3>Bon jdid</h3><div class="msg" id="bMsg">Swwer l'bon dyal ramasseur (msta7, f dow)</div>
+    <label class="btn" style="display:block;text-align:center;margin-top:6px">Swwer l'bon<input type="file" id="bPic" accept="image/*" capture="environment" style="display:none"></label>
+    <input class="fld" id="bRef" placeholder="Ra9m l'bon (BRS N°)" inputmode="numeric">
+    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis">
+    <input type="hidden" id="bQr">
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
-  setTimeout(()=>$('#bTot').focus(),100);
   $('#bCancel').onclick = closeRes;
+  $('#bPic').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    $('#bMsg').textContent = "Kan9ra l'bon… (3-6 tawani)";
+    try{ const r = await readBon(f);
+      if(r.ref) $('#bRef').value = r.ref; if(r.total) $('#bTot').value = r.total; $('#bQr').value = r.qr||'';
+      $('#bMsg').innerHTML = (r.ref&&r.total) ? `Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda` : "Ma 9ritch kolchi — kmmel b yeddek wla 3awd swwer";
+    }catch(err){ $('#bMsg').textContent = "Ma 9ritch l'bon — kteb b yeddek"; }
+  };
   $('#bGo').onclick = async ()=>{
     const t = parseInt($('#bTot').value,10); if(!(t>0)){ toast("Kteb chhal mn colis"); return; }
+    const ref = $('#bRef').value.trim();
     $('#bGo').disabled = true;
-    try{ const r = await api({action:'bonOpen', total:t, ref:$('#bRef').value.trim()});
-      if(!r.ok){ toast(r.err); $('#bGo').disabled=false; return; }
+    try{ const r = await api({action:'bonOpen', total:t, ref: ref?('BRS '+ref.replace(/^BRS\s*/i,'')):'', qr:$('#bQr').value});
+      if(!r.ok){ toast(r.err); $('#bMsg').textContent = r.err; $('#bGo').disabled=false; return; }
       BON = r.bon; renderBon(); closeRes(); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
 };
