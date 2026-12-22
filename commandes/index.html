@@ -317,12 +317,6 @@ body.is-admin nav button.stf{display:none}
       <button class="btn ghost small" id="rf2" style="position:absolute;right:16px;top:16px;z-index:1">Refresh</button>
     </div>
     <div class="tiles" id="tiles"></div>
-    <div class="outc" id="outc">
-      <div class="top"><b id="oN">0</b><span>Khrjat mn magasin lyouma</span></div>
-      <div class="by" id="oBy"></div>
-      <div class="wk adm-only" id="oWk" hidden></div>
-      <details id="oDet" hidden><summary>Chouf lista</summary><div id="oList"></div></details>
-    </div>
 
     <div id="agBox" hidden>
       <div class="sec"><h2>Agadir <span id="agN"></span></h2>
@@ -430,15 +424,6 @@ function render(){
   $('#agCustom').innerHTML = A.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('');
   $('#agCustom').hidden = !A.custom.length;
   $('#upd').textContent = 'Last update '+r.at;
-  const O = r.out || {n:0,by:{},list:[],days:{}};
-  $('#oN').textContent = O.n;
-  $('#oBy').textContent = Object.keys(O.by).length ? Object.entries(O.by).map(([k,v])=>k+' '+v).join(', ') : 'Mazal 7ta colis ma khrej lyouma';
-  $('#oDet').hidden = !O.list.length;
-  $('#oList').innerHTML = O.list.map(x=>`<div class="orow"><span class="t">${esc(x.at)}</span><span dir="auto">${esc(PK[x.p]||x.p)}<br><small style="color:var(--ink2)">${esc(x.c)}${x.v?', '+esc(x.v):''}</small></span><span class="car">${esc(x.car)}</span></div>`).join('');
-  const isAdm = document.body.classList.contains('is-admin');
-  const dk = Object.keys(O.days||{}); const mx = Math.max(1,...dk.map(k=>O.days[k]));
-  $('#oWk').hidden = !(isAdm && dk.length);
-  $('#oWk').innerHTML = dk.map(k=>`<div><em>${O.days[k]||''}</em><i style="height:${Math.round(60*O.days[k]/mx)}%"></i>${k.slice(8)}/${k.slice(5,7)}</div>`).join('');
   renderGoing();
 }
 function renderGoing(){
