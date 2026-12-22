@@ -183,7 +183,7 @@ function admin_() {
   const grp = (keyFn) => { const g = {}; pend.forEach(i => { const k = keyFn(i) || '—'; g[k] = g[k] || { n: 0, v: 0 }; g[k].n++; g[k].v += Number(i.p) || 0; });
     return Object.keys(g).map(k => ({ k: k, n: g[k].n, v: g[k].v })).sort((a, b) => b.n - a.n || b.v - a.v); };
   const stLabel = (s) => /annul/i.test(s) ? 'Annulée' : /refus/i.test(s) ? 'Refusée' : /exp[eé]dition au hub de retour/i.test(s) ? 'F tri9 l hub dyal retour'
-    : /hub de retour/i.test(s) ? 'F hub dyal retour' : /retour au vendeur/i.test(s) ? 'Jaya l magasin (ramassage)' : /retourn/i.test(s) ? 'Retournée (mazal ma wslat)' : s;
+    : /hub de retour/i.test(s) ? 'F hub dyal retour' : /retour au vendeur/i.test(s) ? 'Jaya l magasin (ramassage)' : /retourn/i.test(s) ? 'Digylog gal wslat — mazal ma tscanat' : s;
   const art = (a) => String(a || '').replace(/🍯/g, '').replace(/\s+/g, ' ').trim();
   return { week: { n: wkN, v: wkV }, month: { n: moN, v: moV }, daysV: daysV,
     byStatus: grp(i => stLabel(i.s)), byArticle: grp(i => art(i.a)).slice(0, 12), byVille: grp(i => String(i.v || '').trim()).slice(0, 10),
