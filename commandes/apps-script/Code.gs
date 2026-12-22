@@ -300,7 +300,6 @@ function outToday_() {
 
 /* ---------------- 🔔 Notifications: kol commande confirmée jdida ---------------- */
 const OS_APP = '65f171bb-c916-4640-8a65-f43bba36e831';
-const NOTIF_TO = ['ayoub', 'brahim', 'wiam', 'nadia'];
 function osKeySet() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('🔔 OneSignal', 'Colli "App API Key" mn OneSignal (Settings > API keys & IDs).', ui.ButtonSet.OK_CANCEL);
@@ -357,7 +356,7 @@ function notifyTaghyir() {
       headers: { Authorization: 'Key ' + key },
       payload: JSON.stringify({
         app_id: OS_APP, target_channel: 'push',
-        include_aliases: { external_id: NOTIF_TO },
+        included_segments: ['Total Subscriptions'],          // ghir staff li dkhlo l'app b PIN w daro Allow
         headings: { en: head }, contents: { en: body },
         url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
       })
