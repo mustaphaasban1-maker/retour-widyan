@@ -344,7 +344,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
 <div class="wrap">
   <section class="view on" id="vHome">
-    <div class="ntf" id="ntf" hidden><div class="tx2"><b>Notifications</b><span id="ntfT">Bach ywslek notification mlli tconfirma commande jdida.</span></div><button class="btn small" id="ntfB">Chghel</button></div>
+    <div class="ntf" id="ntf" hidden><div class="tx2"><b>Notifications</b><span id="ntfT">Bach ywslek notification mlli tconfirma commande jdida.</span></div><button class="btn small" id="ntfB">Chghel</button><button id="ntfX" aria-label="Sedd" style="background:none;border:0;color:var(--ink3);font-size:22px;line-height:1;padding:4px 2px;cursor:pointer">×</button></div>
     <div class="hero">
       <div class="chipgold"></div>
       <div class="l">Commandes confirmées li ghadi ykhrjo</div>
@@ -591,7 +591,9 @@ function osSetup(name){
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const box = $('#ntf'), t = $('#ntfT'), b = $('#ntfB');
-  if (isIOS && !standalone) { box.hidden = false; b.hidden = true; t.innerHTML = 'F iPhone: clicki <b style="display:inline">Partager</b> mn ta7t, mn ba3d <b style="display:inline">Sur l\'écran d\'accueil</b>. 7el l\'app mn l\'icône w chghel notifications.'; return; }
+  $('#ntfX').onclick = () => { store.set('cm_ntf','1'); box.hidden = true; };
+  if (store.get('cm_ntf')==='1') { box.hidden = true; }
+  if (isIOS && !standalone) { box.hidden = store.get('cm_ntf')==='1'; b.hidden = true; t.innerHTML = 'F iPhone: clicki <b style="display:inline">Partager</b> mn ta7t, mn ba3d <b style="display:inline">Sur l\'écran d\'accueil</b>. 7el l\'app mn l\'icône w chghel notifications.'; return; }
   if (!('Notification' in window)) { box.hidden = true; return; }
   const granted = () => store.get('cm_ntf')==='1' || (('Notification' in window) && Notification.permission === 'granted')
     || !!(window.OneSignal && OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
