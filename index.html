@@ -472,7 +472,7 @@ function showRes(kind, d, opts={}){
     if(kind==='ok' || kind==='dup') showRes._t = setTimeout(closeRes, 1600);
   }
 }
-function closeRes(){ $('#res').classList.remove('on'); busy=false; if(!scanner) $('#code').focus(); }
+function closeRes(){ $('#res').classList.remove('on'); busy=false; if(document.activeElement) document.activeElement.blur(); }
 $('#res').onclick = e => { if(e.target.id==='res' && !$('#sheet').classList.contains('pending')) closeRes(); };
 
 /* ---------- scan ---------- */
@@ -598,22 +598,22 @@ function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0
 function openBonDialog(pref){
   pref = pref || {};
   const today = ymd(new Date()), yest = ymd(new Date(Date.now()-864e5));
-  sheetOpen(`<h3>Bon de retour</h3><div class="msg">${pref.msg||''}</div>
+  sheetOpen(`<h3>${pref.add?'Autre bon de retour':'Bon de retour'}</h3><div class="msg">${pref.msg||''}</div>
     <label class="lbl">Ra9m l'bon</label>
     <input class="fld big" id="bRef" inputmode="numeric" autocomplete="off">
     <label class="lbl">Total commandes</label>
     <input class="fld big" id="bTot" inputmode="numeric" autocomplete="off">
-    <label class="lbl">Date dyal l'bon</label>
-    <input class="fld big" type="date" id="bDate" value="${today}" max="${today}">
+    ${pref.add?'':`<label class="lbl">Date dyal l'bon</label>
+    <input class="fld big" type="date" id="bDate" value="${today}" max="${today}">`}
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
-  setTimeout(()=>$('#bRef').focus(),150);
   $('#bCancel').onclick = closeRes;
   $('#bGo').onclick = async ()=>{
-    const ref = $('#bRef').value.replace(/\D/g,''), t = parseInt($('#bTot').value,10), d = $('#bDate').value;
+    const ref = $('#bRef').value.replace(/\D/g,''), t = parseInt($('#bTot').value,10), d = $('#bDate') ? $('#bDate').value : '';
     if(ref.length<3){ toast("Kteb ra9m l'bon"); $('#bRef').focus(); return; }
     if(!(t>0)){ toast("Kteb total commandes"); $('#bTot').focus(); return; }
     $('#bGo').disabled = true;
-    try{ const r = await api({action:'bonOpen', total:t, ref:'BRS '+ref, date:d});
+    try{ const r = pref.add && BON ? await api({action:'bonAdd', bon:BON.id, total:t, ref:'BRS '+ref})
+                               : await api({action:'bonOpen', total:t, ref:'BRS '+ref, date:d});
       if(!r.ok){ toast(r.err); $('.msg').textContent = r.err; $('#bGo').disabled=false; return; }
       BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
@@ -627,11 +627,8 @@ async function closeCurrentSilently(){
   return info;
 }
 $('#bonNew').onclick = ()=>openBonDialog();
-$('#bonOther').onclick = async ()=>{
-  sheetOpen(`<div class="ico">…</div><h3>Bon de retour</h3><div class="msg">Kansedd l'bon l'9dim…</div>`);
-  const prev = await closeCurrentSilently();
-  openBonDialog({msg: prev});
-};
+$('#bonOther').onclick = ()=>{ if(!BON) return openBonDialog();
+  openBonDialog({add:true, msg:`Daba: <b>${BON.ok} / ${BON.total}</b>. Total dyal had l'bon ghaytzad m3ah.`}); };
 
 async function closeBonNow(){
   if(!BON) return;

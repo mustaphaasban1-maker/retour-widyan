@@ -93,6 +93,7 @@ function handle_(p) {
     if (p.action === 'list') { const l = list_(who); l.codes = l.items.filter(i => !i.ok).map(i => i.t); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
     if (p.action === 'scan') { CUR_BON = String(p.bon || ''); return scan_(p.code, who, !!p.force); }
     if (p.action === 'bonOpen') return bonOpen_(who, p.total, p.ref, p.qr, p.date);
+    if (p.action === 'bonAdd') return bonAdd_(who, String(p.bon || ''), p.total, p.ref);
     if (p.action === 'bonClose') return bonClose_(who, String(p.bon || ''));
     // ---- Admin ghir ----
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
@@ -240,6 +241,33 @@ function bonInfo_(r) {
     miss: Math.max(0, (Number(r[4]) || 0) - c.ok), status: String(r[9]),
     d: r[11] instanceof Date ? Utilities.formatDate(r[11], 'Africa/Casablanca', 'dd/MM/yyyy') : '' };
 }
+// Ra9m l'bon deja kayn? (l'bons l'mjmou3in: "BRS 1 + BRS 2")
+function bonDup_(v, ref, qr) {
+  const refN = String(ref || '').replace(/\D/g, '');
+  return v.find(r => (qr && String(r[10]).toLowerCase() === qr) ||
+    (refN.length >= 3 && String(r[3]).split('+').some(x => x.replace(/\D/g, '') === refN)));
+}
+// Autre bon: kanzidouh l nfs l'bon l'mfto7 (ra9m + total kayt'jem3o)
+function bonAdd_(who, id, total, ref) {
+  total = Math.round(Number(total)); ref = String(ref || '').trim();
+  if (!(total > 0 && total < 1000)) return { ok: false, err: 'Kteb total commandes' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = bonSheet_(); if (sh.getLastRow() < 2) return { ok: false, err: 'Bon ma kaynch' };
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues();
+    const d = bonDup_(v, ref, '');
+    if (d) return { ok: false, err: 'Had l\'bon deja tsjjel (' + Utilities.formatDate(d[1], 'Africa/Casablanca', 'dd/MM HH:mm') + ' · ' + d[2] + ')' };
+    for (let i = v.length - 1; i >= 0; i--) {
+      if (String(v[i][0]) !== id || v[i][9] !== 'Mfto7') continue;
+      const nt = (Number(v[i][4]) || 0) + total;
+      const nr = (String(v[i][3]) ? String(v[i][3]) + ' + ' : '') + ref;
+      sh.getRange(i + 2, 4, 1, 2).setValues([[nr.slice(0, 120), nt]]);
+      v[i][3] = nr; v[i][4] = nt;
+      return { ok: true, bon: bonInfo_(v[i]) };
+    }
+    return { ok: false, err: 'Bon ma b9ach mfto7' };
+  } finally { lock.releaseLock(); }
+}
 function bonOpen_(who, total, ref, qr, date) {
   qr = String(qr || '').trim().toLowerCase(); ref = String(ref || '').trim();
   total = Math.round(Number(total));
@@ -252,8 +280,7 @@ function bonOpen_(who, total, ref, qr, date) {
     // Nfs l'bon ma ytdkhelch jouj merrat (b QR wla b ra9m)
     if (sh.getLastRow() > 1 && (qr || ref)) {
       const v = sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues();
-      const refN = ref.replace(/\D/g, '');
-      const d = v.find(r => (qr && String(r[10]).toLowerCase() === qr) || (refN.length >= 4 && String(r[3]).replace(/\D/g, '') === refN));
+      const d = bonDup_(v, ref, qr);
       if (d) return { ok: false, err: 'Had l\'bon deja tsjjel (' + Utilities.formatDate(d[1], 'Africa/Casablanca', 'dd/MM HH:mm') + ' · ' + d[2] + ')' };
     }
     const id = 'B' + Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyMMdd-HHmmss');
