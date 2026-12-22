@@ -271,6 +271,24 @@ body.is-admin nav button.stf{display:none}
 #agBox .list{border-color:rgba(201,164,92,.45)}
 #agBox h2{color:var(--gold2)}
 .upd{font-size:12.5px;color:var(--ink3);text-align:center;margin:6px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;color:var(--ink2);font:600 15px inherit;font-family:inherit;padding:11px 6px;border-radius:10px;cursor:pointer}
+.seg button.on{background:linear-gradient(180deg,#E9CF92,#C9A45C);color:#1a1408}
+.tj{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.tj:last-child{border-bottom:0}
+.tj .nm{font-size:17px;font-weight:600}
+.tj .qt{font-size:26px;font-weight:600;color:var(--gold2);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tj .qt small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:4px}
+.tj .br{font-size:12px;color:var(--ink3);margin-top:1px}
+.tjsum{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 12px}
+.tjsum .pc{font-size:14px;color:var(--ink2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.tjsum .pc b{color:var(--gold2);font-size:15px}
+.tx{border:1px solid rgba(233,207,146,.5);background:linear-gradient(180deg,rgba(201,164,92,.10),rgba(201,164,92,.03));border-radius:14px;padding:13px 14px;margin-bottom:8px}
+.tx .p{font-size:16.5px;font-weight:600;line-height:1.55}
+.tx .s{font-size:13px;color:var(--ink2);margin-top:4px}
+.tx mark{background:rgba(233,207,146,.28);color:var(--gold2);border-radius:4px;padding:0 3px}
+.tx .tg{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;margin:0 6px 6px 0;background:var(--accentbg);color:var(--gold2)}
+.tx .tg.bad{background:var(--badbg);color:var(--bad)}
 .outc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .outc .top{display:flex;align-items:baseline;gap:10px}
 .outc .top b{font-size:34px;font-weight:600;color:var(--good,#7FC79A);font-variant-numeric:tabular-nums}
@@ -329,6 +347,15 @@ body.is-admin nav button.stf{display:none}
     <div class="upd"><span id="upd"></span> <button class="link" id="rf" style="background:none;border:0;color:var(--gold2);font:600 13px inherit;cursor:pointer;padding:6px">Refresh</button></div>
   </section>
 
+  <section class="view" id="vTj">
+    <div class="seg" id="tjSeg"><button data-k="h">L3ssal</button><button data-k="a">Amlou w hdaya</button></div>
+    <div class="tjsum" id="tjSum"></div>
+    <div class="list" id="tjList"></div>
+    <div class="sec"><h2>Commandes b taghyir <span id="tjN"></span></h2>
+      <div class="hint" style="margin:-4px 0 10px">Ma dakhlinch f l'ar9am li l'fou9. Wjjed kol wa7da kima mktouba.</div>
+      <div id="tjCu"></div></div>
+  </section>
+
   <section class="view" id="vList">
     <div class="sec" style="margin-top:0">
       <h2>Kol commandes confirmées <span id="gN"></span></h2>
@@ -352,6 +379,7 @@ body.is-admin nav button.stf{display:none}
 
 <nav>
   <button class="on" data-v="vHome">Lyouma</button>
+  <button data-v="vTj">Tjhiz</button>
   <button data-v="vList">Lista</button>
   <button class="adm" data-v="vAdmin">Staff</button>
 </nav>
@@ -397,6 +425,35 @@ $('#logout').onclick=()=>{ if(confirm('Bghiti tkhrej?')) doLogout(); };
 /* ---------- data ---------- */
 const LBL = {'Jdida':'Mazal ma t3eyyet lihom'};
 const PK = {'Pack lyousser':'باقة اليسر','Pack lyousser ljadida':'باقة اليسر الجديدة'};
+// Chno fih kol pack: [smiya, chhal f "باقة اليسر", chhal f "الجديدة", unité]
+const TJ = {
+  h: [['عسل الدغموس',1,1,'kg'],['عسل الزعتر',1,1,'kg'],['عسل السدر',1,1,'kg'],['عسل الليمون',1,1,'kg']],
+  a: [['أملو فاخر باللوز والعسل 700g',1,1,''],['الخلطة الذهبية',0,1,''],['عسل بالمكسرات',0,1,''],
+      ['زعفران',1,1,''],['شهدة',1,1,''],['مورينجا',1,1,''],['نخالة القاطونة',1,1,''],['صابونة أركان',1,1,''],['كسكس خماسي',1,1,'']]
+};
+const KW = {
+  h: /(عسل|دغموس|زعتر|سدر|ليمون|خروب|كاليبتوس|كاليتوس|اعشاب|أعشاب|الاعشاب|فرنان|زقوم|ازير|الخزامى|العرعار|miel|vi+p|cactus|orang\w*|khroub|z3ter|zter|sidr|eucalyptus|sauvage|fernan|caroube|\d+\s*kg|بلاصة|blast|bla?st)/gi,
+  a: /(أملو|املو|amlou?|amlo|cawcaw|كاوكاو|jari+|جاري|mss?ouss|مسوس|cadeaux?|هدية|هدايا|الكادوات|زعفران|safran|شهدة|chh?da|chahda|مورينجا|مورينغا|قاطونة|نخالة|صابون\w*|savon|sabone|كسكس|couscos\w*|koskos|m3il9a|m3al9|ملعقة|معالق|خلطة|مكسرات|زيت\w*|زيتون|هريسة|حبوب اللقاح|بروبوليس|eau de rose|بلاصة|blast|bla?st)/gi
+};
+let TJK = '';
+function hl(t,k){ return String(t||'').split(/(\s+)/).map(w=>{ KW[k].lastIndex=0; return /\S/.test(w)&&KW[k].test(w) ? '<mark>'+esc(w)+'</mark>' : (/\S/.test(w) ? esc(w) : ' '); }).join(''); }
+function renderTj(){
+  const r = DATA; if(!r) return;
+  if(!TJK){ const nm=(store.get('cm_name')||'').toLowerCase(); TJK = /wiam|wi2am|ouiam/.test(nm) ? 'a' : 'h'; }
+  document.querySelectorAll('#tjSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===TJK));
+  const A = r.agadir || {packs:[],custom:[]};
+  const cnt = k => [...(r.packs||[]),...(A.packs||[])].filter(p=>p.k===k).reduce((a,p)=>a+p.n,0);
+  const P = cnt('Pack lyousser'), J = cnt('Pack lyousser ljadida');
+  $('#tjSum').innerHTML = `<span class="pc"><b>${P}</b> <span dir="rtl">باقة اليسر</span></span><span class="pc"><b>${J}</b> <span dir="rtl">باقة اليسر الجديدة</span></span>`;
+  const rows = TJ[TJK].map(([n,a,b,u])=>({n,q:a*P+b*J,u,a,b})).filter(x=>x.q>0);
+  let tot = '';
+  if(TJK==='h'){ const kg = rows.reduce((s,x)=>s+x.q,0); tot = kg ? `<div class="tj"><div><div class="nm">Majmou3 l3ssal</div></div><div class="qt">${kg}<small>kg</small></div></div>` : ''; }
+  $('#tjList').innerHTML = rows.length ? rows.map(x=>`<div class="tj"><div><div class="nm" dir="rtl" style="text-align:left">${esc(x.n)}</div>${(x.a&&P&&x.b&&J)?`<div class="br">${P} + ${J}</div>`:''}</div><div class="qt">${x.q}${x.u?`<small>${x.u}</small>`:''}</div></div>`).join('') + tot : '<div class="empty">Ma kayn 7ta pack 3adi lyouma.</div>';
+  const cu = [...(A.custom||[]).map(c=>Object.assign({ag:1},c)), ...(r.custom||[])];
+  $('#tjN').textContent = cu.length || '';
+  $('#tjCu').innerHTML = cu.length ? cu.map(c=>`<div class="tx">${c.ag?'<span class="tg">Agadir</span>':''}${c.late?`<span class="tg bad">Mt2akhra mn ${esc(c.day)}</span>`:''}<div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${hl(c.p,TJK)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+hl(c.n,TJK):''}</div></div>`).join('') : '<div class="empty">Ma kayn 7ta taghyir lyouma.</div>';
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('#tjSeg button'); if(b){ TJK=b.dataset.k; renderTj(); } });
 const ORDER = [['Confirmé','c-conf'],['Pas de réponse','c-pas'],['Reporté','c-rep'],['Jdida','c-new'],['Annulé','c-ann'],['Double','c-ann'],['Fake','c-ann']];
 async function refresh(force){
   try{
@@ -424,7 +481,7 @@ function render(){
   $('#agCustom').innerHTML = A.custom.map(c=>`<div class="cu"><div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div></div>`).join('');
   $('#agCustom').hidden = !A.custom.length;
   $('#upd').textContent = 'Last update '+r.at;
-  renderGoing();
+  renderGoing(); renderTj();
 }
 function renderGoing(){
   const r = DATA; if(!r) return;

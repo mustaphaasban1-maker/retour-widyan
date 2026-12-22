@@ -105,8 +105,9 @@ function checkPin_(pin) {
 // "باقة اليسر" -> Pack lyousser ; "باقة اليسر الجديدة" -> Pack lyousser ljadida ; lba9i kima howa
 function packKey_(prod) {
   const s = String(prod || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
-  if (s === 'باقة اليسر') return { std: true, k: 'Pack lyousser' };
-  if (s === 'باقة اليسر الجديدة') return { std: true, k: 'Pack lyousser ljadida' };
+  // "باقة اليسر", "2 باقات اليسر", "3 باقة اليسر الجديدة"...
+  const m = s.match(/^(?:(\d{1,2})\s*)?باق(?:ة|ات) اليسر( الجديدة)?$/);
+  if (m) return { std: true, k: m[2] ? 'Pack lyousser ljadida' : 'Pack lyousser', m: Number(m[1]) || 1 };
   return { std: false, k: s };
 }
 function statusGroup_(st) {
@@ -181,7 +182,7 @@ function data_() {
     const packs = {}; const custom = [];
     list.forEach(x => {
       const k = packKey_(x.prod);
-      if (k.std) { const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += (x.qty || 1); if (x.late) P.late += (x.qty || 1); }
+      if (k.std) { const q = (x.qty || 1) * (k.m || 1); const P = packs[k.k] = packs[k.k] || { n: 0, late: 0 }; P.n += q; if (x.late) P.late += q; }
       else custom.push({ p: k.k, c: x.name, v: x.city, n: x.note, qty: x.qty, late: !!x.late, day: x.day });
     });
     return { packs: Object.keys(packs).map(k => ({ k: k, n: packs[k].n, late: packs[k].late })).sort((a, b) => b.n - a.n),
