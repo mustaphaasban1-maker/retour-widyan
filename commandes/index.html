@@ -331,7 +331,7 @@ body.is-admin nav button.stf{display:none}
 <div class="toast" id="toast"></div>
 
 <script>
-const API = "PASTE_COMMANDES_API";
+const API = "https://script.google.com/macros/s/AKfycbz-GWxaCUO2MshbFVE9j4hduu_Bp-igtm8Ey9wa52scL3CU_wKMHMsn06hKkD6d6TxZQA/exec";
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
 let PIN = store.get('cm_pin') || '', DATA = null;
