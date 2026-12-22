@@ -495,15 +495,15 @@ async function doScan(raw, force){
     refresh();
   }catch(e){ beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
-$('#manual').onsubmit = e => { e.preventDefault(); const v=$('#code').value; $('#code').value=''; if(v.trim()) doScan(v); };
+$('#manual').onsubmit = e => { e.preventDefault(); const v=$('#code').value; $('#code').value=''; if(/^\s*brs[0-9a-z]{6,}\s*$/i.test(v)){ if(BON){ toast("Sedd l'bon l'mfto7 9bel"); return; } openBonDialog({qr:v.trim().toLowerCase(), msg:"QR t9ra. Kteb total (w ra9m) li f l'bon"}); return; } if(v.trim()) doScan(v); };
 
 /* ---------- camera ---------- */
 async function startCam(){
   try{
     scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.EAN_13],
       experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
-    await scanner.start({facingMode:'environment'}, {fps:15, qrbox:(w,h)=>({width:Math.floor(w*.8), height:Math.floor(h*.55)}), aspectRatio:1},
-      txt => { const c=parseCode(txt); const now=Date.now(); if(busy || (c===lastCode && now-lastAt<4000)) return; lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
+    await scanner.start({facingMode:'environment'}, {fps:15, videoConstraints:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}, qrbox:(w,h)=>({width:Math.floor(w*.8), height:Math.floor(h*.55)}), aspectRatio:1},
+      txt => { if(/^brs[0-9a-z]{6,}/i.test(String(txt).trim())){ onBonQR(String(txt).trim().toLowerCase()); return; } const c=parseCode(txt); const now=Date.now(); if(busy || (c===lastCode && now-lastAt<4000)) return; lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
     $('#idle').style.display='none'; $('#laser').style.display='block'; $('#camtools').style.display='flex';
   }catch(e){ scanner=null; toast('Camera ma khdmatch — 3ti l\'autorisation'); }
 }
@@ -601,9 +601,9 @@ function parseBon(t){
   const fix = s => s ? s.replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5') : '';
   return { ref: fix(ref), total: parseInt(fix(tot),10) || 0 };
 }
-async function readBon(file){
-  let qr = '';
-  try{ if(!document.getElementById('qrtmp')){ const d=document.createElement('div'); d.id='qrtmp'; d.style.display='none'; document.body.appendChild(d); }
+async function readBon(file, qrKnown){
+  let qr = qrKnown || '';
+  if(!qr) try{ if(!document.getElementById('qrtmp')){ const d=document.createElement('div'); d.id='qrtmp'; d.style.display='none'; document.body.appendChild(d); }
     const q = new Html5Qrcode('qrtmp'); const s = await q.scanFile(file, false); if(/^brs/i.test(s)) qr = s.trim(); }catch(e){}
   const w = await getTess(); let best = {ref:'',total:0}, txt='';
   for(const rot of [0,90,270,180]){
@@ -616,20 +616,21 @@ async function readBon(file){
 }
 window.readBon = readBon; window.parseBon = parseBon;
 
-$('#bonNew').onclick = ()=>{
-  sheetOpen(`<h3>Bon jdid</h3><div class="msg" id="bMsg">Swwer l'bon dyal ramasseur (msta7, f dow)</div>
-    <label class="btn" style="display:block;text-align:center;margin-top:6px">Swwer l'bon<input type="file" id="bPic" accept="image/*" capture="environment" style="display:none"></label>
-    <input class="fld" id="bRef" placeholder="Ra9m l'bon (BRS N°)" inputmode="numeric">
-    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis">
-    <input type="hidden" id="bQr">
+function openBonDialog(pref){
+  pref = pref || {};
+  sheetOpen(`<h3>Bon jdid</h3><div class="msg" id="bMsg">${pref.msg||"Scani QR dyal l'bon b camera, wla swwer l'bon"}</div>
+    ${pref.qr?'':`<label class="btn ghost" style="display:block;text-align:center;margin-top:6px;color:var(--navy);border-color:#d9c7a5">Swwer l'bon<input type="file" id="bPic" accept="image/*" capture="environment" style="display:none"></label>`}
+    <input class="fld" id="bRef" placeholder="Ra9m l'bon (BRS N°)" inputmode="numeric" value="${esc(pref.ref||'')}">
+    <input class="fld" id="bTot" inputmode="numeric" placeholder="Total colis" value="${pref.total||''}">
+    <input type="hidden" id="bQr" value="${esc(pref.qr||'')}">
     <div class="row"><button class="btn ghost" id="bCancel">Annuler</button><button class="btn" id="bGo">Bda</button></div>`);
   $('#bCancel').onclick = closeRes;
-  $('#bPic').onchange = async e => {
+  if($('#bPic')) $('#bPic').onchange = async e => {
     const f = e.target.files && e.target.files[0]; if(!f) return;
-    $('#bMsg').textContent = "Kan9ra l'bon… (3-6 tawani)";
+    $('#bMsg').textContent = "Kan9ra l'bon…";
     try{ const r = await readBon(f);
       if(r.ref) $('#bRef').value = r.ref; if(r.total) $('#bTot').value = r.total; $('#bQr').value = r.qr||'';
-      $('#bMsg').innerHTML = (r.ref&&r.total) ? `Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda` : "Ma 9ritch kolchi — kmmel b yeddek wla 3awd swwer";
+      $('#bMsg').innerHTML = (r.ref&&r.total) ? `Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda` : "Ma 9ritch kolchi — kmmel b yeddek";
     }catch(err){ $('#bMsg').textContent = "Ma 9ritch l'bon — kteb b yeddek"; }
   };
   $('#bGo').onclick = async ()=>{
@@ -638,9 +639,31 @@ $('#bonNew').onclick = ()=>{
     $('#bGo').disabled = true;
     try{ const r = await api({action:'bonOpen', total:t, ref: ref?('BRS '+ref.replace(/^BRS\s*/i,'')):'', qr:$('#bQr').value});
       if(!r.ok){ toast(r.err); $('#bMsg').textContent = r.err; $('#bGo').disabled=false; return; }
-      BON = r.bon; renderBon(); closeRes(); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
+      BON = r.bon; renderBon(); closeRes(); beep('ok'); }catch(e){ toast('Ma kaynch internet'); $('#bGo').disabled=false; }
   };
-};
+}
+$('#bonNew').onclick = ()=>openBonDialog();
+
+/* Scan dyal QR dyal l'bon b camera: kanakhdo tswira mn video w kan9raw ra9m + total */
+function frameBlob(){
+  const v = document.querySelector('#reader video'); if(!v || !v.videoWidth) return Promise.resolve(null);
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0); return new Promise(ok=>c.toBlob(ok,'image/jpeg',.95));
+}
+async function onBonQR(qr){
+  if(busy) return; busy = true;
+  if(BON){ toast("Sedd l'bon l'mfto7 9bel"); busy=false; return; }
+  sheetOpen(`<div class="ico">…</div><h3>Bon</h3><div class="msg">Kan9ra l'bon… khalli camera 3la l'bon</div>`);
+  let r = {ref:'', total:0};
+  try{
+    for(let i=0;i<3 && !(r.ref&&r.total);i++){
+      const b = await frameBlob(); if(!b) break;
+      const x = await readBon(b, qr); if(x.ref) r.ref = r.ref||x.ref; if(x.total) r.total = r.total||x.total;
+      if(!(r.ref&&r.total)) await new Promise(ok=>setTimeout(ok,500));
+    }
+  }catch(e){}
+  openBonDialog({qr, ref:r.ref, total:r.total, msg: (r.ref&&r.total)?`Bon <b>${esc(r.ref)}</b> · <b>${r.total}</b> colis — t2kked w clicki Bda`:"QR t9ra. Kteb total (w ra9m) li f l'bon"});
+}
 $('#bonEnd').onclick = ()=>{
   if(!BON) return;
   const left = Math.max(0, BON.total-BON.ok);
