@@ -215,6 +215,9 @@ body.is-admin .stats{display:none}
 .sum b{display:block;font:900 26px "Playfair Display",Georgia,serif;color:var(--navy)}
 .sum span{font:700 11px Montserrat,system-ui,sans-serif;color:#8a8f99;text-transform:uppercase;letter-spacing:1px}
 .sum .red b{color:var(--bad)}
+.locked{opacity:.35;filter:grayscale(.6);pointer-events:none}
+.lockmsg{display:none;text-align:center;margin:-2px 0 10px;font:700 13px Montserrat,system-ui,sans-serif;color:var(--honey)}
+body.nobon .lockmsg{display:block}
 </style>
 </head>
 <body>
@@ -253,6 +256,7 @@ body.is-admin .stats{display:none}
       </div>
     </div>
     <h2 class="serif sct">Scani colis</h2>
+    <div class="lockmsg">Zid bon de retour l'fou9 9bel ma tscani</div>
     <div class="scanner">
       <div id="reader"></div>
       <div class="frame"><i></i><i></i><i></i><i></i></div>
@@ -493,6 +497,7 @@ async function sendScan(raw, code, tries, bonId){
   }
 }
 async function doScan(raw, force){
+  if(!BON){ beep('bad'); toast("Zid bon de retour 9bel"); return; }
   const code = parseCode(raw);
   if(!code){ beep('bad'); showRes('bad',{msg:'3awd scan'}); return; }
   const known = ITEMS.find(i=>i.t===code);
@@ -588,6 +593,9 @@ $('#addSt').onsubmit=e=>{ e.preventDefault(); const name=$('#stName').value.trim
 /* ---------- bon dyal ramasseur ---------- */
 let BON = null;
 function renderBon(){
+  const nb = !BON; document.body.classList.toggle('nobon', nb);
+  document.querySelectorAll('.scanner, #manual').forEach(el=>el.classList.toggle('locked', nb));
+  if(nb && scanner) stopCam();
   $('#bonNone').style.display = BON?'none':'block'; $('#bonOn').style.display = BON?'block':'none';
   if(!BON) return;
   $('#bonRef').textContent = (BON.ref?('· '+BON.ref):'')+(BON.d?(' · '+BON.d.slice(0,5)):''); $('#bonOk').textContent = BON.ok; $('#bonTot').textContent = BON.total;
