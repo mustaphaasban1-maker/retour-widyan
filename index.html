@@ -251,7 +251,8 @@ body.is-admin nav button.stf{display:none}
 /* camera: video kaymla l'cadre, bla cadre dyal library */
 #reader__scan_region{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
 #reader__scan_region{overflow:hidden}
-#reader video{position:absolute!important;left:0!important;top:50%!important;width:100%!important;height:auto!important;transform:translateY(-50%)}
+#reader{display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+#reader video{position:static!important;flex:none;width:100%!important;height:auto!important}
 #qr-shaded-region{display:none!important}
 .target{inset:20% 12%}
 </style>
