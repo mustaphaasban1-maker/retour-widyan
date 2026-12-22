@@ -419,20 +419,27 @@ let entry = '';
 function buildPad(){
   const pad=$('#pad'); pad.innerHTML='';
   [1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].forEach(k=>{ const b=document.createElement('button'); b.textContent=k; if(typeof k!=='number') b.className='k';
-    b.onclick=()=>{ if(k==='⌫') entry=entry.slice(0,-1); else if(k==='OK') return tryLogin(); else if(entry.length<8) entry+=k; drawDots(); if(entry.length===4 && typeof k==='number') {} };
+    b.onclick=()=>{ $('#lerr').textContent='';
+      if(k==='⌫') entry=entry.slice(0,-1); else if(k==='OK') return tryLogin(false); else if(entry.length<8) entry+=k;
+      drawDots();
+      // PIN kaytjerreb bo7do mlli ykoun 4 ar9am wla ktar (bla OK)
+      clearTimeout(buildPad._t); if(entry.length>=4) buildPad._t = setTimeout(()=>tryLogin(true), entry.length===8?0:300); };
     pad.appendChild(b); });
   drawDots();
 }
 function drawDots(){ const n=Math.max(4,entry.length); $('#dots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<entry.length?'f':''}"></i>`).join(''); }
-async function tryLogin(){
+let loginSeq = 0;
+async function tryLogin(auto){
   if(entry.length<4) return;
-  $('#lerr').textContent='…';
-  PIN = entry;
+  const pin = entry, seq = ++loginSeq;
   try{
-    const r = await api({action:'login'});
-    if(r.ok){ store.set('rw_pin',PIN); store.set('rw_name',r.name); setAdmin(r.admin); $('#login').classList.remove('on'); entry=''; start(r.name); }
-    else { $('#lerr').textContent = r.err==='locked'?'Bzaf dyal l\'mo7awalat — tsenna 15 d9i9a':'PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); }
-  }catch(e){ $('#lerr').textContent='Ma kaynch internet'; }
+    const r = await fetch(API, {method:'POST', body: JSON.stringify({pin, action:'login'})}).then(x=>x.json());
+    if(seq !== loginSeq || pin !== entry) return;           // tbeddel PIN f west
+    if(r.ok){ PIN = pin; store.set('rw_pin',PIN); store.set('rw_name',r.name); setAdmin(r.admin); $('#login').classList.remove('on'); entry=''; drawDots(); start(r.name); beep('ok'); return; }
+    if(r.err==='locked'){ $('#lerr').textContent='Bzaf dyal l\'mo7awalat — tsenna 15 d9i9a'; entry=''; drawDots(); return; }
+    // ghalat: f l'auto ma ngoulou walo 7ta y3mmer 8 wla yclicki OK
+    if(!auto || pin.length===8){ $('#lerr').textContent='PIN ghalat'; $('#dots').classList.add('shake'); setTimeout(()=>$('#dots').classList.remove('shake'),400); entry=''; drawDots(); beep('bad'); }
+  }catch(e){ if(!auto) $('#lerr').textContent='Ma kaynch internet'; }
 }
 function doLogout(){ store.del('rw_pin'); PIN=''; setAdmin(false); document.querySelector('nav button').click(); stopCam(); $('#login').classList.add('on'); }
 $('#logout').onclick=()=>{ if(confirm('Bghiti tkhrej w tdkhel b PIN akhor?')) doLogout(); };

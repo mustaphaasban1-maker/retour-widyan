@@ -112,7 +112,7 @@ function handle_(p) {
 function checkPin_(pin) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('pinFails') || 0);
-  if (fails >= 15) return false;
+  if (fails >= 40) return false;
   const v = pins_()[pin];
   if (!v) { cache.put('pinFails', String(fails + 1), 900); return null; }
   return { name: pinName_(v), admin: pinIsAdmin_(v) };
