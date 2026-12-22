@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 
 :root{
@@ -344,6 +344,20 @@ body.is-admin nav button.stf{display:none}
 .wk div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--ink3)}
 .wk i{display:block;width:70%;background:linear-gradient(var(--gold2),var(--gold,#a8854a));border-radius:4px 4px 0 0;min-height:2px}
 .wk em{font-style:normal;color:var(--ink);font-weight:600;font-size:12px}
+:root{--app1:#3CC77A;--app2:#1F8F52;--appglow:rgba(60,199,122,.20)}
+/* ---- header special ---- */
+.topbar{position:relative;overflow:hidden;border-bottom:0!important}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(233,207,146,.55),transparent)}
+.topbar::before{content:"";position:absolute;inset:-40% -10% auto;height:180%;background:radial-gradient(60% 50% at 18% 40%,var(--appglow),transparent 70%);pointer-events:none}
+.topbar .in{position:relative}
+.topbar .logo{position:relative;width:48px;height:48px;flex:none;border-radius:50%;padding:2px;background:conic-gradient(from 210deg,#7d6232,#f3dea6,#b38b45,#f7e7b8,#7d6232);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.45),0 0 22px var(--appglow)}
+.topbar .logo img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover;background:#F3E9DA}
+.topbar .logo .bdg{position:absolute;right:-5px;bottom:-4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,var(--app1),var(--app2));box-shadow:0 0 0 2px #15181c}
+.brand{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:19px;letter-spacing:1.2px;line-height:1.1}
+.brand .nm{background:linear-gradient(100deg,#b8913f 0%,#f6e3ad 28%,#c99d4e 46%,#fff1c9 58%,#b8913f 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:foil 6s ease-in-out 1s 1}
+@keyframes foil{from{background-position:100% 0}to{background-position:0 0}}
+.brand small{display:flex!important;width:max-content;align-items:center;gap:5px;margin-top:6px;font-family:"IBM Plex Sans",sans-serif;font-weight:600;font-size:11px;letter-spacing:1.6px;color:#fff!important;background:linear-gradient(180deg,var(--app1),var(--app2));padding:3px 9px 3px 7px;border-radius:999px;box-shadow:0 2px 8px var(--appglow)}
+@media (prefers-reduced-motion:reduce){.brand .nm{animation:none}}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -375,7 +389,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
 <div class="topbar"><div class="in">
   <div class="logo"><img src="../logo.png" alt=""></div>
-  <div class="brand">Widyan Ljanna<small>COMMANDES</small></div>
+  <div class="brand"><span class="nm">Widyan Ljanna</span><small><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z" fill="currentColor"/><path d="m8 11 1.5 1.5L12 10M14 11h3M8 16l1.5 1.5L12 15M14 16h3"/></svg>COMMANDES</small></div>
   <div class="who"><b id="whoName">—</b><button id="logout">Khrej</button></div>
 </div></div>
 
