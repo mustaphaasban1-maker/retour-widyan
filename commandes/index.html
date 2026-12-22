@@ -504,11 +504,33 @@ function renderTj(){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('#tjSeg button'); if(b){ TJK=b.dataset.k; renderTj(); } });
 const ORDER = [['Confirmé','c-conf'],['Pas de réponse','c-pas'],['Reporté','c-rep'],['Jdida','c-new'],['Annulé','c-ann'],['Double','c-ann'],['Fake','c-ann']];
+// Sot (n1 Chime) mlli tji commande confirmée jdida w l'app m7loula
+const SND = { ctx:null, buf:null };
+function sndUnlock(){
+  try{
+    if(!SND.ctx){ SND.ctx = new (window.AudioContext||window.webkitAudioContext)();
+      fetch('sons/n1.wav').then(r=>r.arrayBuffer()).then(b=>SND.ctx.decodeAudioData(b)).then(d=>SND.buf=d).catch(()=>{}); }
+    if(SND.ctx.state==='suspended') SND.ctx.resume();
+  }catch(e){}
+}
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,sndUnlock,{passive:true}));
+function chime(){
+  try{ if(SND.ctx && SND.buf){ const s=SND.ctx.createBufferSource(); s.buffer=SND.buf; s.connect(SND.ctx.destination); s.start(); } else new Audio('sons/n1.wav').play().catch(()=>{}); }catch(e){}
+  try{ navigator.vibrate && navigator.vibrate([80,60,80]); }catch(e){}
+}
+let SEEN = null;
+function checkNew(r){
+  const keys = (r.going||[]).map(x=>[x.name,x.prod,x.city].join('|'));
+  if(SEEN===null){ SEEN = new Set(keys); return; }
+  const fresh = keys.filter(k=>!SEEN.has(k));
+  keys.forEach(k=>SEEN.add(k));
+  if(fresh.length){ chime(); toast(fresh.length===1 ? 'Commande confirmée jdida' : fresh.length+' commandes confirmées jdad'); }
+}
 async function refresh(force){
   try{
     const r = await api({action:'data', fresh: force?1:0});
     if(!r.ok){ if(r.err==='pin') doLogout(); return; }
-    DATA = r; render();
+    DATA = r; checkNew(r); render();
   }catch(e){}
 }
 function render(){
