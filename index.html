@@ -227,13 +227,13 @@ body.is-admin .stats{display:none}
       <div class="idle" id="idle">
         <div>
           <div class="bee"><img src="logo.png" alt=""></div>
-          <button class="btn" id="startCam">📷 Bda scan</button>
+          <button class="btn" id="startCam">Bda scan</button>
           <div class="hint" style="margin-top:12px">Wjjah camera l barcode wla QR dyal ticket</div>
         </div>
       </div>
       <div class="camtools" id="camtools" style="display:none">
-        <button id="torch">🔦 Dow</button>
-        <button id="stopCam">⏸ W9ef</button>
+        <button id="torch">Dow</button>
+        <button id="stopCam">W9ef</button>
       </div>
     </div>
     <form class="manual" id="manual" autocomplete="off">
@@ -250,7 +250,7 @@ body.is-admin .stats{display:none}
   <section class="view" id="vList">
     <div class="sec" style="margin-top:6px">
       <h2 class="serif">Retours attendus <span id="listN"></span></h2>
-      <input class="search" id="q" placeholder="🔎 Smiya, tilifoun, tracking, mdina…">
+      <input class="search" id="q" placeholder="Smiya, tilifoun, tracking, mdina…">
       <div id="list"><div class="empty">Kaytcharja…</div></div>
     </div>
   </section>
@@ -275,9 +275,9 @@ body.is-admin .stats{display:none}
     <div class="sec"><h2 class="serif">Sl3a li ghadi trj3</h2><div id="byArticle"></div></div>
     <div class="sec"><h2 class="serif">Mdon</h2><div id="byVille"></div></div>
     <div class="sec"><h2 class="serif">Staff lyouma</h2><div id="byStaff"></div></div>
-    <div class="sec"><h2 class="serif">⚠️ Mochkil <span id="issN"></span></h2><div id="issues"></div></div>
+    <div class="sec"><h2 class="serif">Mochkil <span id="issN"></span></h2><div id="issues"></div></div>
     <div class="sec"><h2 class="serif">Kol scans</h2>
-      <input class="search" id="aq" placeholder="🔎 Tracking, client, staff…"><div id="allScans"></div></div>
+      <input class="search" id="aq" placeholder="Tracking, client, staff…"><div id="allScans"></div></div>
     <div class="sec"><h2 class="serif">Staff & PIN</h2>
       <div id="staff"></div>
       <form class="addst" id="addSt" autocomplete="off">
@@ -285,7 +285,7 @@ body.is-admin .stats{display:none}
         <input id="stPin" placeholder="PIN" inputmode="numeric" maxlength="8" style="max-width:110px">
         <button class="btn" type="submit">Zid</button>
       </form>
-      <div class="hint">Admin kayt3ta ghir mn sheet (menu 🐝 Retour).</div>
+      <div class="hint">Admin kayt3ta ghir mn sheet (menu Retour).</div>
     </div>
   </section>
 </div>
@@ -313,8 +313,9 @@ async function api(body){
   const r = await fetch(API, {method:'POST', body: JSON.stringify(Object.assign({pin:PIN}, body))});
   return r.json();
 }
-function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display='none',2200); }
-const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const el=$('#toast'); el.textContent=noEmo(t); el.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display='none',2200); }
+const noEmo = s => String(s==null?'':s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{FE0F}\u{200D}]/gu,'').replace(/\s{2,}/g,' ').trim();
+const esc = s => noEmo(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dh = p => (p===''||p==null)?'':(Number(p)?Number(p).toLocaleString('fr-FR')+' dh':esc(p));
 
 /* ---------- sound ---------- */
@@ -373,7 +374,7 @@ function renderList(){
   $('#list').innerHTML = rows.length ? rows.map(i=>`
     <div class="card ${i.ok?'done':''}"><div class="dot"></div>
       <div class="m"><div class="t">${esc(i.t)}</div><div class="c">${esc(i.c)} · ${esc(i.v)}</div><div class="s">${esc(i.s)}${i.a?' · '+esc(i.a):''}</div></div>
-      <div class="p">${dh(i.p)}</div></div>`).join('') : '<div class="empty">Walo 🎉</div>';
+      <div class="p">${dh(i.p)}</div></div>`).join('') : '<div class="empty">Walo</div>';
 }
 function renderRecent(rec){
   $('#recentN').textContent = rec.length? '' : '';
@@ -402,7 +403,7 @@ const LOOK = {
   bad: {c:'var(--bad)', i:'?', h:'Code ma t9rach'},
   busy:{c:'var(--dup)', i:'…', h:'3awd scan'},
   err: {c:'var(--bad)', i:'!', h:'Mochkil'},
-  pend:{c:'var(--honey)',i:'⏳',h:'Kaytsjjel…'}
+  pend:{c:'var(--honey)',i:'…',h:'Kaytsjjel…'}
 };
 function showRes(kind, d, opts={}){
   const L = LOOK[kind]||LOOK.err;
@@ -415,7 +416,7 @@ function showRes(kind, d, opts={}){
       ${d.p?`<div><span>Prix</span><b>${dh(d.p)}</b></div>`:''}
     </div>` : (d&&d.code?`<div class="det"><div><span>Tracking</span><b>${esc(d.code)}</b></div></div>`:'');
   sh.innerHTML = `<div class="ico">${L.i}</div><h3>${L.h}</h3><div class="msg">${esc((d&&d.msg)||opts.msg||'')}</div>${det}
-    ${kind==='pend'?'':`<div class="row">${opts.force?'<button class="btn ghost" id="forceBtn">Wslat — sjjelha</button>':''}<button class="btn" id="nextBtn">Next ➜</button></div>`}`;
+    ${kind==='pend'?'':`<div class="row">${opts.force?'<button class="btn ghost" id="forceBtn">Wslat — sjjelha</button>':''}<button class="btn" id="nextBtn">Next</button></div>`}`;
   $('#res').classList.add('on');
   if(kind!=='pend'){
     $('#nextBtn').onclick = closeRes;
@@ -433,7 +434,7 @@ async function doScan(raw, force){
   if(!code){ beep('bad'); showRes('bad',{msg:'3awd scan'}); return; }
   busy = true;
   const known = ITEMS.find(i=>i.t===code);
-  showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg: known?'Kayna f lista ✓':''});
+  showRes('pend', known?{code, c:known.c, v:known.v, a:known.a, p:known.p}:{code}, {msg: known?'Kayna f lista':''});
   try{
     const r = await api({action:'scan', code: raw, force: !!force});
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
@@ -470,8 +471,8 @@ function setAdmin(on){ const was=document.body.classList.contains('is-admin'); d
 async function loadAdmin(extra){
   try{
     const r = await api(Object.assign({action:'admin'}, extra||{}));
-    if(!r.ok){ if(extra) toast('⚠️ '+r.err); return; }
-    if(r.msg) toast('✅ '+r.msg);
+    if(!r.ok){ if(extra) toast(r.err); return; }
+    if(r.msg) toast(r.msg);
     ADM = r; renderAdmin();
   }catch(e){}
 }
@@ -486,14 +487,14 @@ function renderAdmin(){
   $('#admUpd').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   const dv=Object.entries(r.days), mx=Math.max(1,...dv.map(x=>x[1]));
   $('#bars').innerHTML=dv.map(([k,v])=>`<div class="b"><em>${v||''}</em><i style="height:${Math.round(v/mx*85)}%"></i><span>${k.slice(8)}/${k.slice(5,7)}</span></div>`).join('');
-  const grp=(el,arr)=>{ const m=Math.max(1,...arr.map(x=>x.n)); $(el).innerHTML=arr.length?arr.map(x=>`<div class="row2"><div class="fill" style="width:${Math.round(x.n/m*100)}%"></div><div class="k">${esc(x.k)}</div><div class="n">${x.n}</div><div class="v">${d(x.v)}</div></div>`).join(''):'<div class="empty">Walo 🎉</div>'; };
+  const grp=(el,arr)=>{ const m=Math.max(1,...arr.map(x=>x.n)); $(el).innerHTML=arr.length?arr.map(x=>`<div class="row2"><div class="fill" style="width:${Math.round(x.n/m*100)}%"></div><div class="k">${esc(x.k)}</div><div class="n">${x.n}</div><div class="v">${d(x.v)}</div></div>`).join(''):'<div class="empty">Walo</div>'; };
   grp('#byStatus', r.byStatus||[]); grp('#byArticle', r.byArticle||[]); grp('#byVille', r.byVille||[]);
   const bs=Object.entries(r.byStaff);
-  $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="row2"><div class="k">${esc(k)}</div><div class="n">${v.ok}</div><div class="v">${v.other?v.other+' mochkil':'✓'}</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyouma.</div>';
+  $('#byStaff').innerHTML=bs.length?bs.map(([k,v])=>`<div class="row2"><div class="k">${esc(k)}</div><div class="n">${v.ok}</div><div class="v">${v.other?v.other+' mochkil':'mzyan'}</div></div>`).join(''):'<div class="empty">Mazal 7ta scan lyouma.</div>';
   $('#issN').textContent=r.issues.length||'';
-  $('#issues').innerHTML=r.issues.length?r.issues.map(scanCard).join(''):'<div class="empty">Walo 🎉</div>';
+  $('#issues').innerHTML=r.issues.length?r.issues.map(scanCard).join(''):'<div class="empty">Walo</div>';
   renderAll();
-  $('#staff').innerHTML=r.staff.map(s=>`<span class="chip">${s.a?'👑 ':''}${esc(s.n)}${s.a?'':`<button data-n="${esc(s.n)}" title="7iyed">✕</button>`}</span>`).join('')||'<div class="empty">Mazal 7ta staff.</div>';
+  $('#staff').innerHTML=r.staff.map(s=>`<span class="chip">${esc(s.n)}${s.a?' · Admin':''}${s.a?'':`<button data-n="${esc(s.n)}" title="7iyed">✕</button>`}</span>`).join('')||'<div class="empty">Mazal 7ta staff.</div>';
   document.querySelectorAll('#staff button').forEach(b=>b.onclick=()=>{ if(confirmDel(b.dataset.n)) loadAdmin({action:'adminPinDel', name:b.dataset.n}); });
 }
 function confirmDel(n){ return window.confirm ? confirm('7iyed '+n+'?') : true; }
