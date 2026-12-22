@@ -237,24 +237,33 @@ function trackOut() {
     const st = stateSheet_();
     let state = {}; const raw = String(st.getRange(1, 1).getValue() || '');
     const first = !raw; if (raw) try { state = JSON.parse(raw); } catch (e) {}
-    const now = new Date(), out = [], next = {};
+    // S-tracking: unique l kol colis. Bla tracking (Agadir / COLIIX): kan7sbo chhal mn colis "barra"
+    // l kol (tel + produit + prix), bach client li kayrje3 b commande jdida ma ytkhltch m3a l9dima.
+    const now = new Date(), out = [], next = {}, cnt = {}, rowsOf = {};
     v.forEach(r => {
       if (!r[4]) return;                                       // ligne dyal date
       const trk = String(r[11] || '').trim().toUpperCase();
       const isS = /^S[A-Z0-9]{8}$/.test(trk);
       const k = String(r[10] || '').trim(), j = String(r[9] || '');
       const carrier = /agadir/i.test(j) ? 'Agadir' : /coliix/i.test(trk) ? 'COLIIX' : 'Digylog';
-      const key = isS ? trk : (String(r[4]).replace(/\D/g, '') + '|' + String(r[1]).trim().slice(0, 30));
       const inStore = carrier === 'Digylog' && (!k || /r[ée]ception au network/i.test(k));
-      next[key] = inStore ? 'in' : 'out';
-      if (first) return;                                       // awel mra: ghir kan7fdo l'7ala
-      const prev = state[key];
-      if (prev === 'out') return;
-      if (prev === 'in' && inStore) return;
-      if (prev === undefined && inStore) return;
-      // khrej: ya jdid w deja barra (Agadir / COLIIX / Reçu), ya kan 'in' w tbeddel
-      const when = (carrier === 'Digylog' && r[12] instanceof Date) ? r[12] : now;
-      out.push([when, carrier, String(r[3] || '').trim(), String(r[6] || '').trim(), String(r[1] || '').trim(), isS ? trk : '', key]);
+      const rec = [now, carrier, String(r[3] || '').trim(), String(r[6] || '').trim(), String(r[1] || '').trim(), isS ? trk : ''];
+      if (isS) {
+        next[trk] = inStore ? 'in' : 'out';
+        if (first || inStore) return;
+        if (state[trk] === 'out') return;                      // deja tsjjel
+        rec.push(trk); out.push(rec);
+        return;
+      }
+      if (inStore) return;
+      const g = '#' + String(r[4]).replace(/\D/g, '') + '|' + String(r[1]).trim().slice(0, 40) + '|' + String(r[7] || '').trim();
+      cnt[g] = (cnt[g] || 0) + 1; (rowsOf[g] = rowsOf[g] || []).push(rec);
+    });
+    Object.keys(cnt).forEach(g => {
+      next[g] = cnt[g];
+      if (first) return;
+      const prev = Number(state[g]) || 0, add = cnt[g] - prev;
+      if (add > 0) rowsOf[g].slice(-add).forEach(rec => { rec.push(g); out.push(rec); });
     });
     if (out.length) { const sh = outSheet_(); sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out); }
     st.getRange(1, 1).setValue(JSON.stringify(next));
