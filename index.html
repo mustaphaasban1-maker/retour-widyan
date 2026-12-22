@@ -248,6 +248,12 @@ body.is-admin nav button.stf{display:none}
 #login::before{content:"";position:absolute;inset:-10% -20%;background:url(lines.svg) center/cover no-repeat;opacity:.9;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
 @keyframes drift{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
 #login .lg{position:relative;z-index:1}
+
+/* camera: video kaymla l'cadre, bla cadre dyal library */
+#reader>div{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+#reader video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#reader #qr-shaded-region,#reader canvas{display:none!important}
+.target{inset:20% 12%}
 </style>
 </head>
 <body>
