@@ -532,7 +532,12 @@ async function startCam(){
     scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],
       experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
     await scanner.start({facingMode:'environment'}, {fps:30, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, focusMode:'continuous'}, qrbox:(w,h)=>({width:Math.floor(w*.85), height:Math.floor(h*.6)})},
-      txt => { const c=parseCode(txt); const now=Date.now(); if(busy || (c===lastCode && now-lastAt<4000)) return; lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
+      txt => { const c=parseCode(txt); const now=Date.now();
+        // nfs l'code ma kayt3awdch: camera katb9a tchouf nfs ticket -> ntjahlouh (ghir ila daz 30 tania)
+        if(!c || DONE.has(c)) return;
+        if(c===lastCode && now-lastAt<30000){ lastAt=now; return; }
+        if(busy) return;
+        lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
     $('#idle').style.display='none'; $('#laser').style.display='block'; 
   }catch(e){ scanner=null; toast('Camera ma khdmatch — 3ti l\'autorisation'); }
 }
