@@ -78,10 +78,6 @@ body.is-admin .stats{display:none}
 
 /* scanner */
 .scanner{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1/1;background:#0B0C0E;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
-#reader{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;opacity:0}
-.scanner.live #reader{opacity:1}
-#reader__dashboard,#reader__header_message,#reader img{display:none!important}
-#reader__scan_region{min-height:100%}
 .cellface{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;padding:20px}
 .scanner.live .cellface{display:none}
 .cellface .say{font-size:14px;color:rgba(255,255,255,.72)}
@@ -249,12 +245,9 @@ body.is-admin nav button.stf{display:none}
 #login .lg{position:relative;z-index:1}
 
 /* camera: video kaymla l'cadre, bla cadre dyal library */
-#reader__scan_region{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
-#reader__scan_region{overflow:hidden}
-#reader{display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
-#reader video{position:static!important;flex:none;width:100%!important;height:auto!important}
-#qr-shaded-region{display:none!important}
 .target{inset:20% 12%}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.scanner.live #vid{opacity:1}
 </style>
 </head>
 <body>
@@ -307,7 +300,7 @@ body.is-admin nav button.stf{display:none}
     <div class="box">
       <h3>Scani colis</h3>
       <div class="scanner" id="cell">
-        <div id="reader"></div>
+        <video id="vid" playsinline muted autoplay></video><div id="qrtmp" hidden></div>
         <div class="target"></div>
         <div class="livecount num" id="liveCount"></div>
         <div class="cellface" id="face"></div>
@@ -583,23 +576,40 @@ async function doScan(raw, force){
 $('#manual').onsubmit = e => { e.preventDefault(); const v=$('#code').value; $('#code').value=''; if(v.trim()) doScan(v); };
 
 /* ---------- camera ---------- */
+/* Camera dyalna: video kat3mmer l'cadre, w kan9raw l'west dyal l'image (b7al l'cadre dhabi) */
+let STREAM = null, DEC = null; const CV = document.createElement('canvas'), CX = CV.getContext('2d', {willReadFrequently:true});
+function onCode(txt){ const c=parseCode(txt); const now=Date.now();
+  // nfs l'code ma kayt3awdch: camera katb9a tchouf nfs ticket -> ntjahlouh
+  if(!c || DONE.has(c)) return;
+  if(c===lastCode && now-lastAt<30000){ lastAt=now; return; }
+  if(busy) return;
+  lastCode=c; lastAt=now; doScan(txt); }
 async function startCam(){
   try{
-    scanner = new Html5Qrcode('reader', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],
+    if(!DEC) DEC = new Html5Qrcode('qrtmp', { formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128],
       experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
-    await scanner.start({facingMode:'environment'}, {fps:30, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, focusMode:'continuous'}},
-      txt => { const c=parseCode(txt); const now=Date.now();
-        // nfs l'code ma kayt3awdch: camera katb9a tchouf nfs ticket -> ntjahlouh (ghir ila daz 30 tania)
-        if(!c || DONE.has(c)) return;
-        if(c===lastCode && now-lastAt<30000){ lastAt=now; return; }
-        if(busy) return;
-        lastCode=c; lastAt=now; doScan(txt); }, ()=>{});
-    $('#cell').classList.add('live');
-  }catch(e){ scanner=null; toast('Camera ma khdmatch — 3ti l\'autorisation'); }
+    STREAM = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}});
+    const v = $('#vid'); v.srcObject = STREAM; v.muted = true; v.setAttribute('playsinline',''); await v.play();
+    try{ const tr = STREAM.getVideoTracks()[0]; const cap = tr.getCapabilities ? tr.getCapabilities() : {};
+      if(cap.focusMode && cap.focusMode.includes('continuous')) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){}
+    scanner = true; $('#cell').classList.add('live'); scanLoop();
+  }catch(e){ scanner=null; toast("Camera ma khdmatch — 3ti l'autorisation"); }
+}
+async function scanLoop(){
+  if(!scanner) return;
+  const v = $('#vid');
+  if(v.readyState >= 2 && v.videoWidth){
+    const vw = v.videoWidth, vh = v.videoHeight, s = Math.min(vw, vh) * 0.9, N = 640;
+    CV.width = N; CV.height = N;
+    CX.drawImage(v, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, N, N);
+    try{ const r = await DEC.qrcode.decodeAsync(CV); if(r && r.text) onCode(r.text); }catch(e){}
+  }
+  if(scanner) setTimeout(scanLoop, 60);
 }
 async function stopCam(){
-  if(scanner){ try{ await scanner.stop(); scanner.clear(); }catch(e){} scanner=null; }
-  $('#cell').classList.remove('live');
+  scanner = null;
+  if(STREAM){ STREAM.getTracks().forEach(t=>t.stop()); STREAM = null; }
+  $('#vid').srcObject = null; $('#cell').classList.remove('live');
 }
 $('#cell').onclick = ()=>{ if(!BON) return openBonDialog(); if(!scanner) startCam(); };
 
