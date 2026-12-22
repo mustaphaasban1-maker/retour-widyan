@@ -14,6 +14,8 @@ function onOpen() {
     .addItem('👑 Zid / beddel PIN Admin', 'pinAddAdmin')
     .addItem('🗑️ 7iyed PIN', 'pinRemove')
     .addItem('👥 Chkoun 3ndo PIN', 'pinList')
+    .addSeparator()
+    .addItem('🔔 Code dyal notifications (OneSignal)', 'osKeySet')
     .addToUi();
 }
 function pins_() {
@@ -293,4 +295,70 @@ function outToday_() {
   });
   res.list.reverse();
   return res;
+}
+
+
+/* ---------------- 🔔 Notifications: commande confirmée b taghyir ---------------- */
+const OS_APP = '65f171bb-c916-4640-8a65-f43bba36e831';
+const NOTIF_TO = ['ayoub', 'brahim', 'wiam', 'nadia'];
+function osKeySet() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('🔔 OneSignal', 'Colli "App API Key" mn OneSignal (Settings > API keys & IDs).', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const k = r.getResponseText().trim();
+  if (!k) return;
+  PropertiesService.getScriptProperties().setProperty('OS_KEY', k);
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'notifyTaghyir') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('notifyTaghyir').timeBased().everyMinutes(1).create();
+  notifyTaghyir();
+  ui.alert('✅ Notifications khddamin. Kol d9i9a kanchoufo commandes jdad b taghyir.');
+}
+function taghyirNow_() {
+  const ss = SpreadsheetApp.openById(NEW_ID), out = [];
+  const o = ss.getSheetByName('Orders'), ol = o.getLastRow();
+  (ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : []).forEach(r => {
+    if (!r[5] || statusGroup_(r[8]) !== 'Confirmé') return;
+    if (packKey_(r[3]).std) return;
+    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(String(r[8])) });
+  });
+  const sd = ss.getSheetByName('Send'), sl = sd.getLastRow();
+  (sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : []).forEach(r => {
+    if (!r[5]) return;
+    const st = String(r[8] || '').trim();
+    if (st && statusGroup_(st) !== 'Confirmé') return;
+    if (packKey_(r[3]).std) return;
+    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st) });
+  });
+  return out.map(x => Object.assign(x, { key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
+}
+function notifyTaghyir() {
+  const key = PropertiesService.getScriptProperties().getProperty('OS_KEY'); if (!key) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
+  try {
+    const P = PropertiesService.getScriptProperties();
+    let seen = {}; const raw = P.getProperty('NOTIF_SEEN'); const first = !raw;
+    if (raw) try { seen = JSON.parse(raw); } catch (e) {}
+    const now = Date.now(), list = taghyirNow_();
+    const fresh = list.filter(x => !seen[x.key]);
+    list.forEach(x => { seen[x.key] = seen[x.key] || now; });
+    Object.keys(seen).forEach(k => { if (now - seen[k] > 10 * 864e5) delete seen[k]; });
+    P.setProperty('NOTIF_SEEN', JSON.stringify(seen));
+    if (first || !fresh.length) return;                      // awel mra: ma kanseftou walo 3la l9dam
+    const clean = s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+    const body = fresh.length === 1
+      ? clean(fresh[0].p) + '\n' + clean(fresh[0].c) + (fresh[0].v ? ', ' + clean(fresh[0].v) : '') + (fresh[0].ag ? ' (Agadir)' : '')
+      : fresh.slice(0, 4).map(x => '• ' + clean(x.p) + ' (' + clean(x.v || x.c) + ')').join('\n') + (fresh.length > 4 ? '\n+' + (fresh.length - 4) + ' okhrin' : '');
+    const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Key ' + key },
+      payload: JSON.stringify({
+        app_id: OS_APP, target_channel: 'push',
+        include_aliases: { external_id: NOTIF_TO },
+        headings: { en: fresh.length === 1 ? '✅ Commande b taghyir' : '✅ ' + fresh.length + ' commandes b taghyir' },
+        contents: { en: body },
+        url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
+      })
+    });
+    if (res.getResponseCode() >= 300) console.log('OneSignal ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  } finally { lock.releaseLock(); }
 }
