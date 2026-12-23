@@ -200,13 +200,16 @@ function data_() {
   }); }
   const dgFor_ = (x, minYmd) => { const L = x.ph && DGL[x.ph]; if (!L) return null;
     const c = L.filter(d => !USED[d.i] && (!d.ymd || d.ymd >= minYmd)); if (!c.length) return null;
-    const pr = cleanTx_(x.prod), d = c.find(d => d.p === pr) || c[c.length - 1]; USED[d.i] = 1; return d; };
+    const pr = cleanTx_(x.prod), mt = c.filter(d => d.p === pr), d = mt.length ? mt[mt.length - 1] : c[c.length - 1]; USED[d.i] = 1; return d; };   // l'jdid machi l9dim
   const goneD_ = d => /livr|annul|retour/i.test(d.k) || (d.s && !!d.k && !/r[ée]ception au network/i.test(d.k));   // ramasseur ddaha / final
   const link_ = (x, d) => {                                       // x deja f Digylog (ticket)
     if (d.s && /r[ée]ception au network/i.test(d.k)) x.tk = true;
     if (!x.kind && (d.col || d.ag)) { x.kind = d.ag ? 'Agadir' : 'COLIIX'; x.sk = shipKey_(x.ph, d.raw); if (d.ag) x.ag = true; }
     if (d.ymd && d.ymd < today) { x.late = true; x.day = d.ymd.slice(8) + '/' + d.ymd.slice(5, 7); }
   };
+  // Commandes li deja f Send (Mariam katnsakhhom mn Orders) -> ma kat7sebch jouj mrat
+  const sdx = ss.getSheetByName('Send'), sdl = sdx.getLastRow(), SENDK = {};
+  (sdl > 5 ? sdx.getRange(6, 1, sdl - 5, 6).getValues() : []).forEach(r => { if (r[5]) SENDK[phKey_(r[5]) + '|' + cleanTx_(r[3])] = 1; });
   let day = '';
   ov.forEach(r => {
     const a = String(r[0] || '');
@@ -216,6 +219,7 @@ function data_() {
     const g = statusGroup_(r[8]);
     counts[g] = (counts[g] || 0) + 1;
     if (g !== 'Confirmé') return;
+    if (SENDK[phKey_(r[5]) + '|' + cleanTx_(r[3])]) { counts[g]--; return; }
     const x = row_(r, 'Orders', day), d = dgFor_(x, ymdOf(day) || yest);
     if ((x.sk && SH[x.sk]) || (d && goneD_(d))) { counts[g]--; return; }
     if (d) link_(x, d);
@@ -235,7 +239,7 @@ function data_() {
     const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
     const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
-    const d = dgFor_(x, dd ? Utilities.formatDate(dd, tz, 'yyyy-MM-dd') : yest);
+    const d = dgFor_(x, dd ? Utilities.formatDate(dd, tz, 'yyyy-MM-dd') : today);   // Send = commandes dyal lyouma (katkhwa m3a 12)
     if ((x.sk && SH[x.sk]) || (d && goneD_(d))) { counts[g]--; return; }
     if (d) link_(x, d);
     if (x.sk && SH[x.sk]) { counts[g]--; return; }
@@ -327,16 +331,17 @@ function confirmedNow_() {
   const o = ss.getSheetByName('Orders'), ol = o.getLastRow();
   (ol > 1 ? o.getRange(2, 1, ol - 1, 10).getValues() : []).forEach(r => {
     if (!r[5] || statusGroup_(r[8]) !== 'Confirmé') return;
-    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(String(r[8])) });
+    out.push({ src: 'O', ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(String(r[8])) });
   });
   const sd = ss.getSheetByName('Send'), sl = sd.getLastRow();
   (sl > 5 ? sd.getRange(6, 1, sl - 5, 13).getValues() : []).forEach(r => {
     if (!r[5]) return;
     const st = String(r[8] || '').trim();
     if (st && statusGroup_(st) !== 'Confirmé') return;
-    out.push({ ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st), q: Number(r[12]) || 1 });
+    out.push({ src: 'S', ph: r[5], p: r[3], c: r[2], v: r[6], ag: /agadir/i.test(st), q: Number(r[12]) || 1 });
   });
-  return out.map(x => Object.assign(x, { std: packKey_(x.p).std,
+  const sk = {}; out.forEach(x => { if (x.src === 'S') sk[phKey_(x.ph) + '|' + cleanTx_(x.p)] = 1; });
+  return out.filter(x => x.src === 'S' || !sk[phKey_(x.ph) + '|' + cleanTx_(x.p)]).map(x => Object.assign(x, { std: packKey_(x.p).std,
     key: String(x.ph).replace(/\D/g, '') + '|' + String(x.p).replace(/\s+/g, ' ').trim() }));
 }
 // Kol d9i9a (trigger): commande confirmée jdida / tbeddlat / tannulat -> notification + log l app
