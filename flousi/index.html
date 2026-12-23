@@ -245,6 +245,8 @@ nav button.on{color:var(--gold2)}
     <div class="card coop" data-go="vCoop" style="cursor:pointer"><div><h2 style="margin:0">Co-op</h2><div style="font-size:12.5px;color:var(--ink3);margin-top:2px" id="coopL">—</div><div style="font-size:12.5px;color:var(--green);margin-top:6px;font-weight:600">View payments ›</div></div><div class="v num" id="coopV">—</div></div>
     <div class="card"><h2>Recent activity</h2><div id="recent"></div><button class="link" data-go="vHist">View all</button></div>
     <div class="card"><div class="set"><div><span>Face ID</span><small id="fidTxt">Unlock with Face ID instead of your PIN</small></div><button class="tg" id="fidTg" aria-label="Face ID"></button></div></div>
+    <div class="card"><div class="set"><div><span>Save sound</span><small id="sndTxt">Default chime</small></div><div style="display:flex;gap:8px;flex:none"><button class="link" id="sndTest" style="padding:8px 4px">Play</button><button class="chip" id="sndPick">Choose file</button></div></div>
+      <input type="file" id="sndFile" accept="audio/*,.mp3,.m4a,.wav" hidden></div>
     <div class="upd" id="upd"></div>
   </section>
 
@@ -494,7 +496,10 @@ $('#sheetBody').addEventListener('click', async e=>{
   if(b.id==='jSave') return saveAdj();
 });
 /* sawt dyal l'khlas (b7al Apple Pay) */
-const CHIME = new Audio('paid.mp3'); CHIME.preload='auto';
+const CHIME = new Audio(); CHIME.preload='auto';
+// sawt dyalek: kayt7fed ghir f had téléphone (localStorage), ma kaytle3 l 7ta site
+function sndLoad(){ let d=null; try{ d=localStorage.getItem('fl_snd'); }catch(e){} CHIME.src = d || 'paid.mp3'; const t=document.getElementById('sndTxt'); if(t) t.textContent = d ? 'Your sound (saved on this phone)' : 'Default chime'; const pk=document.getElementById('sndPick'); if(pk) pk.textContent = d ? 'Change' : 'Choose file'; }
+sndLoad();
 function chimeArm(){ try{ CHIME.muted=true; CHIME.currentTime=0; const p=CHIME.play(); if(p) p.then(()=>{ CHIME.pause(); CHIME.currentTime=0; CHIME.muted=false; }).catch(()=>{ CHIME.muted=false; }); }catch(e){} }
 function chime(){ try{ CHIME.muted=false; CHIME.currentTime=0; CHIME.play().catch(()=>{}); if(navigator.vibrate) navigator.vibrate(30); }catch(e){} }
 async function save(){
@@ -592,6 +597,11 @@ async function fidUnlock(){
 }
 $('#fidTg').onclick = ()=>{ if(store.get('fl_fid')){ if(confirm('Turn off Face ID?')){ store.del('fl_fid'); renderGoals(); toast('Face ID turned off'); } } else fidEnable(); };
 $('#fidBtn').onclick = ()=>fidUnlock();
+$('#sndPick').onclick = ()=>{ if(store.get('fl_snd') && confirm('Go back to the default chime?')){ store.del('fl_snd'); sndLoad(); toast('Default chime restored'); return; } $('#sndFile').click(); };
+$('#sndTest').onclick = ()=>chime();
+$('#sndFile').onchange = e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(f.size > 1500000) return toast('File too large (max 1.5 MB)');
+  const r=new FileReader(); r.onload=()=>{ try{ localStorage.setItem('fl_snd', r.result); }catch(err){ return toast('Couldn\'t save the sound'); } sndLoad(); chime(); toast('Sound saved'); }; r.readAsDataURL(f); };
 // Kol mra kat7el l'app wla katrje3 liha mn ba3d 2 d9aye9 -> katsedd w katsowel Face ID / PIN
 let hiddenAt = 0;
 function lock(){ if(!store.get('fl_pin')) return; $('#login').hidden=false; typed=''; drawDots(); $('#fidBtn').hidden = !store.get('fl_fid'); if(store.get('fl_fid')) fidUnlock(); }
@@ -603,7 +613,7 @@ drawPad();
 if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261223134225';
+const APP_V = '20261223135256';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
