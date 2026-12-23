@@ -686,12 +686,12 @@ function render(){
   Object.keys(r.counts).forEach(k=>{ if(!keys.includes(k) && k!=='Confirmé') keys.push(k); });
   const lateTile = r.late ? `<div class="tile c-ann"><b>${r.late}</b><span>Mazal ma khrjo</span></div>` : '';
   $('#tiles').innerHTML = lateTile + keys.map(k=>{ const cl=(ORDER.find(x=>x[0]===k)||[,''])[1]; return `<div class="tile ${cl}"><b>${r.counts[k]}</b><span>${esc(LBL[k]||k)}</span></div>`; }).join('');
-  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">Menhom ${p.late} b9at mn nhar 9bel, khass tkhrej lyouma</small>`:''}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
+  $('#packs').innerHTML = r.packs.length ? r.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">${p.late>1?`Menhom ${p.late} b9aw mn nhar 9bel, khasshom ykhrjo lyouma`:`Menhom 1 b9at mn nhar 9bel, khassha tkhrej lyouma`}</small>`:''}</span></div>`).join('') : '<div class="empty">Mazal 7ta pack confirmé.</div>';
   $('#cuN').textContent = r.custom.length || '';
   $('#custom').innerHTML = r.custom.length ? r.custom.map(c=>`<div class="cu${c.mod?' mod':''}">${c.mod?'<span class="mdb">Tbeddlat</span>':''}${c.late?`<span class="ltb">Mazal ma khrjat · ${esc(c.day)}</span>`:''}<div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div>${c.since?`<div class="dk">Dkhlat ${esc(c.since)}</div>`:''}</div>`).join('') : '<div class="empty">Walo</div>';
   const A = r.agadir || {n:0,packs:[],custom:[]};
   $('#agBox').hidden = !A.n; $('#agN').textContent = A.n ? A.n+' commande' : '';
-  $('#agPacks').innerHTML = A.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">Menhom ${p.late} b9at mn nhar 9bel, khass tkhrej lyouma</small>`:''}</span></div>`).join('');
+  $('#agPacks').innerHTML = A.packs.map(p=>`<div class="pk"><b>${p.n}</b><span dir="rtl">${esc(PK[p.k]||p.k)}${p.late?`<small class="lt">${p.late>1?`Menhom ${p.late} b9aw mn nhar 9bel, khasshom ykhrjo lyouma`:`Menhom 1 b9at mn nhar 9bel, khassha tkhrej lyouma`}</small>`:''}</span></div>`).join('');
   $('#agPacks').hidden = !A.packs.length;
   $('#agCustom').innerHTML = A.custom.map(c=>`<div class="cu${c.mod?' mod':''}">${c.mod?'<span class="mdb">Tbeddlat</span>':''}${c.late?`<span class="ltb">Mazal ma khrjat · ${esc(c.day)}</span>`:''}<div class="p" dir="auto">${c.qty>1?c.qty+' × ':''}${esc(c.p)}</div><div class="s">${esc(c.c)}${c.v?', '+esc(c.v):''}${c.n?' — '+esc(c.n):''}</div>${c.since?`<div class="dk">Dkhlat ${esc(c.since)}</div>`:''}</div>`).join('');
   $('#agCustom').hidden = !A.custom.length;
@@ -865,7 +865,7 @@ document.addEventListener('click', async e=>{
 });
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261223130122';
+const APP_V = '20261223130343';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
