@@ -380,7 +380,7 @@ function notifyTaghyir() {
     confirmedNow_().forEach(x => { const k = phKey_(x.ph); if (!k) return;
       const C = cur[k] = cur[k] || { p: [], c: cleanTx_(x.c), v: cleanTx_(x.v), ag: x.ag, std: true };
       C.p.push(cleanTx_(x.p)); C.std = C.std && x.std; });
-    Object.values(cur).forEach(C => { C.p = C.p.sort().join(' | '); });
+    Object.values(cur).forEach(C => { C.p = [...new Set(C.p)].sort().join(' | '); });   // nafs l'produit jouj mrat (Orders+Send) = commande wa7da
     const fresh = [], mods = [], gone = [];
     Object.keys(cur).forEach(k => {
       const C = cur[k], O = T[k];
