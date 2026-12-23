@@ -496,12 +496,23 @@ $('#sheetBody').addEventListener('click', async e=>{
   if(b.id==='jSave') return saveAdj();
 });
 /* sawt dyal l'khlas (b7al Apple Pay) */
-const CHIME = new Audio(); CHIME.preload='auto';
-// sawt dyalek: kayt7fed ghir f had téléphone (localStorage), ma kaytle3 l 7ta site
-function sndLoad(){ let d=null; try{ d=localStorage.getItem('fl_snd'); }catch(e){} CHIME.src = d || 'paid.mp3'; const t=document.getElementById('sndTxt'); if(t) t.textContent = d ? 'Your sound (saved on this phone)' : 'Default chime'; const pk=document.getElementById('sndPick'); if(pk) pk.textContent = d ? 'Change' : 'Choose file'; }
+// Web Audio: iPhone kaykhlli l'sawt ykhdem mn ba3d awel lmsa (touch), 7ta mor ma tsjjel
+let ACX=null, SBUF=null, SKEY='';
+function sndSrc(){ try{ return localStorage.getItem('fl_snd') || 'paid.mp3'; }catch(e){ return 'paid.mp3'; } }
+async function sndPrep(){
+  const src = sndSrc(); if(SBUF && SKEY===src) return;
+  try{ if(!ACX) ACX = new (window.AudioContext||window.webkitAudioContext)();
+    const ab = await (await fetch(src)).arrayBuffer();
+    SBUF = await new Promise((ok,ko)=>ACX.decodeAudioData(ab,ok,ko)); SKEY = src; }catch(e){ SBUF=null; }
+}
+function sndUnlock(){ try{ if(!ACX) ACX = new (window.AudioContext||window.webkitAudioContext)(); if(ACX.state!=='running') ACX.resume();
+  const b=ACX.createBuffer(1,1,22050), n=ACX.createBufferSource(); n.buffer=b; n.connect(ACX.destination); n.start(0); }catch(e){} sndPrep(); }
+['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev, sndUnlock, {passive:true}));
+function sndLoad(){ let d=null; try{ d=localStorage.getItem('fl_snd'); }catch(e){} SBUF=null; SKEY=''; sndPrep(); const t=document.getElementById('sndTxt'); if(t) t.textContent = d ? 'Your sound (saved on this phone)' : 'Default chime'; const pk=document.getElementById('sndPick'); if(pk) pk.textContent = d ? 'Change' : 'Choose file'; }
 sndLoad();
-function chimeArm(){ try{ CHIME.muted=true; CHIME.currentTime=0; const p=CHIME.play(); if(p) p.then(()=>{ CHIME.pause(); CHIME.currentTime=0; CHIME.muted=false; }).catch(()=>{ CHIME.muted=false; }); }catch(e){} }
-function chime(){ try{ CHIME.muted=false; CHIME.currentTime=0; CHIME.play().catch(()=>{}); if(navigator.vibrate) navigator.vibrate(30); }catch(e){} }
+function chimeArm(){ sndUnlock(); }
+async function chime(){ try{ if(navigator.vibrate) navigator.vibrate(30); if(!SBUF) await sndPrep(); if(!ACX||!SBUF) return; if(ACX.state!=='running') await ACX.resume();
+  const n=ACX.createBufferSource(); n.buffer=SBUF; n.connect(ACX.destination); n.start(0); }catch(e){} }
 async function save(){
   grab(); const amt=Number(String(F.amount).replace(',','.'));
   if(!amt||amt<=0) return $('#fErr').textContent='Enter an amount';
@@ -613,7 +624,7 @@ drawPad();
 if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261223135256';
+const APP_V = '20261223140003';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
