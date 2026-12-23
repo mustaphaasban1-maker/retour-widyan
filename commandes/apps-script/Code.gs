@@ -474,16 +474,26 @@ function notifyTaghyir() {
     // li ghabo: wach tannulaw wla khrjou (Digylog)?
     const cancelled = [];
     if (gone.length) {
+      // Kanchoufo kol commande li ghabt: wach khrjat (Digylog) wla tannulat. Client y9der ykoun 3ndo commandes 9dam
+      // (annulé wla khrjat) b nafs l'raqm -> kanchertou nafs l'produit, w Digylog (khrjat) dima ghaleb 3la annulé.
       const ss = SpreadsheetApp.openById(NEW_ID), st = {};
-      const scan = (sh, r0, nc, phc, stc) => { const l = sh.getLastRow(); if (l < r0) return;
-        const from = Math.max(r0, l - 600); sh.getRange(from, 1, l - from + 1, nc).getValues().forEach(r => { const k = phKey_(r[phc]); if (k && gone.indexOf(k) >= 0) st[k] = stc(r); }); };
-      scan(ss.getSheetByName('Digylog'), 2, 13, 4, () => 'out');
-      scan(ss.getSheetByName('Annulé'), 2, 10, 5, () => 'ann');
-      scan(ss.getSheetByName('Orders'), 2, 10, 5, r => /annul/i.test(String(r[8])) ? 'ann' : 'other');
-      scan(ss.getSheetByName('Send'), 6, 13, 5, r => /annul/i.test(String(r[8])) ? 'ann' : 'other');
+      const prods = k => String(T[k].p || '').split(' | ').filter(String);
+      const same = (k, pr) => prods(k).indexOf(cleanTx_(pr)) >= 0;
+      const recent = v => { const m = String(v || '').match(/(\d{1,2})\/(\d{1,2})/); if (!m) return false;
+        const d = new Date(new Date().getFullYear(), Number(m[2]) - 1, Number(m[1])); if (d > new Date(now + 864e5)) d.setFullYear(d.getFullYear() - 1);
+        return now - d.getTime() < 3 * 864e5; };
+      const scan = (sh, r0, nc, phc, fn) => { const l = sh.getLastRow(); if (l < r0) return;
+        const from = Math.max(r0, l - 600); sh.getRange(from, 1, l - from + 1, nc).getValues().forEach(r => { const k = phKey_(r[phc]); if (k && gone.indexOf(k) >= 0) fn(k, r); }); };
+      const mark = (k, f) => { (st[k] = st[k] || {})[f] = true; };
+      scan(ss.getSheetByName('Digylog'), 2, 13, 4, (k, r) => { if (same(k, r[1]) || recent(r[12])) mark(k, 'out'); });
+      scan(ss.getSheetByName('Annulé'), 2, 10, 5, (k, r) => { if (same(k, r[3])) mark(k, 'ann'); });
+      scan(ss.getSheetByName('Orders'), 2, 10, 5, (k, r) => { if (/annul/i.test(String(r[8])) && same(k, r[3])) mark(k, 'ann'); });
+      scan(ss.getSheetByName('Send'), 6, 13, 5, (k, r) => { if (/annul/i.test(String(r[8])) && same(k, r[3])) mark(k, 'ann'); });
       gone.forEach(k => {
-        if (st[k] === 'ann') { cancelled.push(Object.assign({ k: k }, T[k])); delete T[k]; }
-        else if (st[k] === 'out' || now - T[k].t > 864e5) delete T[k];   // khrjat wla tnsat mn ba3d 24h
+        const S = st[k] || {};
+        if (S.out) delete T[k];                                                   // khrjat
+        else if (S.ann) { cancelled.push(Object.assign({ k: k }, T[k])); delete T[k]; }
+        else if (now - T[k].t > 864e5) delete T[k];                                // tnsat mn ba3d 24h
       });
     }
     P.setProperty('TRACK', JSON.stringify(T));
