@@ -599,7 +599,7 @@ drawPad();
 if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261223005739';
+const APP_V = '20261223010015';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
