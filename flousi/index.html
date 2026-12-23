@@ -295,6 +295,7 @@ nav button.on{color:var(--gold2)}
 
 <div class="ov" id="ov"></div>
 <div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="qshade" hidden style="position:fixed;inset:0;z-index:39;background:var(--bg)"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -344,7 +345,8 @@ function logout(silent){ store.del('fl_pin'); store.del('fl_st'); PIN=''; ST=nul
 $('#out').onclick=()=>{ if(confirm('Sign out of Vault?')) logout(); };
 
 /* ---------- data ---------- */
-let QUICK = /[?&]add=1/.test(location.search);
+let QUICK = /[?&]add=1/.test(location.search); var QMODE=false;
+function startQuick(){ QMODE=true; $('#qshade').hidden=false; $('#login').hidden=true; maybeQuick(); if(!CFG) load(); }
 function maybeQuick(){ if(!QUICK || !CFG || !$('#login').hidden) return; QUICK=false; try{ history.replaceState(null,'',location.pathname); }catch(e){} EDIT=null; addSheet('khraj'); setTimeout(()=>{ const a=$('#fAmt'); if(a) a.focus(); },250); }
 function useStats(j){ ST=j; CFG=j.cfg; render(); maybeQuick(); if(!j.month||j.month===new Date().toISOString().slice(0,7)) try{ localStorage.setItem('fl_st',JSON.stringify(j)); }catch(e){} }
 function fromCache(){ try{ const j=JSON.parse(localStorage.getItem('fl_st')||'null'); if(j&&j.ok){ ST=j; CFG=j.cfg; render(); maybeQuick(); return true; } }catch(e){} return false; }
@@ -462,7 +464,8 @@ document.addEventListener('click', async e=>{
 
 /* ---------- sheets ---------- */
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#ov').classList.add('on'); $('#sheet').classList.add('on'); }
-function closeSheet(){ $('#ov').classList.remove('on'); $('#sheet').classList.remove('on'); }
+function closeSheet(){ $('#ov').classList.remove('on'); $('#sheet').classList.remove('on');
+  if(QMODE){ QMODE=false; lock(false); setTimeout(()=>{ $('#qshade').hidden=true; },350); } }   // Add expense (bla Face ID): mor ma ysedd -> l'app katsedd
 $('#ov').onclick = closeSheet;
 const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const chipsHtml = (list,sel,attr) => list.map(c=>`<button class="chip ${c===sel?'on':''}" data-${attr}="${esc(c)}">${EMO[c]&&EMO[c]!=='•'?EMO[c]+' ':''}${esc(c)}</button>`).join('');
@@ -523,10 +526,10 @@ async function save(){
   else if(F.type==='coop') body={api:'add',type:F.biz,amount:amt,acc:F.acc,label:F.label||BIZN[F.biz],note:F.note,date:F.date};
   else { if(!F.cat) return $('#fErr').textContent='Choose a category'; body={api:'add',type:F.type,amount:amt,cat:F.cat,acc:F.acc,label:F.label||F.cat,note:F.note,date:F.date}; }
   // b7al Apple Pay: sawt w ysedd f l'7in, w l'tsjil kaykmmel mn wrah
-  $('#fSave').disabled=true; chime(); const keep=Object.assign({},F); closeSheet(); toast('Saved');
+  $('#fSave').disabled=true; chime(); const keep=Object.assign({},F), wasQ=QMODE; closeSheet(); toast('Saved');
   try{ const j=await api(body); if(!j.ok) throw new Error(j.err||'');
     ST=j; CFG=j.cfg; render(); }
-  catch(e){ F=keep; drawAdd(); $('#fErr').textContent='Not saved'+(e.message?': '+e.message:'. Check your connection')+'. Tap Save again.'; toast('Not saved'); }
+  catch(e){ if(wasQ){ QMODE=true; $('#qshade').hidden=false; $('#login').hidden=true; } F=keep; drawAdd(); $('#fErr').textContent='Not saved'+(e.message?': '+e.message:'. Check your connection')+'. Tap Save again.'; toast('Not saved'); }
 }
 
 /* edit / delete */
@@ -619,16 +622,16 @@ $('#sndFile').onchange = e=>{ const f=e.target.files[0]; e.target.value=''; if(!
   const r=new FileReader(); r.onload=()=>{ try{ localStorage.setItem('fl_snd', r.result); }catch(err){ return toast('Couldn\'t save the sound'); } sndLoad(); chime(); toast('Sound saved'); }; r.readAsDataURL(f); };
 // Kol mra kat7el l'app wla katrje3 liha mn ba3d 2 d9aye9 -> katsedd w katsowel Face ID / PIN
 let hiddenAt = 0;
-function lock(){ if(!store.get('fl_pin')) return; $('#login').hidden=false; typed=''; drawDots(); $('#fidBtn').hidden = !store.get('fl_fid'); if(store.get('fl_fid')) fidUnlock(); }
+function lock(auto){ if(!store.get('fl_pin')) return; $('#login').hidden=false; typed=''; drawDots(); $('#fidBtn').hidden = !store.get('fl_fid'); if(store.get('fl_fid') && auto!==false) fidUnlock(); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt && Date.now()-hiddenAt>120000) lock(); });
 // bla zoom
 document.addEventListener('gesturestart', e=>e.preventDefault());
 
 drawPad();
-if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; maybeQuick(); load(); } }
+if(PIN){ fromCache(); if(QUICK){ startQuick(); } else if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; maybeQuick(); load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261223141547';
+const APP_V = '20261223142207';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
