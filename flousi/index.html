@@ -344,8 +344,10 @@ function logout(silent){ store.del('fl_pin'); store.del('fl_st'); PIN=''; ST=nul
 $('#out').onclick=()=>{ if(confirm('Sign out of Vault?')) logout(); };
 
 /* ---------- data ---------- */
-function useStats(j){ ST=j; CFG=j.cfg; render(); if(!j.month||j.month===new Date().toISOString().slice(0,7)) try{ localStorage.setItem('fl_st',JSON.stringify(j)); }catch(e){} }
-function fromCache(){ try{ const j=JSON.parse(localStorage.getItem('fl_st')||'null'); if(j&&j.ok){ ST=j; CFG=j.cfg; render(); return true; } }catch(e){} return false; }
+let QUICK = /[?&]add=1/.test(location.search);
+function maybeQuick(){ if(!QUICK || !CFG || !$('#login').hidden) return; QUICK=false; try{ history.replaceState(null,'',location.pathname); }catch(e){} EDIT=null; addSheet('khraj'); setTimeout(()=>{ const a=$('#fAmt'); if(a) a.focus(); },250); }
+function useStats(j){ ST=j; CFG=j.cfg; render(); maybeQuick(); if(!j.month||j.month===new Date().toISOString().slice(0,7)) try{ localStorage.setItem('fl_st',JSON.stringify(j)); }catch(e){} }
+function fromCache(){ try{ const j=JSON.parse(localStorage.getItem('fl_st')||'null'); if(j&&j.ok){ ST=j; CFG=j.cfg; render(); maybeQuick(); return true; } }catch(e){} return false; }
 async function load(month){
   try{ const j=await api({api:'stats', month}); if(!j.ok){ if(j.err) toast(j.err); return; } useStats(j); }
   catch(e){ toast('Couldn\'t load. Try again.'); }
@@ -520,9 +522,11 @@ async function save(){
   if(F.type==='transfer'){ if(F.from===F.to) return $('#fErr').textContent='Choose two different accounts'; body={api:'transfer',from:F.from,to:F.to,amount:amt}; }
   else if(F.type==='coop') body={api:'add',type:F.biz,amount:amt,acc:F.acc,label:F.label||BIZN[F.biz],note:F.note,date:F.date};
   else { if(!F.cat) return $('#fErr').textContent='Choose a category'; body={api:'add',type:F.type,amount:amt,cat:F.cat,acc:F.acc,label:F.label||F.cat,note:F.note,date:F.date}; }
-  $('#fSave').disabled=true; chimeArm();
-  try{ const j=await api(body); if(!j.ok){ $('#fErr').textContent=j.err; $('#fSave').disabled=false; return; } ST=j; CFG=j.cfg; closeSheet(); render(); chime(); toast('Saved'); }
-  catch(e){ $('#fErr').textContent='Not saved. Try again.'; $('#fSave').disabled=false; }
+  // b7al Apple Pay: sawt w ysedd f l'7in, w l'tsjil kaykmmel mn wrah
+  $('#fSave').disabled=true; chime(); const keep=Object.assign({},F); closeSheet(); toast('Saved');
+  try{ const j=await api(body); if(!j.ok) throw new Error(j.err||'');
+    ST=j; CFG=j.cfg; render(); }
+  catch(e){ F=keep; drawAdd(); $('#fErr').textContent='Not saved'+(e.message?': '+e.message:'. Check your connection')+'. Tap Save again.'; toast('Not saved'); }
 }
 
 /* edit / delete */
@@ -603,7 +607,7 @@ async function fidUnlock(){
     await navigator.credentials.get({ publicKey:{ challenge: crypto.getRandomValues(new Uint8Array(32)),
       allowCredentials:[{type:'public-key',id:unb64(id),transports:['internal']}], userVerification:'required', timeout:60000 }});
     PIN = store.get('fl_pin')||''; if(!PIN){ return false; }
-    $('#login').hidden=true; load(); return true;
+    $('#login').hidden=true; maybeQuick(); load(); return true;
   }catch(e){ return false; }
 }
 $('#fidTg').onclick = ()=>{ if(store.get('fl_fid')){ if(confirm('Turn off Face ID?')){ store.del('fl_fid'); renderGoals(); toast('Face ID turned off'); } } else fidEnable(); };
@@ -621,10 +625,10 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=
 document.addEventListener('gesturestart', e=>e.preventDefault());
 
 drawPad();
-if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; load(); } }
+if(PIN){ fromCache(); if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; maybeQuick(); load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261223140003';
+const APP_V = '20261223141547';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
