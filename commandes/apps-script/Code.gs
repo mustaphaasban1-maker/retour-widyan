@@ -467,7 +467,8 @@ function notifyTaghyir() {
     Object.keys(cur).forEach(k => {
       const C = cur[k], O = T[k];
       if (!O) fresh.push(C);
-      else if (O.p !== C.p) mods.push({ k: k, c: C.c, v: C.v, old: O.p, nw: C.p });
+      // f 10 d9aye9 lowla mn l'confirmation, tbdil f l'produit = l'bent mazal katkteb taghyir (machi tbdil)
+      else if (O.p !== C.p && !(O.f && now - O.f < 10 * 60000)) mods.push({ k: k, c: C.c, v: C.v, old: O.p, nw: C.p });
       T[k] = { p: C.p, c: C.c, v: C.v, t: now, f: O ? O.f : now };   // f = awel mra dkhlat l app (l9dam bla tarikh)
     });
     Object.keys(T).forEach(k => { if (!cur[k]) gone.push(k); });
