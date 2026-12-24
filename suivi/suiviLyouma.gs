@@ -4,16 +4,19 @@
 // Kattjedded kol 15 d9i9a, w mnin Zineb katbeddel STATUS / NOTE f Digylog.
 // ====================================================================
 const SJ_SHEET = '📞 Suivi lyouma';
-const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'Produit', 'Prix', 'Status livreur', 'Mn imta', 'Akher action Zineb', 'Mo7awalat', 'Note', 'WhatsApp', 'Digylog'];
+const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
+const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
 const SJ_G = {
-  1: ['🔴 3ayet DABA (l\'colis ghadi yrje3)', '#f4cccc'],
-  2: ['📅 Nhar dyalha wsel', '#cfe2f3'],
-  3: ['🟠 Pas de réponse: 3awd 3ayet', '#fce5cd'],
-  4: ['🟡 Livreur ejjelha: sowel l\'client', '#fff2cc'],
-  5: ['⚫ 3 mo7awalat salaw: qerrer', '#d9d9d9'],
-  6: ['⏳ Mazal ma wsel nharha', '#ffffff'],
+  1: ['🔴 3ayet daba', '#F9D5D3'],
+  2: ['📅 Lyouma', '#D3E3F8'],
+  3: ['🟠 3awd 3ayet', '#FBE0C4'],
+  4: ['🟡 Sowel l\'client', '#FFF0BF'],
+  5: ['⚫ Qerrer', '#DADDE2'],
+  6: ['⏳', '#FFFFFF'],
 };
 const sjP_ = p => String(p || '').replace(/\D/g, '').replace(/^212/, '').replace(/^0+/, '');
+// status 9sir: "Traiter en cours de livraison)" -> "En cours de livraison"
+const sjS_ = s => String(s || '').replace(/^Traiter\s*\(?/i, '').replace(/\)\s*$/, '').replace(/2er jour/, '2e jour').replace(/([3-9])er jour/, '$1e jour').replace(/^./, c => c.toUpperCase());
 const sjN_ = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 // "dd/MM HH:mm" -> Date (l3am dyal daba, wla l3am li fat ila kan f lmousta9bal)
@@ -81,12 +84,12 @@ function sjRows_(dig, log, now) {
     else if (rep) g = 4;
     if (!g) return;
     let what = SJ_G[g][0];
-    if (g === 1) what = '🔴 ' + (/incorrect/.test(k) ? 'Sl7 ' + (/ville/.test(k) ? 'l\'mdina' : 'nmra') : '3ayet DABA') + ' — ' + String(v[10]).replace(/\s*\*$/, '');
-    if (g === 2) what = due < today ? '📅 Fat nharha: 3ayet daba' : '📅 Lyouma: 2akked m3a l\'client w l\'livreur';
-    if (g === 6) what = '⏳ Nhar ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
-    if (stuck) what = '🟡 Livreur ma t7errekch 24h: 3ayeti lih';
-    if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Tsenna: 3ayeti lih 9bel 9lil';
-    out.push({ g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + L[7] : 'Walo mazal' });
+    if (g === 1 && /incorrect/.test(k)) what = '🔴 Sl7 ' + (/ville/.test(k) ? 'l\'mdina' : 'nmra');
+    if (g === 2) what = due < today ? '📅 Fat nharha' : '📅 Lyouma';
+    if (g === 6) what = '⏳ ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
+    if (stuck) what = '🟡 3ayet l livreur';
+    if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
+    out.push({ g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
   });
   const ts = d => d ? d.getTime() : 0;
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
@@ -101,37 +104,51 @@ function sjRefresh() {
     const rows = sjRows_(dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(),
       lg.getRange(SL_FIRST, 1, Math.max(lg.getLastRow() - SL_FIRST + 1, 1), SL_W).getDisplayValues(), now);
     let sh = ss.getSheetByName(SJ_SHEET);
-    if (!sh) sh = sjSheet_(ss, dg);
-    const n = g => rows.filter(x => x.g === g).length, q = s => String(s || '').replace(/"/g, '""');
-    sh.getRange(1, 1).setValue('📞 ' + (rows.length - n(6)) + ' khasshom khedma lyouma   |   🔴 ' + n(1) + '   📅 ' + n(2) + '   🟠 ' + n(3) + '   🟡 ' + n(4) + '   ⚫ ' + n(5) + '   |   ⏳ ' + n(6) + ' mazal ma wsel nharhom');
-    sh.getRange(2, 1).setValue('Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm') + '  —  Beddli STATUS f Digylog (dghti 3la "Digylog →"), w had lista katbeddel b wa7dha. Ma tketbi walo hna.');
-    const old = sh.getLastRow() - 3;
-    if (old > 0) sh.getRange(4, 1, old, W).clearContent().setBackground(null);
+    if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
+    if (sh.getRange(4, 1).getValue() !== SJ_HEAD[0] || sh.getRange(4, W).getValue() !== SJ_HEAD[W - 1]) sjDesign_(sh);
+    const n = g => rows.filter(x => x.g === g).length, q = t => String(t || '').replace(/"/g, '""');
+    sh.getRange(2, 1).setValue('Beddli STATUS f Digylog w had lista katbeddel b wa7dha. Ma tketbi walo hna.   Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm'));
+    sh.getRange(3, 1, 1, 7).setValues([['🔴 Daba: ' + n(1), '📅 Lyouma: ' + n(2), '🟠 PDR: ' + n(3), '🟡 Sowel: ' + n(4), '⚫ ' + n(5), '⏳ ' + n(6), 'Khasshom khedma: ' + (rows.length - n(6))]]);
+    const old = sh.getLastRow() - SJ_FIRST + 1;
+    if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, 1).setBackground(null); }
     if (!rows.length) return;
     const msg = encodeURIComponent('السلام عليكم، معاك تعاونية وديان الجنة. الطلبية ديالك واجدة عند الليفرور. واش نأكدو ليك التوصيل؟ ووقتاش يناسبك؟');
-    const gid = dg.getSheetId();
-    sh.getRange(4, 1, rows.length, W).setValues(rows.map(x => {
+    const gid = dg.getSheetId(), T = t => "'" + String(t || '').trim();
+    sh.getRange(SJ_FIRST, 1, rows.length, W).setValues(rows.map(x => {
       const v = x.v, p = sjP_(v[4]);
-      return [x.what, "'" + v[3], "'" + v[4], "'" + v[6], "'" + String(v[1]).replace(/🍯/g, '').trim(), "'" + v[7], "'" + v[10], "'" + (v[12] || ''), "'" + x.last, x.tries || '', "'" + v[8],
-        /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + '?text=' + q(msg) + '","WhatsApp →")' : '',
-        '=HYPERLINK("#gid=' + gid + '&range=J"&IFERROR(' + (/\d/.test(v[11]) ? 'MATCH("' + q(v[11]) + '",Digylog!L:L,0)' : x.row) + ',' + x.row + '),"Digylog →")'];
+      return [x.what, T(v[3]), T(v[4]), T(v[6]),
+        /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + '?text=' + q(msg) + '","WhatsApp")' : '',
+        '=HYPERLINK("#gid=' + gid + '&range=J"&IFERROR(' + (/\d/.test(v[11]) ? 'MATCH("' + q(v[11]) + '",Digylog!L:L,0)' : x.row) + ',' + x.row + '),"7ell")',
+        T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
+        T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
     }));
-    sh.getRange(4, 1, rows.length, W).setBackgrounds(rows.map(x => Array(W).fill(SJ_G[x.g][1])));
+    sh.getRange(SJ_FIRST, 1, rows.length, 1).setBackgrounds(rows.map(x => [x.g === 6 ? null : SJ_G[x.g][1]]));
+    sh.setRowHeights(SJ_FIRST, rows.length, 28);
   } finally { lock.releaseLock(); }
 }
 
-function sjSheet_(ss, dg) {
-  const sh = ss.insertSheet(SJ_SHEET, dg.getIndex()), W = SJ_HEAD.length;
+// Design b7al "📦 Retours attendus": bleu marine + dhab, ster byed / ster crème
+function sjDesign_(sh) {
+  const W = SJ_HEAD.length, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB';
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
+  sh.getBandings().forEach(b => b.remove());
+  sh.setFrozenRows(0); sh.clear(); sh.clearConditionalFormatRules();
   if (sh.getMaxColumns() > W) sh.deleteColumns(W + 1, sh.getMaxColumns() - W);
-  sh.getRange(1, 1, sh.getMaxRows(), W).setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle').setHorizontalAlignment('center');
-  sh.getRange(1, 1, 1, W).merge().setFontSize(14).setFontWeight('bold').setBackground('#1f3d2b').setFontColor('#ffffff');
-  sh.getRange(2, 1, 1, W).merge().setFontSize(9).setBackground('#e8f0ea');
-  sh.getRange(3, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground('#f6b26b');
-  sh.setFrozenRows(3); sh.setRowHeight(1, 34);
-  sh.getRange(4, 1, sh.getMaxRows() - 3, 2).setFontWeight('bold');
-  sh.getRange(4, 5, sh.getMaxRows() - 3, 1).setWrap(true); sh.getRange(4, 11, sh.getMaxRows() - 3, 1).setWrap(true);
-  [270, 130, 100, 110, 200, 50, 130, 85, 230, 75, 220, 90, 85].forEach((w, i) => sh.setColumnWidth(i + 1, w));
-  return sh;
+  const R = sh.getMaxRows() - SJ_FIRST + 1;
+  sh.getRange(1, 1, sh.getMaxRows(), W).setFontFamily('Montserrat').setFontSize(10).setFontColor(NAVY).setVerticalAlignment('middle').setHorizontalAlignment('left');
+  sh.getRange(1, 1, 1, W).merge().setValue('🐝 WIDYAN LJANNA — Suivi lyouma').setFontSize(18).setFontWeight('bold').setBackground(NAVY).setFontColor(GOLD);
+  sh.getRange(2, 1, 1, W).merge().setFontStyle('italic').setBackground(NAVY).setFontColor('#FFF7EA');
+  sh.getRange(3, 1, 1, W).setFontSize(12).setFontWeight('bold').setBackground(CREAM);
+  sh.getRange(4, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
+  sh.getRange(SJ_FIRST, 1, R, W).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor('#FFFFFF').setSecondRowColor(CREAM);
+  sh.getRange(SJ_FIRST, 1, R, 2).setFontWeight('bold');
+  sh.getRange(SJ_FIRST, 3, R, 1).setFontFamily('Roboto Mono').setFontWeight('bold').setFontSize(11);
+  sh.getRange(SJ_FIRST, 5, R, 2).setHorizontalAlignment('center').setFontWeight('bold');
+  sh.getRange(SJ_FIRST, 10, R, 1).setHorizontalAlignment('center'); sh.getRange(SJ_FIRST, 12, R, 1).setHorizontalAlignment('right');
+  sh.getRange(SJ_FIRST, 1, R, W).setWrap(true);
+  [165, 190, 125, 185, 95, 75, 330, 250, 270, 95, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 36); sh.setRowHeight(4, 34);
+  sh.setFrozenRows(4); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
 }
 
 function sjOnEdit(e) {
