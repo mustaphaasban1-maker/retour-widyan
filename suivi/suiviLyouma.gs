@@ -249,7 +249,7 @@ function sjControl_(ss, rows, logV, now) {
   add(['👩 Zineb', Z, 'Mochkil khasso khedma w ma tktb walo f STATUS ktar mn 24 sa3a (bla l 7ed)'], { b1: 1, bg: '#F9D5D3' });
   add(['🚚 Digylog', D, 'Client 9bel m3a Zineb, w livreur 3awd 7besha wla ma t7errekch'], { b1: 1, bg: '#D3E3F8' });
   add(['🙋 Client', n('C'), 'Ma jawebch lyouma, wla ejjel l nhar akhor'], { b1: 1, bg: CREAM });
-  add(['⏱️ Mazal f lwa9t', n('T'), 'Mochkil jdid (9el mn 24 sa3a) wla nharha lyouma. Ma 3nd 7ed'], { b1: 1 });
+  add(['🆕 Mochkil jdid', n('T'), '9el mn 24 sa3a: Zineb mazal 3ndha lwa9t t7ello. Mor 24 sa3a kaywelli 3nd Zineb'], { b1: 1 });
   add([Z || D ? (Z > D ? '➡️ Daba: ktar 3nd Zineb.' : D > Z ? '➡️ Daba: ktar 3nd Digylog.' : '➡️ Daba: b7al b7al bin Zineb w Digylog.') + ' Chouf smiyat f 5.' : '➡️ Daba: ma kayn 7ta mochkil m3ttel.'], { b: 1, s: 11, h: 32 });
   add(['Rddo lbal: ila Zineb 3aytat w ma beddlatch STATUS, kat7seb "ma dartch". Sowelha 9bel ma t7kem.'], { s: 9, c: '#6B7787' });
 
