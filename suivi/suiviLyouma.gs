@@ -165,7 +165,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
     card(9, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
     const old = sh.getLastRow() - SJ_FIRST + 1;
-    if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, 1).setBackground(null); }
+    if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, W).setBackground(null); }
     if (!rows.length) return;
     const msg = encodeURIComponent('السلام عليكم، معاك تعاونية وديان الجنة. الطلبية ديالك واجدة عند الليفرور. واش نأكدو ليك التوصيل؟ ووقتاش يناسبك؟');
     const gid = dg.getSheetId(), T = t => "'" + String(t || '').trim();
@@ -177,7 +177,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
         T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
         T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
     }));
-    sh.getRange(SJ_FIRST, 1, rows.length, 1).setBackgrounds(rows.map(x => [x.g === 6 ? null : SJ_G[x.g][1]]));
+    sh.getRange(SJ_FIRST, 1, rows.length, W).setBackgrounds(rows.map(x => Array(W).fill(x.g === 6 ? null : SJ_G[x.g][1])));   // ster kaml b lon dyal l 7ala
     sh.setRowHeights(SJ_FIRST, rows.length, 28);
   } finally { lock.releaseLock(); }
 }
