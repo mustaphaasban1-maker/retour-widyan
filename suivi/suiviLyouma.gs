@@ -5,8 +5,10 @@
 // ====================================================================
 const SJ_SHEET = '📞 Suivi lyouma';
 const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
-const SJ_V = '3';
-const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
+const SJ_V = '4';
+const SJ_FIRST = 6;   // 1 titre | 2 chra7 | 3 ar9am | 4 programme | 5 titres | mn 6 = commandes
+// Programme dyal nhar: [mn, 7tta, chno tdir, colonne, ch7al dyal colonnes]
+const SJ_PROG = [[10, 12, '🔴 mn ba3d 📅', 1, 1], [12, 14, '🟠 🟡 ⚫', 2, 1], [14, 16, 'Li tzado + 🟠 mra tanya', 3, 2], [16, 17, 'WhatsApp + NOTE', 5, 2]];
 const SJ_G = {
   1: ['🔴 3ayet daba', '#F9D5D3'],
   2: ['📅 Lyouma', '#D3E3F8'],
@@ -136,7 +138,7 @@ function sjRefresh() {
     let sh = ss.getSheetByName(SJ_SHEET);
     if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
     const PR = PropertiesService.getDocumentProperties();
-    if (sh.getRange(4, 1).getValue() !== SJ_HEAD[0] || PR.getProperty('SJ_V') !== SJ_V) { sjDesign_(sh); PR.setProperty('SJ_V', SJ_V); }
+    if (sh.getRange(SJ_FIRST - 1, 1).getValue() !== SJ_HEAD[0] || PR.getProperty('SJ_V') !== SJ_V) { sjDesign_(sh); PR.setProperty('SJ_V', SJ_V); }
     const n = g => rows.filter(x => x.g === g).length, q = t => String(t || '').replace(/"/g, '""');
     sh.getRange(2, 1).setValue('Beddli STATUS f Digylog w had lista katbeddel b wa7dha. Ma tketbi walo hna.   Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm'));
 const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(top + '\n' + sub)
@@ -147,6 +149,11 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Livreur ejjelha, 3refti 3lach');
     card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
     card(8, '👉 ' + (rows.length - n(6)) + '  khasshom khedma', 'Chra7 w programme: page ' + SJ_CTRL);
+    const hh = +Utilities.formatDate(now, slTz_(ss), 'H');
+    SJ_PROG.forEach(b => { const on = hh >= b[0] && hh < b[1];
+      sh.getRange(4, b[3], 1, b[4]).setBackground(on ? '#268C4C' : '#FFFFFF').setFontColor(on ? '#FFFFFF' : '#0D2A49');
+      sh.getRange(4, b[3]).setValue((on ? '👉 DABA ' : '🕙 ') + b[0] + ':00 - ' + b[1] + ':00\n' + b[2]); });
+    sh.getRange(4, 7).setValue('⬅️ Programme dyal nhar. Li khdher = chno tdiri daba');
     const old = sh.getLastRow() - SJ_FIRST + 1;
     if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, 1).setBackground(null); }
     if (!rows.length) return;
@@ -177,7 +184,10 @@ function sjDesign_(sh) {
   sh.getRange(1, 1, 1, W).merge().setValue('🐝 WIDYAN LJANNA — Suivi lyouma').setFontSize(18).setFontWeight('bold').setBackground(NAVY).setFontColor(GOLD);
   sh.getRange(2, 1, 1, W).merge().setFontStyle('italic').setBackground(NAVY).setFontColor('#FFF7EA');
   sh.getRange(3, 1, 1, W).setBackground(CREAM).setWrap(true); sh.getRange(3, 5, 1, 2).merge();
-  sh.getRange(4, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
+  sh.getRange(4, 1, 1, W).setWrap(true).setFontWeight('bold').setBackground('#FFFFFF').setHorizontalAlignment('center');
+  SJ_PROG.forEach(b => { const r = sh.getRange(4, b[3], 1, b[4]); if (b[4] > 1) r.merge(); r.setBorder(true, true, true, true, false, false, GOLD, SpreadsheetApp.BorderStyle.SOLID); });
+  sh.getRange(4, 7).setHorizontalAlignment('left').setFontStyle('italic').setFontWeight('normal');
+  sh.getRange(5, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
   sh.getRange(SJ_FIRST, 1, R, W).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor('#FFFFFF').setSecondRowColor(CREAM);
   sh.getRange(SJ_FIRST, 1, R, 2).setFontWeight('bold');
   sh.getRange(SJ_FIRST, 3, R, 1).setFontFamily('Roboto Mono').setFontWeight('bold').setFontSize(11);
@@ -185,8 +195,8 @@ function sjDesign_(sh) {
   sh.getRange(SJ_FIRST, 10, R, 1).setHorizontalAlignment('center'); sh.getRange(SJ_FIRST, 12, R, 1).setHorizontalAlignment('right');
   sh.getRange(SJ_FIRST, 1, R, W).setWrap(true);
   [165, 190, 125, 185, 95, 75, 330, 250, 270, 95, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
-  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 34);
-  sh.setFrozenRows(4); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
+  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 46); sh.setRowHeight(5, 34);
+  sh.setFrozenRows(5); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
 }
 
 // ====================================================================
