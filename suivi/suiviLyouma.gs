@@ -5,6 +5,7 @@
 // ====================================================================
 const SJ_SHEET = '📞 Suivi lyouma';
 const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
+const SJ_V = '3';
 const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
 const SJ_G = {
   1: ['🔴 3ayet daba', '#F9D5D3'],
@@ -48,6 +49,16 @@ function sjDue_(note, base) {
   return null;
 }
 
+// sa3at bin joj d l iwqat, bla l 7ed (Zineb ma katkhdemch l 7ed)
+function sjH_(a, b) {
+  let h = (b - a) / 36e5; const d = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  for (; d <= b; d.setDate(d.getDate() + 1)) if (d.getDay() === 0) {
+    const e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    h -= Math.max(0, (Math.min(b, e) - Math.max(a, d)) / 36e5);
+  }
+  return h;
+}
+
 // dig = Digylog (A..M, mn ligne 2) ; log = Suivi Log (A..L, mn ligne 4) ; kollchi getDisplayValues
 function sjRows_(dig, log, now) {
   const by = {};
@@ -89,7 +100,25 @@ function sjRows_(dig, log, now) {
     if (g === 6) what = '⏳ ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
     if (stuck) what = '🟡 3ayet l livreur';
     if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
-    out.push({ g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
+    // 3nd men l mochkil? Z = Zineb ma ktbat walo ktar mn 24 sa3a | D = livreur/Digylog | C = client | T = mazal f lwa9t (9el mn 24 sa3a)
+    const lt = d => d ? sjH_(d, now) : 999, f = d => d ? ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) : '';
+    let who = 'T', why = '';
+    if (g === 1) {
+      if (fresh && chg && lt(chg) > 24) { who = 'Z'; why = String(v[10]).replace(/\s*\*$/, '') + ' mn ' + v[12] + ' w ma tktb walo'; }
+      else if (fresh && act && /en cours/.test(j)) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur dar ' + String(v[10]).replace(/\s*\*$/, ''); }
+    } else if (g === 2 && due < today) {
+      const seen = act && act >= due; who = seen ? 'D' : 'Z';
+      why = seen ? 'Zineb hedrat f nharha w ma tlivratch' : 'Nharha kan ' + f(due) + ' w ma tktb walo mn b3d';
+    } else if (g === 3 || g === 5) {
+      who = lt(act) > 24 ? 'Z' : 'C';
+      why = who === 'Z' ? (g === 5 ? 'Khassha tqerrer mn ' : 'Akher mo7awala ') + (act ? f(act) : 'ma kaynach') : 'Ma jawebch (mo7awala ' + tries + ')';
+    } else if (g === 4) {
+      if (stuck) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ma t7errekch'; }
+      else if (isR) { who = 'Z'; why = 'Reporter bla nhar f NOTE'; }
+      else if (fresh && act && /en cours/.test(j) && lt(chg) <= 24) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ejjelha'; }
+      else if (lt(chg) > 24) { who = 'Z'; why = 'Livreur ejjelha mn ' + (v[12] || '?') + ' w ma tktb walo'; }
+    } else if (g === 6) { who = 'C'; why = 'Client ejjel'; }
+    out.push({ who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
   });
   const ts = d => d ? d.getTime() : 0;
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
@@ -101,14 +130,23 @@ function sjRefresh() {
     const ss = SpreadsheetApp.getActive(), dg = ss.getSheetByName('Digylog'), lg = ss.getSheetByName(SL_SHEET);
     if (!dg || !lg) return;
     const now = new Date(), W = SJ_HEAD.length;
-    const rows = sjRows_(dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(),
-      lg.getRange(SL_FIRST, 1, Math.max(lg.getLastRow() - SL_FIRST + 1, 1), SL_W).getDisplayValues(), now);
+    const logV = lg.getRange(SL_FIRST, 1, Math.max(lg.getLastRow() - SL_FIRST + 1, 1), SL_W).getDisplayValues();
+    const rows = sjRows_(dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(), logV, now);
+    sjControl_(ss, rows, logV, now);
     let sh = ss.getSheetByName(SJ_SHEET);
     if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
-    if (sh.getRange(4, 1).getValue() !== SJ_HEAD[0] || sh.getRange(4, W).getValue() !== SJ_HEAD[W - 1]) sjDesign_(sh);
+    const PR = PropertiesService.getDocumentProperties();
+    if (sh.getRange(4, 1).getValue() !== SJ_HEAD[0] || PR.getProperty('SJ_V') !== SJ_V) { sjDesign_(sh); PR.setProperty('SJ_V', SJ_V); }
     const n = g => rows.filter(x => x.g === g).length, q = t => String(t || '').replace(/"/g, '""');
     sh.getRange(2, 1).setValue('Beddli STATUS f Digylog w had lista katbeddel b wa7dha. Ma tketbi walo hna.   Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm'));
-    sh.getRange(3, 1, 1, 7).setValues([['🔴 Daba: ' + n(1), '📅 Lyouma: ' + n(2), '🟠 PDR: ' + n(3), '🟡 Sowel: ' + n(4), '⚫ ' + n(5), '⏳ ' + n(6), 'Khasshom khedma: ' + (rows.length - n(6))]]);
+const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(top + '\n' + sub)
+      .setTextStyle(0, top.length, SpreadsheetApp.newTextStyle().setFontSize(12).setBold(true).build())
+      .setTextStyle(top.length + 1, top.length + 1 + sub.length, SpreadsheetApp.newTextStyle().setFontSize(8).setBold(false).build()).build());
+    
+    card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
+    card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Livreur ejjelha, 3refti 3lach');
+    card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
+    card(8, '👉 ' + (rows.length - n(6)) + '  khasshom khedma', 'Chra7 w programme: page ' + SJ_CTRL);
     const old = sh.getLastRow() - SJ_FIRST + 1;
     if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, 1).setBackground(null); }
     if (!rows.length) return;
@@ -138,7 +176,7 @@ function sjDesign_(sh) {
   sh.getRange(1, 1, sh.getMaxRows(), W).setFontFamily('Montserrat').setFontSize(10).setFontColor(NAVY).setVerticalAlignment('middle').setHorizontalAlignment('left');
   sh.getRange(1, 1, 1, W).merge().setValue('🐝 WIDYAN LJANNA — Suivi lyouma').setFontSize(18).setFontWeight('bold').setBackground(NAVY).setFontColor(GOLD);
   sh.getRange(2, 1, 1, W).merge().setFontStyle('italic').setBackground(NAVY).setFontColor('#FFF7EA');
-  sh.getRange(3, 1, 1, W).setFontSize(12).setFontWeight('bold').setBackground(CREAM);
+  sh.getRange(3, 1, 1, W).setBackground(CREAM).setWrap(true); sh.getRange(3, 5, 1, 2).merge();
   sh.getRange(4, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
   sh.getRange(SJ_FIRST, 1, R, W).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor('#FFFFFF').setSecondRowColor(CREAM);
   sh.getRange(SJ_FIRST, 1, R, 2).setFontWeight('bold');
@@ -147,8 +185,110 @@ function sjDesign_(sh) {
   sh.getRange(SJ_FIRST, 10, R, 1).setHorizontalAlignment('center'); sh.getRange(SJ_FIRST, 12, R, 1).setHorizontalAlignment('right');
   sh.getRange(SJ_FIRST, 1, R, W).setWrap(true);
   [165, 190, 125, 185, 95, 75, 330, 250, 270, 95, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
-  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 36); sh.setRowHeight(4, 34);
+  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 34);
   sh.setFrozenRows(4); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
+}
+
+// ====================================================================
+// 📊 Contrôle suivi — l Mustapha: 3nd men l mochkil (Zineb / Digylog / client), programme, chra7 dyal l ikonat, 7 iyam li fato
+// ====================================================================
+const SJ_CTRL = '📊 Contrôle suivi';
+const SJ_LATE = '16:30';   // li ban mor had lwa9t kayt7seb l ghedda (Zineb katkhrej)
+const SJ_LEG = [
+  ['🔴 3ayet daba', 'Livreur dar Annulée / Injoignable / nmra wla mdina ghalta', 'T3ayet l client f l 7in, 9bel ma yrje3 l colis'],
+  ['📅 Lyouma', 'Client 9al "jibouha nhar flan" w dak nhar wsel', 'T2akked m3a l client w dir "Traiter en cours de livraison"'],
+  ['🟠 3awd 3ayet', 'Client ma jawebch (9el mn 3 mrat)', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
+  ['🟡 Sowel l\'client', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
+  ['🟡 3ayet l livreur', 'Client 9bel, walakin livreur ma dar walo f 24 sa3a', 'T3ayet l livreur wla l Digylog'],
+  ['⚫ Qerrer', '3 mo7awalat w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
+  ['⏳ 25/12', 'Client ejjel, nharha mazal ma wsel', 'Walo. Kattla3 b wa7dha f nharha'],
+];
+
+// Chkoun khassou khedma lyouma w chkoun tdar: {d, k: {key: [smiya, groupe, wa9t li ban, wa9t li tdar | 'L' = t7el b wa7dou | '']}}
+function sjTrack_(day, rows, logV, now) {
+  const p2 = x => ('0' + x).slice(-2), d = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()), hm = p2(now.getHours()) + ':' + p2(now.getMinutes());
+  let closed = null;
+  if (!day || day.d !== d) { closed = day || null; day = { d: d, k: {} }; }
+  const cur = {};
+  rows.forEach(x => { cur[x.key] = x; if (x.g <= 5 && !day.k[x.key]) day.k[x.key] = [String(x.v[3]).trim().slice(0, 18), x.g, hm, '']; });
+  const act = {}, dm = p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + ' ';
+  logV.forEach(r => { if (String(r[1]).indexOf(dm) !== 0) return; const t = slT_(r[5]), k = /\d/.test(t) ? t : 'P' + sjP_(r[3]); if (!act[k] || act[k] < r[1]) act[k] = r[1]; });
+  Object.keys(day.k).forEach(k => {
+    const x = cur[k], a = act[k], e = day.k[k];
+    const pend = x && x.g <= 5 && !((x.g === 3 || x.g === 5) && a);
+    e[3] = pend ? '' : a ? a.slice(6, 11) : 'L';
+  });
+  return { day: day, closed: closed };
+}
+function sjSum_(day) {
+  const v = Object.values(day.k).filter(e => e[2] < SJ_LATE), by = v.filter(e => e[3] !== 'L');
+  const left = by.filter(e => !e[3]);
+  return { d: day.d, need: by.length, done: by.length - left.length, left: left.map(e => e[0]), self: v.length - by.length };
+}
+
+function sjControl_(ss, rows, logV, now) {
+  const P = PropertiesService.getDocumentProperties(), rd = (k, z) => { try { return JSON.parse(P.getProperty(k)) || z; } catch (e) { return z; } };
+  const tr = sjTrack_(rd('SJ_DAY', null), rows, logV, now); let hist = rd('SJ_HIST', []);
+  if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 12); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 14); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
+  P.setProperty('SJ_DAY', JSON.stringify(tr.day));
+
+  const W = 6, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB', WH = '#FFFFFF';
+  const V = [], B = [], F = [], S = [], C = [], H = [];
+  const add = (r, o) => { o = o || {}; const f = x => Array(W).fill(x); r = r.concat(Array(W).fill('')).slice(0, W);
+    V.push(r); B.push(o.bgs || f(o.bg || WH)); F.push(f(o.b ? 'bold' : 'normal').map((x, i) => o.b1 && i === 0 ? 'bold' : x)); S.push(f(o.s || 10)); C.push(f(o.c || NAVY)); H.push(o.h || 28); };
+  const sec = t => { add([], { h: 14 }); add([t], { bg: NAVY, c: GOLD, b: 1, s: 13, h: 36 }); };
+  const head = r => add(r, { bg: GOLD, b: 1, h: 30 });
+  const n = w => rows.filter(x => x.who === w).length, day = Object.values(tr.day.k).filter(e => e[3] !== 'L' && e[2] < SJ_LATE);
+  const Z = n('Z'), D = n('D');
+
+  add(['🐝 WIDYAN LJANNA — Contrôle suivi'], { bg: NAVY, c: GOLD, b: 1, s: 18, h: 52 });
+  add(['Katjedded b wa7dha kol 15 d9i9a. Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm')], { bg: NAVY, c: '#FFF7EA', h: 28 });
+
+  sec('1. 3nd men l mochkil daba?');
+  head(['3nd men', 'Ch7al', 'Kifach kan7sbouha']);
+  add(['👩 Zineb', Z, 'Mochkil khasso khedma w ma tktb walo f STATUS ktar mn 24 sa3a (bla l 7ed)'], { b1: 1, bg: '#F9D5D3' });
+  add(['🚚 Digylog', D, 'Client 9bel m3a Zineb, w livreur 3awd 7besha wla ma t7errekch'], { b1: 1, bg: '#D3E3F8' });
+  add(['🙋 Client', n('C'), 'Ma jawebch lyouma, wla ejjel l nhar akhor'], { b1: 1, bg: CREAM });
+  add(['⏱️ Mazal f lwa9t', n('T'), 'Mochkil jdid (9el mn 24 sa3a) wla nharha lyouma. Ma 3nd 7ed'], { b1: 1 });
+  add([Z || D ? (Z > D ? '➡️ Daba: ktar 3nd Zineb.' : D > Z ? '➡️ Daba: ktar 3nd Digylog.' : '➡️ Daba: b7al b7al bin Zineb w Digylog.') + ' Chouf smiyat f 5.' : '➡️ Daba: ma kayn 7ta mochkil m3ttel.'], { b: 1, s: 11, h: 32 });
+  add(['Rddo lbal: ila Zineb 3aytat w ma beddlatch STATUS, kat7seb "ma dartch". Sowelha 9bel ma t7kem.'], { s: 9, c: '#6B7787' });
+
+  sec('2. Programme dyal Zineb lyouma');
+  head(['Sa3a', 'Khasshom', 'Tdaro', 'B9aw', 'Chno tdir']);
+  const am = day.filter(e => e[1] <= 2 && e[2] < '12:00'), md = day.filter(e => e[1] >= 3 && e[2] < '12:00'), pm = day.filter(e => e[2] >= '12:00');
+  const blk = (h, l, t, i) => { const d = l.filter(e => e[3]).length; add([h, l.length, d, l.length - d, t], { b1: 1, bg: i % 2 ? CREAM : WH }); };
+  blk('10:00 - 12:00', am, '🔴 lowlin, mn ba3d 📅', 0);
+  blk('12:00 - 14:00', md, '🟠 w 🟡 w ⚫', 1);
+  blk('14:00 - 16:00', pm, 'Li tzado mor 12:00, w t3awd 🟠 li ma jawbouch sbah', 0);
+  add(['16:00 - 17:00', '—', '—', '—', 'WhatsApp l 🟠 li b9aw, w t2akked kol "reporter" fih nhar f NOTE (ma kayt7sebch b wa7dou)'], { b1: 1, bg: CREAM });
+
+  add(['Li kayban mor 16:30 ma kayt7sebch lyouma, kayt7seb ghedda f sbah.'], { s: 9, c: '#6B7787' });
+
+  sec('3. Nhar b nhar');
+  head(['Nhar', 'Khasshom', 'Tdaro', 'B9aw', 'Smiyat li b9aw', '%']);
+  [sjSum_(tr.day)].concat(hist).slice(0, 8).forEach((h, i) => add(["'" + h.d.slice(8) + '/' + h.d.slice(5, 7) + (i ? '' : ' (lyouma)'), h.need, h.done, h.need - h.done, h.left.slice(0, 8).join('، ') + (h.need - h.done > 8 ? ' +' + (h.need - h.done - 8) : ''), h.need ? "'" + Math.round(100 * h.done / h.need) + '%' : '—'], { b1: 1, bg: i % 2 ? CREAM : WH }));
+
+  sec('4. Chra7 dyal l ikonat');
+  head(['Ikon', 'Chno ma3naha', '', '', 'Chno tdir Zineb']);
+  SJ_LEG.forEach((l, i) => add([l[0], l[1], '', '', l[2]], { b1: 1, bg: i % 2 ? CREAM : WH }));
+
+  sec('5. Smiyat: Zineb (' + Z + ') w Digylog (' + D + ')');
+  head(['3nd men', 'Client', 'Tracking', 'Ville', '3lach', 'Chno khass']);
+  const list = rows.filter(x => x.who === 'Z').concat(rows.filter(x => x.who === 'D'));
+  list.forEach(x => add([x.who === 'Z' ? '👩 Zineb' : '🚚 Digylog', "'" + String(x.v[3]).trim(), "'" + (x.v[11] || 'bla tracking'), "'" + x.v[6], x.why, x.what], { b1: 1, bg: x.who === 'Z' ? '#FDF0EF' : '#EFF5FD' }));
+  if (!list.length) add(['Walo ✅']);
+
+  let sh = ss.getSheetByName(SJ_CTRL); const isNew = !sh;
+  if (isNew) { sh = ss.insertSheet(SJ_CTRL, ss.getSheetByName(SJ_SHEET) ? ss.getSheetByName(SJ_SHEET).getIndex() : ss.getSheetByName('Digylog').getIndex());
+    if (sh.getMaxColumns() > W) sh.deleteColumns(W + 1, sh.getMaxColumns() - W);
+    [165, 190, 130, 180, 480, 170].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    sh.setHiddenGridlines(true); sh.setTabColor(NAVY); }
+  sh.clear();
+  if (sh.getMaxRows() < V.length + 5) sh.insertRowsAfter(sh.getMaxRows(), V.length + 5 - sh.getMaxRows());
+  sh.getRange(1, 1, V.length, W).setValues(V).setBackgrounds(B).setFontWeights(F).setFontSizes(S).setFontColors(C)
+    .setFontFamily('Montserrat').setVerticalAlignment('middle').setHorizontalAlignment('left');
+  const hs = H.join(',');
+  if (isNew || P.getProperty('SJ_H') !== hs) { let i = 0; while (i < H.length) { let j = i; while (j + 1 < H.length && H[j + 1] === H[i]) j++; sh.setRowHeights(i + 1, j - i + 1, H[i]); i = j + 1; } P.setProperty('SJ_H', hs); }
 }
 
 function sjOnEdit(e) {
