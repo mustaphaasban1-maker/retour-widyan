@@ -329,12 +329,12 @@ function sjControl_(ss, rows, logV, now) {
 }
 
 // Kol d9i9a (kay3eyyet liha ycSyncOrders): kat9ra ghir I:M dyal Digylog, w kattjedded lista GHIR ila tbeddel chi status.
-// Ma katkhdemch f lil (7:00 -> 22:00), w ay ghalat hna ma kaywe9efch ycSyncOrders.
+// Ma katkhdemch f lil (00:00 -> 7:00), w ay ghalat hna ma kaywe9efch ycSyncOrders.
 const sjHash_ = v => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(v), Utilities.Charset.UTF_8));
 function sjTick() {
   try {
     const ss = SpreadsheetApp.getActive(), h = +Utilities.formatDate(new Date(), slTz_(ss), 'H');
-    if (h < 7 || h >= 22) return;
+    if (h < 7) return;
     const dg = ss.getSheetByName('Digylog');
     const k = sjHash_(dg.getRange(2, 9, Math.max(dg.getLastRow() - 1, 1), 5).getDisplayValues());
     if (k === PropertiesService.getDocumentProperties().getProperty('SJ_TICK')) return;
