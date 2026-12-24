@@ -16,6 +16,7 @@ const SJ_G = {
   4: ['🟡 Sowel l\'client', '#FFF0BF'],
   5: ['⚫ Qerrer', '#DADDE2'],
   6: ['⏳', '#FFFFFF'],
+  7: ['↩️ F tri9 retour', '#ECEAE6'],
 };
 const sjP_ = p => String(p || '').replace(/\D/g, '').replace(/^212/, '').replace(/^0+/, '');
 // status 9sir: "Traiter en cours de livraison)" -> "En cours de livraison"
@@ -66,17 +67,19 @@ function sjRows_(dig, log, now) {
   const by = {};
   log.forEach(r => { const t = slT_(r[5]), p = sjP_(r[3]); if (/\d/.test(t)) { by[t + '|' + p] = r; by[t + '|' + sjN_(r[2])] = r; } else if (p) by['P' + p] = r; });
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const out = [];
+  const out = []; let dr = null;                                                          // dr = nhar dyal "Date: dd/MM/yyyy" lfoug l commande
   dig.forEach((v, i) => {
+    if (/^Date:/.test(v[0])) dr = sjT_(String(v[0]).replace(/^Date:\s*/, ''), now);
     if (!v[4] || /^Date:/.test(v[0])) return;
     const k = sjN_(v[10]).replace(/\s*\*$/, ''), j = sjN_(v[9]);
-    if (/^livr|retour|^reçu|^change/.test(k)) return;                                   // salat wla raj3a
+    const back = /retour/.test(k) && !/retourn|reçu/.test(k);                            // mazal f tri9 retour
+    if (/^livr|^change|retourn/.test(k) || (/retour/.test(k) && !back)) return;                                   // salat wla raj3a
     if (/annuler|demande de retour|pas int|relanc|retour|^livr/.test(j)) return;         // Zineb deja 9errat
     const t = slT_(v[11]), p = sjP_(v[4]);
     const L = /\d/.test(t) ? (by[t + '|' + p] || by[t + '|' + sjN_(v[3])]) : by['P' + p];
     const steps = L ? String(L[6]).split('→').map(x => x.trim()).filter(Boolean) : [];
     const act = L ? sjT_(L[1], now) : null, chg = sjT_(v[12], now);
-    const isP = /^pas de r/.test(j), isR = /reporter/.test(j);
+    const isP = /^pas de r/.test(j), isR = /reporter|voyage|d.argent|^client int/.test(j), isL = /livreur/.test(j);
     let tries = 0;
     for (let q = steps.length - 1; q >= 0 && /pas de r/i.test(steps[q]); q--) tries++;
     const lv = j.match(/(\d)\s*er jour/); if (isP) tries = Math.max(tries, lv ? +lv[1] : 1); else tries = 0;
@@ -85,22 +88,30 @@ function sjRows_(dig, log, now) {
     const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel/.test(k);
     const due = isR || (!isP && rep) ? sjDue_(v[8], act || chg || now) : null;
     let g = 0;
+    // colis 3al9: status 3adi w ma tbddelch 48 sa3a | COLIIX / Agadir / bla status: 3 iyam bla khbar (mn akher 7aja w9e3at, bla l 7ed)
+    const mute = !k || k === 'coliix', base = [dr, act, chg].filter(Boolean).sort((a, b) => b - a)[0];
+    const still = !hot && !rep && base ? sjH_(base, now) : 0, lim = mute || !chg ? 72 : 48, old = still > lim;
     // Zineb hedrat m3a l client w dart "Traiter en cours": kat7iyd mn lista 7ta ybeddel l livreur status.
     // Ila daz 24 sa3a w l livreur ma dar walo -> katrje3 (khass appel l livreur)
     const wait = act && !fresh && /en cours/.test(j) && (hot || rep), stuck = wait && now - act > 864e5;
     if (wait && !stuck) return;
-    if (stuck) g = 4;
+    if (back) g = 7;
+    else if (stuck) g = 4;
     else if (hot && fresh) g = 1;
     else if (due) g = due <= now ? 2 : 6;
+    else if (isL) g = !act || !fresh || rep ? 4 : 0;                                     // livreur t7errek mn ba3d: safi
     else if (isP) g = tries >= 3 ? 5 : 3;
     else if (hot) g = 1;
-    else if (rep) g = 4;
+    else if (rep || isR || old) g = 4;
     if (!g) return;
     let what = SJ_G[g][0];
     if (g === 1 && /incorrect/.test(k)) what = '🔴 Sl7 ' + (/ville/.test(k) ? 'l\'mdina' : 'nmra');
     if (g === 2) what = due < today ? '📅 Fat nharha' : '📅 Lyouma';
     if (g === 6) what = '⏳ ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
-    if (stuck) what = '🟡 3ayet l livreur';
+    const kol = g === 4 && !stuck && !isL && !isR && !rep;                                // 7ala "3al9 / bla khbar"
+    if (g === 4 && (stuck || isL)) what = '🟡 3ayet l livreur';
+    if (g === 4 && isR) what = '🟡 Sowel imta';
+    if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
     if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
     // 3nd men l mochkil? Z = Zineb ma ktbat walo ktar mn 24 sa3a | D = livreur/Digylog | C = client | T = mazal f lwa9t (9el mn 24 sa3a)
     const lt = d => d ? sjH_(d, now) : 999, f = d => d ? ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) : '';
@@ -116,11 +127,15 @@ function sjRows_(dig, log, now) {
       why = who === 'Z' ? (g === 5 ? 'Khassha tqerrer mn ' : 'Akher mo7awala ') + (act ? f(act) : 'ma kaynach') : 'Ma jawebch (mo7awala ' + tries + ')';
     } else if (g === 4) {
       if (stuck) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ma t7errekch'; }
-      else if (isR) { who = 'Z'; why = 'Reporter bla nhar f NOTE'; }
+      else if (isL) { who = 'D'; why = 'Mochkil m3a l livreur' + (act ? ' mn ' + f(act) : ''); }
+      else if (kol && !mute) { who = 'D'; why = String(v[10]).replace(/\s*\*$/, '') + ' mn ' + f(base) + ' w ma t7errekch'; }
+      else if (kol) { who = still > lim + 24 ? 'Z' : 'T'; why = (k ? 'COLIIX' : 'Bla status') + ' mn ' + f(base) + ', khass chi 7ed ysowel'; }
+      else if (isR) { who = 'Z'; why = sjS_(v[9]) + ' bla nhar f NOTE'; }
       else if (fresh && act && /en cours/.test(j) && lt(chg) <= 24) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ejjelha'; }
       else if (lt(chg) > 24) { who = 'Z'; why = 'Livreur ejjelha mn ' + (v[12] || '?') + ' w ma tktb walo'; }
     } else if (g === 6) { who = 'C'; why = 'Client ejjel'; }
-    out.push({ who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
+    else if (g === 7) { who = 'R'; why = 'Raj3a'; }
+    out.push({ liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
   });
   const ts = d => d ? d.getTime() : 0;
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
@@ -146,9 +161,10 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
       .setTextStyle(top.length + 1, top.length + 1 + sub.length, SpreadsheetApp.newTextStyle().setFontSize(8).setBold(false).build()).build());
     
     card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
-    card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Livreur ejjelha, 3refti 3lach');
+    card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Chouf 3lach w7lat');
     card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
-    card(8, '👉 ' + (rows.length - n(6)) + '  khasshom khedma', 'Chra7 w programme: page ' + SJ_CTRL);
+    card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7 w programme: page ' + SJ_CTRL);
+    card(9, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
     const hh = +Utilities.formatDate(now, slTz_(ss), 'H');
     SJ_PROG.forEach(b => { const on = hh >= b[0] && hh < b[1];
       sh.getRange(4, b[3], 1, b[4]).setBackground(on ? '#268C4C' : '#FFFFFF').setFontColor(on ? '#FFFFFF' : '#0D2A49');
@@ -210,8 +226,21 @@ const SJ_LEG = [
   ['🟠 3awd 3ayet', 'Client ma jawebch (9el mn 3 mrat)', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
   ['🟡 Sowel l\'client', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
   ['🟡 3ayet l livreur', 'Client 9bel, walakin livreur ma dar walo f 24 sa3a', 'T3ayet l livreur wla l Digylog'],
+  ['🟡 3ayet l livreur', 'Nti drti "Problem avec le livreur"', 'T3ayet l livreur wla l Digylog'],
+  ['🟡 Sowel imta', 'En Voyage / Pas d\'argent / Client intéressé / reporter, bla nhar', 'T3ayet l client w tkteb nhar f NOTE'],
+  ['🟡 Colis 3al9', 'Status dyal Digylog ma tbddelch ktar mn 48 sa3a', 'T3ayet l Digylog, w dir "Traiter en cours de livraison"'],
+  ['🟡 Bla khbar', 'COLIIX, Agadir wla bla status: 3 iyam bla ma n3rfo fin wslat', 'Tsowel wach wslat w tbeddel STATUS'],
   ['⚫ Qerrer', '3 mo7awalat w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
   ['⏳ 25/12', 'Client ejjel, nharha mazal ma wsel', 'Walo. Kattla3 b wa7dha f nharha'],
+  ['↩️ F tri9 retour', 'L colis raj3 l magasin', 'Walo. Ma kayt7sebch f l khedma'],
+];
+// Chno 9al l client -> STATUS -> NOTE
+const SJ_HOW = [
+  ['"Ana msafer 7ta l 28"', 'En Voyage', '28'],
+  ['"Ma3ndich flous, ghedda"', 'Pas d\'argent', 'ghda'],
+  ['"Sifto nhar 25"', 'Traiter (reporter)', 'le 25'],
+  ['"L livreur ma 3ayetch liya"', 'Problem avec le livreur', 'ma darori walo'],
+  ['Ma jawebch', 'Pas de réponse', 'msg / bv'],
 ];
 
 // Chkoun khassou khedma lyouma w chkoun tdar: {d, k: {key: [smiya, groupe, wa9t li ban, wa9t li tdar | 'L' = t7el b wa7dou | '']}}
@@ -225,7 +254,7 @@ function sjTrack_(day, rows, logV, now) {
   logV.forEach(r => { if (String(r[1]).indexOf(dm) !== 0) return; const t = slT_(r[5]), k = /\d/.test(t) ? t : 'P' + sjP_(r[3]); if (!act[k] || act[k] < r[1]) act[k] = r[1]; });
   Object.keys(day.k).forEach(k => {
     const x = cur[k], a = act[k], e = day.k[k];
-    const pend = x && x.g <= 5 && !((x.g === 3 || x.g === 5) && a);
+    const pend = x && x.g <= 5 && !((x.g === 3 || x.g === 5 || x.liv) && a);
     e[3] = pend ? '' : a ? a.slice(6, 11) : 'L';
   });
   return { day: day, closed: closed };
@@ -260,7 +289,7 @@ function sjControl_(ss, rows, logV, now) {
   add(['🚚 Digylog', D, 'Client 9bel m3a Zineb, w livreur 3awd 7besha wla ma t7errekch'], { b1: 1, bg: '#D3E3F8' });
   add(['🙋 Client', n('C'), 'Ma jawebch lyouma, wla ejjel l nhar akhor'], { b1: 1, bg: CREAM });
   add(['🆕 Mochkil jdid', n('T'), '9el mn 24 sa3a: Zineb mazal 3ndha lwa9t t7ello. Mor 24 sa3a kaywelli 3nd Zineb'], { b1: 1 });
-  add([Z || D ? (Z > D ? '➡️ Daba: ktar 3nd Zineb.' : D > Z ? '➡️ Daba: ktar 3nd Digylog.' : '➡️ Daba: b7al b7al bin Zineb w Digylog.') + ' Chouf smiyat f 5.' : '➡️ Daba: ma kayn 7ta mochkil m3ttel.'], { b: 1, s: 11, h: 32 });
+  add([Z || D ? (Z > D ? '➡️ Daba: ktar 3nd Zineb.' : D > Z ? '➡️ Daba: ktar 3nd Digylog.' : '➡️ Daba: b7al b7al bin Zineb w Digylog.') + ' Chouf smiyat f 6.' : '➡️ Daba: ma kayn 7ta mochkil m3ttel.'], { b: 1, s: 11, h: 32 });
   add(['Rddo lbal: ila Zineb 3aytat w ma beddlatch STATUS, kat7seb "ma dartch". Sowelha 9bel ma t7kem.'], { s: 9, c: '#6B7787' });
 
   sec('2. Programme dyal Zineb lyouma');
@@ -282,7 +311,12 @@ function sjControl_(ss, rows, logV, now) {
   head(['Ikon', 'Chno ma3naha', '', '', 'Chno tdir Zineb']);
   SJ_LEG.forEach((l, i) => add([l[0], l[1], '', '', l[2]], { b1: 1, bg: i % 2 ? CREAM : WH }));
 
-  sec('5. Smiyat: Zineb (' + Z + ') w Digylog (' + D + ')');
+  sec('5. STATUS w NOTE: chno tkteb Zineb');
+  head(['L client 9al', '', 'STATUS', '', 'NOTE']);
+  SJ_HOW.forEach((l, i) => add([l[0], '', l[1], '', "'" + l[2]], { b1: 1, bg: i % 2 ? CREAM : WH }));
+  add(['Dima beddli STATUS, machi ghir NOTE. Nhar tktbih b ra9m (28, le 28, 28/12) wla "ghda". "Mn b3d" wla "simana jaya" ma kattfhemch.'], { b: 1, s: 9, h: 30 });
+
+  sec('6. Smiyat: Zineb (' + Z + ') w Digylog (' + D + ')');
   head(['3nd men', 'Client', 'Tracking', 'Ville', '3lach', 'Chno khass']);
   const list = rows.filter(x => x.who === 'Z').concat(rows.filter(x => x.who === 'D'));
   list.forEach(x => add([x.who === 'Z' ? '👩 Zineb' : '🚚 Digylog', "'" + String(x.v[3]).trim(), "'" + (x.v[11] || 'bla tracking'), "'" + x.v[6], x.why, x.what], { b1: 1, bg: x.who === 'Z' ? '#FDF0EF' : '#EFF5FD' }));
