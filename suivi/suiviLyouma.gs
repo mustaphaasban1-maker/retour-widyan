@@ -5,10 +5,8 @@
 // ====================================================================
 const SJ_SHEET = '📞 Suivi lyouma';
 const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
-const SJ_V = '4';
-const SJ_FIRST = 6;   // 1 titre | 2 chra7 | 3 ar9am | 4 programme | 5 titres | mn 6 = commandes
-// Programme dyal nhar: [mn, 7tta, chno tdir, colonne, ch7al dyal colonnes]
-const SJ_PROG = [[10, 12, '🔴 mn ba3d 📅', 1, 1], [12, 14, '🟠 🟡 ⚫', 2, 1], [14, 16, 'Li tzado + 🟠 mra tanya', 3, 2], [16, 17, 'WhatsApp + NOTE', 5, 2]];
+const SJ_V = '5';
+const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
 const SJ_G = {
   1: ['🔴 3ayet daba', '#F9D5D3'],
   2: ['📅 Lyouma', '#D3E3F8'],
@@ -83,9 +81,9 @@ function sjRows_(dig, log, now) {
     let tries = 0;
     for (let q = steps.length - 1; q >= 0 && /pas de r/i.test(steps[q]); q--) tries++;
     const lv = j.match(/(\d)\s*er jour/); if (isP) tries = Math.max(tries, lv ? +lv[1] : 1); else tries = 0;
-    if (!chg && !isP && !isR && /changement/.test(j)) return;                             // colis mcha l client jdid: status dyal l client l9dim
+    if (!chg && !isP && !isR && /changement/.test(j) && !(dr && sjH_(dr, now) > 96)) return;                             // colis mcha l client jdid: status dyal l client l9dim
     const fresh = !act || (chg && chg > act);                                            // livreur beddel mn ba3d akher action
-    const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel/.test(k);
+    const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel|programm/.test(k);
     const due = isR || (!isP && rep) ? sjDue_(v[8], act || chg || now) : null;
     let g = 0;
     // colis 3al9: status 3adi w ma tbddelch 48 sa3a | COLIIX / Agadir / bla status: 3 iyam bla khbar (mn akher 7aja w9e3at, bla l 7ed)
@@ -111,6 +109,7 @@ function sjRows_(dig, log, now) {
     const kol = g === 4 && !stuck && !isL && !isR && !rep;                                // 7ala "3al9 / bla khbar"
     if (g === 4 && (stuck || isL)) what = '🟡 3ayet l livreur';
     if (g === 4 && isR) what = '🟡 Sowel imta';
+    if (g === 4 && !stuck && !isL && /programm/.test(k)) what = '🟡 Programmée';
     if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
     if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
     // 3nd men l mochkil? Z = Zineb ma ktbat walo ktar mn 24 sa3a | D = livreur/Digylog | C = client | T = mazal f lwa9t (9el mn 24 sa3a)
@@ -132,7 +131,7 @@ function sjRows_(dig, log, now) {
       else if (kol) { who = still > lim + 24 ? 'Z' : 'T'; why = (k ? 'COLIIX' : 'Bla status') + ' mn ' + f(base) + ', khass chi 7ed ysowel'; }
       else if (isR) { who = 'Z'; why = sjS_(v[9]) + ' bla nhar f NOTE'; }
       else if (fresh && act && /en cours/.test(j) && lt(chg) <= 24) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ejjelha'; }
-      else if (lt(chg) > 24) { who = 'Z'; why = 'Livreur ejjelha mn ' + (v[12] || '?') + ' w ma tktb walo'; }
+      else if (lt(chg) > 24) { who = 'Z'; why = (/programm/.test(k) ? 'Programmée mn ' : 'Livreur ejjelha mn ') + (v[12] || '?') + ' w ma tktb walo'; }
     } else if (g === 6) { who = 'C'; why = 'Client ejjel'; }
     else if (g === 7) { who = 'R'; why = 'Raj3a'; }
     out.push({ liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
@@ -163,13 +162,8 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
     card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Chouf 3lach w7lat');
     card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
-    card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7 w programme: page ' + SJ_CTRL);
+    card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
     card(9, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
-    const hh = +Utilities.formatDate(now, slTz_(ss), 'H');
-    SJ_PROG.forEach(b => { const on = hh >= b[0] && hh < b[1];
-      sh.getRange(4, b[3], 1, b[4]).setBackground(on ? '#268C4C' : '#FFFFFF').setFontColor(on ? '#FFFFFF' : '#0D2A49');
-      sh.getRange(4, b[3]).setValue((on ? '👉 DABA ' : '🕙 ') + b[0] + ':00 - ' + b[1] + ':00\n' + b[2]); });
-    sh.getRange(4, 7).setValue('⬅️ Programme dyal nhar. Li khdher = chno tdiri daba');
     const old = sh.getLastRow() - SJ_FIRST + 1;
     if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, 1).setBackground(null); }
     if (!rows.length) return;
@@ -200,10 +194,7 @@ function sjDesign_(sh) {
   sh.getRange(1, 1, 1, W).merge().setValue('🐝 WIDYAN LJANNA — Suivi lyouma').setFontSize(18).setFontWeight('bold').setBackground(NAVY).setFontColor(GOLD);
   sh.getRange(2, 1, 1, W).merge().setFontStyle('italic').setBackground(NAVY).setFontColor('#FFF7EA');
   sh.getRange(3, 1, 1, W).setBackground(CREAM).setWrap(true); sh.getRange(3, 5, 1, 2).merge();
-  sh.getRange(4, 1, 1, W).setWrap(true).setFontWeight('bold').setBackground('#FFFFFF').setHorizontalAlignment('center');
-  SJ_PROG.forEach(b => { const r = sh.getRange(4, b[3], 1, b[4]); if (b[4] > 1) r.merge(); r.setBorder(true, true, true, true, false, false, GOLD, SpreadsheetApp.BorderStyle.SOLID); });
-  sh.getRange(4, 7).setHorizontalAlignment('left').setFontStyle('italic').setFontWeight('normal');
-  sh.getRange(5, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
+  sh.getRange(4, 1, 1, W).setValues([SJ_HEAD]).setFontWeight('bold').setBackground(GOLD).setHorizontalAlignment('center');
   sh.getRange(SJ_FIRST, 1, R, W).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor('#FFFFFF').setSecondRowColor(CREAM);
   sh.getRange(SJ_FIRST, 1, R, 2).setFontWeight('bold');
   sh.getRange(SJ_FIRST, 3, R, 1).setFontFamily('Roboto Mono').setFontWeight('bold').setFontSize(11);
@@ -211,8 +202,8 @@ function sjDesign_(sh) {
   sh.getRange(SJ_FIRST, 10, R, 1).setHorizontalAlignment('center'); sh.getRange(SJ_FIRST, 12, R, 1).setHorizontalAlignment('right');
   sh.getRange(SJ_FIRST, 1, R, W).setWrap(true);
   [165, 190, 125, 185, 95, 75, 330, 250, 270, 95, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
-  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 46); sh.setRowHeight(5, 34);
-  sh.setFrozenRows(5); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
+  sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 34); sh.setRowHeight(5, 28);
+  sh.setFrozenRows(4); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
 }
 
 // ====================================================================
@@ -225,6 +216,7 @@ const SJ_LEG = [
   ['📅 Lyouma', 'Client 9al "jibouha nhar flan" w dak nhar wsel', 'T2akked m3a l client w dir "Traiter en cours de livraison"'],
   ['🟠 3awd 3ayet', 'Client ma jawebch (9el mn 3 mrat)', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
   ['🟡 Sowel l\'client', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
+  ['🟡 Programmée', 'Digylog berrmjat livraison l nhar akhor, w ma 3refnach imta', 'Sowel l client imta, w kteb nhar f NOTE'],
   ['🟡 3ayet l livreur', 'Client 9bel, walakin livreur ma dar walo f 24 sa3a', 'T3ayet l livreur wla l Digylog'],
   ['🟡 3ayet l livreur', 'Nti drti "Problem avec le livreur"', 'T3ayet l livreur wla l Digylog'],
   ['🟡 Sowel imta', 'En Voyage / Pas d\'argent / Client intéressé / reporter, bla nhar', 'T3ayet l client w tkteb nhar f NOTE'],
