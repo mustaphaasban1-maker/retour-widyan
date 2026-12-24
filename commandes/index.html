@@ -443,9 +443,9 @@ nav .nb{display:inline-block;vertical-align:1px;margin-left:5px;min-width:18px;h
 .cugrid .cu:last-child{border-bottom:1px solid var(--line)}
 .cugrid .cu .p{font-size:16px}
 
-/* l'bare dyal lta7t tb9a thabta: l'page katscrolli wst body, machi l'document kollo (iPhone ma kayb9ach y7errek l'nav) */
-html{height:100%;overflow:hidden;overscroll-behavior:none}
-body{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;background-attachment:scroll}
+/* l'bare dyal lta7t tb9a thabta: bla rebond dyal iPhone (overscroll), w l'page katscrolli 3adi */
+html,body{overscroll-behavior-y:none}
+body{background-attachment:scroll}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -889,7 +889,7 @@ document.addEventListener('click', async e=>{
 });
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261223142207';
+const APP_V = '20261224145703';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
