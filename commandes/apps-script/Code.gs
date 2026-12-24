@@ -358,12 +358,17 @@ function osSend_(key, head, body) {
     headers: { Authorization: 'Key ' + key },
     payload: JSON.stringify({
       app_id: OS_APP, target_channel: 'push',
-      included_segments: ['Total Subscriptions'],            // ghir staff li dkhlo l'app b PIN w daro Allow
+      included_segments: ['Total Users'],                     // ga3 l'téléphones li daro Allow (staff dkhlo b PIN)
       headings: { en: head }, contents: { en: body },
       url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
     })
   });
-  if (res.getResponseCode() >= 300) console.log('OneSignal ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  // OneSignal kayjaweb 200 7ta ila ma sift walo -> kanchoufou "errors" w kan7fdou akhir natija
+  let j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  const okk = res.getResponseCode() < 300 && j.id && !(j.errors && j.errors.length);
+  if (!okk) console.error('OneSignal ma sifetch: ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  PropertiesService.getScriptProperties().setProperty('OS_LAST', JSON.stringify({ at: new Date().toISOString(), ok: !!okk, code: res.getResponseCode(), id: j.id || '', err: j.errors || null }));
+  return okk;
 }
 // smiya b9at notifyTaghyir bach trigger l9dim ykhdem
 function notifyTaghyir() {
