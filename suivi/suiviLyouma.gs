@@ -69,7 +69,12 @@ function sjRows_(dig, log, now) {
     const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel/.test(k);
     const due = isR || (!isP && rep) ? sjDue_(v[8], act || chg || now) : null;
     let g = 0;
-    if (hot && fresh) g = 1;
+    // Zineb hedrat m3a l client w dart "Traiter en cours": kat7iyd mn lista 7ta ybeddel l livreur status.
+    // Ila daz 24 sa3a w l livreur ma dar walo -> katrje3 (khass appel l livreur)
+    const wait = act && !fresh && /en cours/.test(j) && (hot || rep), stuck = wait && now - act > 864e5;
+    if (wait && !stuck) return;
+    if (stuck) g = 4;
+    else if (hot && fresh) g = 1;
     else if (due) g = due <= now ? 2 : 6;
     else if (isP) g = tries >= 3 ? 5 : 3;
     else if (hot) g = 1;
@@ -79,6 +84,7 @@ function sjRows_(dig, log, now) {
     if (g === 1) what = '🔴 ' + (/incorrect/.test(k) ? 'Sl7 ' + (/ville/.test(k) ? 'l\'mdina' : 'nmra') : '3ayet DABA') + ' — ' + String(v[10]).replace(/\s*\*$/, '');
     if (g === 2) what = due < today ? '📅 Fat nharha: 3ayet daba' : '📅 Lyouma: 2akked m3a l\'client w l\'livreur';
     if (g === 6) what = '⏳ Nhar ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
+    if (stuck) what = '🟡 Livreur ma t7errekch 24h: 3ayeti lih';
     if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Tsenna: 3ayeti lih 9bel 9lil';
     out.push({ g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + L[7] : 'Walo mazal' });
   });
