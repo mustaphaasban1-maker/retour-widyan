@@ -306,9 +306,9 @@ const fm = n => Math.round(Number(n)||0).toLocaleString('fr-FR').replace(/\u202f
 const DH = n => `${fm(n)}<span class="dh">dh</span>`;
 const store = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, del:k=>{try{localStorage.removeItem(k)}catch(e){}} };
 let PIN = store.get('fl_pin') || '', ST = null, CFG = null;
-const EMO = {Makla:'🍽️',Lma:'💧',Cafe:'☕',Gasoil:'⛽',Cars:'🚌',Parfum:'🧴',Shopping:'🛍️',Autre:'•','Sellef l lkhdma':'💼','Rj3 mn lkhdma':'💼','Flouss lkhdma dkhlo 3ndi':'💼','Rddit flouss l lkhdma':'💼','Salaire / Dkhal':'💰','Flouss rj3o lia':'↩︎',Bdya:'◆',Transfer:'⇄',Ajustement:'✎'};
-const BIZD = {sellef:'I paid for the co-op',rj3:'Co-op repaid me',hold_in:'Received co-op money',hold_out:'Returned co-op money'};
-const BIZN = {sellef:'Khllest 3la coop',rj3:'Coop rddat lia',hold_in:'Dkhlo 3ndi flouss coop',hold_out:'Rddit flouss l coop'};
+const EMO = {Makla:'🍽️',Lma:'💧',Cafe:'☕',Gasoil:'⛽',Cars:'🚌',Parfum:'🧴',Shopping:'🛍️',Autre:'•','Sellef l lkhdma':'💸','Rj3 mn lkhdma':'💵','Flouss lkhdma dkhlo 3ndi':'📥','Rddit flouss l lkhdma':'↩️','Salaire / Dkhal':'💰','Flouss rj3o lia':'↩︎',Bdya:'◆',Transfer:'⇄',Ajustement:'✎'};
+const BIZD = {sellef:'💸 I paid for the co-op',rj3:'💵 Co-op repaid me',hold_in:'📥 Received co-op money',hold_out:'↩️ Returned co-op money'};
+const BIZN = {sellef:'💸 Khllest 3la coop',rj3:'💵 Coop rddat lia',hold_in:'📥 Dkhlo 3ndi flouss coop',hold_out:'↩️ Rddit flouss l coop'};
 
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>e.classList.remove('on'),2600); }
 async function api(body){
@@ -359,7 +359,7 @@ function ringSvg(p){ const r=48,c=2*Math.PI*r,v=Math.min(p,1); const col=p>1?'#F
 function txRow(x){
   const isN = x.cat==='Transfer'||x.cat==='Ajustement', inn=x.inn>0;
   const v = inn? x.inn : x.out;
-  return `<div class="tx" data-row="${x.row||''}"><div class="e">${EMO[x.cat]||'•'}</div><div><div class="t">${esc(x.label||x.cat)}</div><div class="s">${esc(x.cat)}${x.acc?' · '+esc(x.acc):''}${x.note?' · '+esc(x.note):''}</div></div><div class="a num ${isN?'n':inn?'in':''}">${inn?'+':'−'}${fm(v)}</div></div>`;
+  return `<div class="tx" data-row="${x.row||''}"><div class="e">${EMO[x.cat]||'•'}</div><div><div class="t">${esc(String(x.label||x.cat).replace(/^[^A-Za-z0-9\u0600-\u06FF]+/,'')||x.cat)}</div><div class="s">${esc(x.cat)}${x.acc?' · '+esc(x.acc):''}${x.note?' · '+esc(x.note):''}</div></div><div class="a num ${isN?'n':inn?'in':''}">${inn?'+':'−'}${fm(v)}</div></div>`;
 }
 function render(){
   const s=ST.s, P=ST;
@@ -426,7 +426,7 @@ async function loadCoop(){
     const tp=list.filter(x=>!isFix(x)).reduce((a,x)=>a+x.out,0);
     return `<div class="day" style="display:flex;justify-content:space-between"><span>${d?d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'—'}</span>${tp?`<span class="num">Paid ${fm(tp)} dh</span>`:''}</div><div class="card" style="padding:4px 14px">${list.map(x=>{
       const fix=isFix(x), v=x.inn||x.out;
-      return `<div class="tx" data-row="${x.row}"><div class="e">${fix?'✎':x.inn?'↙':'↗'}</div><div><div class="t">${esc(fix?'Balance correction':x.label.replace(/^💼\s*/,''))}</div><div class="s">${fix?'Not counted as a payment':esc(x.acc||'—')}${x.note&&!fix?' · '+esc(x.note):''}</div></div><div class="a num ${fix?'n':x.inn?'in':''}">${x.inn?'+':'−'}${fm(v)}</div></div>`; }).join('')}</div>`; }).join('');
+      return `<div class="tx" data-row="${x.row}"><div class="e">${fix?'✎':(EMO[x.cat]||(x.inn?'↙':'↗'))}</div><div><div class="t">${esc(fix?'Balance correction':x.label.replace(/^[^A-Za-z0-9\u0600-\u06FF]+/,''))}</div><div class="s">${fix?'Not counted as a payment':esc(x.acc||'—')}${x.note&&!fix?' · '+esc(x.note):''}</div></div><div class="a num ${fix?'n':x.inn?'in':''}">${x.inn?'+':'−'}${fm(v)}</div></div>`; }).join('')}</div>`; }).join('');
 }
 
 /* ---------- analyse ---------- */
@@ -631,7 +631,7 @@ drawPad();
 if(PIN){ fromCache(); if(QUICK){ startQuick(); } else if(store.get('fl_fid')){ $('#fidBtn').hidden=false; fidUnlock(); } else { $('#login').hidden=true; maybeQuick(); load(); } }
 
 // Mise à jour automatique
-const APP_V = '20261224145703';
+const APP_V = '20261224152258';
 async function checkUpdate(){
   try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
     const k='upd_'+v, n=Number(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){}
