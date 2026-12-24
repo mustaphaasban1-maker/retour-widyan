@@ -147,7 +147,7 @@ function sjRefresh() {
     if (!dg || !lg) return;
     const now = new Date(), W = SJ_HEAD.length;
     const logV = lg.getRange(SL_FIRST, 1, Math.max(lg.getLastRow() - SL_FIRST + 1, 1), SL_W).getDisplayValues();
-    const rows = sjRows_(dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(), logV, now);
+    const digV = dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(), rows = sjRows_(digV, logV, now);
     sjControl_(ss, rows, logV, now);
     let sh = ss.getSheetByName(SJ_SHEET);
     if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
@@ -164,6 +164,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
     card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
     card(9, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
+    PR.setProperty('SJ_TICK', sjHash_(digV.map(v => v.slice(8))));
     const old = sh.getLastRow() - SJ_FIRST + 1;
     if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, W).setBackground(null); }
     if (!rows.length) return;
@@ -325,6 +326,20 @@ function sjControl_(ss, rows, logV, now) {
     .setFontFamily('Montserrat').setVerticalAlignment('middle').setHorizontalAlignment('left');
   const hs = H.join(',');
   if (isNew || P.getProperty('SJ_H') !== hs) { let i = 0; while (i < H.length) { let j = i; while (j + 1 < H.length && H[j + 1] === H[i]) j++; sh.setRowHeights(i + 1, j - i + 1, H[i]); i = j + 1; } P.setProperty('SJ_H', hs); }
+}
+
+// Kol d9i9a (kay3eyyet liha ycSyncOrders): kat9ra ghir I:M dyal Digylog, w kattjedded lista GHIR ila tbeddel chi status.
+// Ma katkhdemch f lil (7:00 -> 22:00), w ay ghalat hna ma kaywe9efch ycSyncOrders.
+const sjHash_ = v => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(v), Utilities.Charset.UTF_8));
+function sjTick() {
+  try {
+    const ss = SpreadsheetApp.getActive(), h = +Utilities.formatDate(new Date(), slTz_(ss), 'H');
+    if (h < 7 || h >= 22) return;
+    const dg = ss.getSheetByName('Digylog');
+    const k = sjHash_(dg.getRange(2, 9, Math.max(dg.getLastRow() - 1, 1), 5).getDisplayValues());
+    if (k === PropertiesService.getDocumentProperties().getProperty('SJ_TICK')) return;
+    sjRefresh();
+  } catch (err) { console.error('sjTick: ' + err); }
 }
 
 function sjOnEdit(e) {
