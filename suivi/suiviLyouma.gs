@@ -72,7 +72,7 @@ function sjRows_(dig, log, now) {
     const k = sjN_(v[10]).replace(/\s*\*$/, ''), j = sjN_(v[9]);
     const back = /retour/.test(k) && !/retourn|reçu/.test(k);                            // mazal f tri9 retour
     if (/^livr|^change|retourn/.test(k) || (/retour/.test(k) && !back)) return;                                   // salat wla raj3a
-    if (/annuler|demande de retour|pas int|relanc|retour|^livr/.test(j)) return;         // Zineb deja 9errat
+    if (!(back && !/relanc|retour re|^livr/.test(j)) && /annuler|demande de retour|pas int|relanc|retour|^livr/.test(j)) return;         // Zineb deja 9errat
     const t = slT_(v[11]), p = sjP_(v[4]);
     const L = /\d/.test(t) ? (by[t + '|' + p] || by[t + '|' + sjN_(v[3])]) : by['P' + p];
     const steps = L ? String(L[6]).split('→').map(x => x.trim()).filter(Boolean) : [];
