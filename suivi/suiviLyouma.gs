@@ -71,13 +71,15 @@ function sjRows_(dig, log, now) {
     if (!v[4] || /^Date:/.test(v[0])) return;
     const k = sjN_(v[10]).replace(/\s*\*$/, ''), j = sjN_(v[9]);
     const back = /retour/.test(k) && !/retourn|reçu/.test(k);                            // mazal f tri9 retour
-    if (/^livr|^change|retourn/.test(k) || (/retour/.test(k) && !back)) return;                                   // salat wla raj3a
-    if (!(back && !/relanc|retour re|^livr/.test(j)) && /annuler|demande de retour|pas int|relanc|retour|^livr/.test(j)) return;         // Zineb deja 9errat
+    const home = /retourn/.test(k);                                                      // Digylog: "Retournée" w mazal ma tscannatch
+    if (/^livr|^change/.test(k) || (/retour/.test(k) && !back && !home)) return;                                   // salat wla raj3a
+    if (/retour re|^livr/.test(j)) return;                                               // tscana (app Retour) wla tsellem
+    const relc = /relanc/.test(j), dec = relc || /annuler|demande de retour|pas int|retour/.test(j);   // Zineb deja 9errat         // Zineb deja 9errat
     const t = slT_(v[11]), p = sjP_(v[4]);
     const L = /\d/.test(t) ? (by[t + '|' + p] || by[t + '|' + sjN_(v[3])]) : by['P' + p];
     const steps = L ? String(L[6]).split('→').map(x => x.trim()).filter(Boolean) : [];
     const act = L ? sjT_(L[1], now) : null, chg = sjT_(v[12], now);
-    const isP = /^pas de r/.test(j), isR = /reporter|voyage|d.argent|^client int/.test(j), isL = /livreur/.test(j);
+    const isP = /^pas de r/.test(j), isR = /reporter|voyage|d.argent|^client int/.test(j), isL0 = /livreur/.test(j);
     let tries = 0;
     for (let q = steps.length - 1; q >= 0 && /pas de r/i.test(steps[q]); q--) tries++;
     const lv = j.match(/(\d)\s*er jour/); if (isP) tries = Math.max(tries, lv ? +lv[1] : 1); else tries = 0;
@@ -85,19 +87,23 @@ function sjRows_(dig, log, now) {
     const fresh = !act || (chg && chg > act);                                            // livreur beddel mn ba3d akher action
     const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel|programm/.test(k);
     const due = isR || (!isP && rep) ? sjDue_(v[8], act || chg || now) : null;
-    let g = 0;
+    let g = 0, isL = false;
     // colis 3al9: status 3adi w ma tbddelch 48 sa3a | COLIIX / Agadir / bla status: 3 iyam bla khbar (mn akher 7aja w9e3at, bla l 7ed)
     const mute = !k || k === 'coliix', base = [dr, act, chg].filter(Boolean).sort((a, b) => b - a)[0];
-    const still = !hot && !rep && base ? sjH_(base, now) : 0, lim = mute || !chg ? 72 : 48, old = still > lim;
+    const idle = base ? sjH_(base, now) : 0, still = !hot && !rep ? idle : 0, lim = mute || !chg ? 72 : 48, old = still > lim;
     // Zineb hedrat m3a l client w dart "Traiter en cours": kat7iyd mn lista 7ta ybeddel l livreur status.
     // Ila daz 24 sa3a w l livreur ma dar walo -> katrje3 (khass appel l livreur)
     const wait = act && !fresh && /en cours/.test(j) && (hot || rep), stuck = wait && now - act > 864e5;
     if (wait && !stuck) return;
-    if (back) g = 7;
+    isL = isL0 && (!act || !fresh || rep);                                               // livreur t7errek mn ba3d: safi (ila 3awd 7bes 48 sa3a -> colis 3al9)
+    const rt = dec && !back && !home;
+    if (rt && idle <= 72) return;                                                        // 9errat w l colis mazal ma t7errek 3 iyam -> kayban
+    if (back || home) g = 7;
+    else if (rt) g = 4;
     else if (stuck) g = 4;
     else if (hot && fresh) g = 1;
     else if (due) g = due <= now ? 2 : 6;
-    else if (isL) g = !act || !fresh || rep ? 4 : 0;                                     // livreur t7errek mn ba3d: safi
+    else if (isL) g = 4;
     else if (isP) g = tries >= 3 ? 5 : 3;
     else if (hot) g = 1;
     else if (rep || isR || old) g = 4;
@@ -106,10 +112,12 @@ function sjRows_(dig, log, now) {
     if (g === 1 && /incorrect/.test(k)) what = '🔴 Sl7 ' + (/ville/.test(k) ? 'l\'mdina' : 'nmra');
     if (g === 2) what = due < today ? '📅 Fat nharha' : '📅 Lyouma';
     if (g === 6) what = '⏳ ' + ('0' + due.getDate()).slice(-2) + '/' + ('0' + (due.getMonth() + 1)).slice(-2);
-    const kol = g === 4 && !stuck && !isL && !isR && !rep;                                // 7ala "3al9 / bla khbar"
+    const kol = g === 4 && !rt && !stuck && !isL && !isR && !rep;                                // 7ala "3al9 / bla khbar"
     if (g === 4 && (stuck || isL)) what = '🟡 3ayet l livreur';
     if (g === 4 && isR) what = '🟡 Sowel imta';
     if (g === 4 && !stuck && !isL && /programm/.test(k)) what = '🟡 Programmée';
+    if (home) what = '↩️ Retournée, scannih';
+    if (rt) what = relc ? '🟡 Colis 3al9' : '🟡 Retour 3al9';
     if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
     if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
     // 3nd men l mochkil? Z = Zineb ma ktbat walo ktar mn 24 sa3a | D = livreur/Digylog | C = client | T = mazal f lwa9t (9el mn 24 sa3a)
@@ -125,7 +133,8 @@ function sjRows_(dig, log, now) {
       who = lt(act) > 24 ? 'Z' : 'C';
       why = who === 'Z' ? (g === 5 ? 'Khassha tqerrer mn ' : 'Akher mo7awala ') + (act ? f(act) : 'ma kaynach') : 'Ma jawebch (mo7awala ' + tries + ')';
     } else if (g === 4) {
-      if (stuck) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ma t7errekch'; }
+      if (rt) { who = 'D'; why = sjS_(v[9]) + ' mn ' + f(base) + ' w l colis ma t7errekch'; }
+      else if (stuck) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ma t7errekch'; }
       else if (isL) { who = 'D'; why = 'Mochkil m3a l livreur' + (act ? ' mn ' + f(act) : ''); }
       else if (kol && !mute) { who = 'D'; why = String(v[10]).replace(/\s*\*$/, '') + ' mn ' + f(base) + ' w ma t7errekch'; }
       else if (kol) { who = still > lim + 24 ? 'Z' : 'T'; why = (k ? 'COLIIX' : 'Bla status') + ' mn ' + f(base) + ', khass chi 7ed ysowel'; }
@@ -133,8 +142,8 @@ function sjRows_(dig, log, now) {
       else if (fresh && act && /en cours/.test(j) && lt(chg) <= 24) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ejjelha'; }
       else if (lt(chg) > 24) { who = 'Z'; why = (/programm/.test(k) ? 'Programmée mn ' : 'Livreur ejjelha mn ') + (v[12] || '?') + ' w ma tktb walo'; }
     } else if (g === 6) { who = 'C'; why = 'Client ejjel'; }
-    else if (g === 7) { who = 'R'; why = 'Raj3a'; }
-    out.push({ liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
+    else if (g === 7) { who = 'R'; why = home ? 'Retournée w ma tscannatch' : 'Raj3a'; }
+    out.push({ rt: rt, liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
   });
   const ts = d => d ? d.getTime() : 0;
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
@@ -223,9 +232,11 @@ const SJ_LEG = [
   ['🟡 Sowel imta', 'En Voyage / Pas d\'argent / Client intéressé / reporter, bla nhar', 'T3ayet l client w tkteb nhar f NOTE'],
   ['🟡 Colis 3al9', 'Status dyal Digylog ma tbddelch ktar mn 48 sa3a', 'T3ayet l Digylog, w dir "Traiter en cours de livraison"'],
   ['🟡 Bla khbar', 'COLIIX, Agadir wla bla status: 3 iyam bla ma n3rfo fin wslat', 'Tsowel wach wslat w tbeddel STATUS'],
+  ['🟡 Retour 3al9', 'Drti annuler / demande de retour / pas intéressé, w l colis ma t7errekch 3 iyam', 'T3ayet l Digylog yrej3o l colis (machi l client)'],
   ['⚫ Qerrer', '3 mo7awalat w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
   ['⏳ 25/12', 'Client ejjel, nharha mazal ma wsel', 'Walo. Kattla3 b wa7dha f nharha'],
   ['↩️ F tri9 retour', 'L colis raj3 l magasin', 'Walo. Ma kayt7sebch f l khedma'],
+  ['↩️ Retournée, scannih', 'Digylog katgoul rej3at, walakin ma tscannatch f magasin', 'T9elbo 3lih f magasin w tscanniwh. Ma kaynch: talbo bih Digylog'],
 ];
 // Chno 9al l client -> STATUS -> NOTE
 const SJ_HOW = [
@@ -242,7 +253,7 @@ function sjTrack_(day, rows, logV, now) {
   let closed = null;
   if (!day || day.d !== d) { closed = day || null; day = { d: d, k: {} }; }
   const cur = {};
-  rows.forEach(x => { cur[x.key] = x; if (x.g <= 5 && !day.k[x.key]) day.k[x.key] = [String(x.v[3]).trim().slice(0, 18), x.g, hm, '']; });
+  rows.forEach(x => { cur[x.key] = x; if (x.g <= 5 && !x.rt && !day.k[x.key]) day.k[x.key] = [String(x.v[3]).trim().slice(0, 18), x.g, hm, '']; });
   const act = {}, dm = p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + ' ';
   logV.forEach(r => { if (String(r[1]).indexOf(dm) !== 0) return; const t = slT_(r[5]), k = /\d/.test(t) ? t : 'P' + sjP_(r[3]); if (!act[k] || act[k] < r[1]) act[k] = r[1]; });
   Object.keys(day.k).forEach(k => {
