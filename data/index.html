@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Data WL">
+<title>Data · Widyan Ljanna</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--ink:#0F2740;--ink2:#5E6F84;--line:#E4E9EF;--bg:#fff;--soft:#F2F5F8;--navy:#0D2A49;--gold:#E0912B;--ok:#1C7F47;--wa:#12805C;--bad:#C2332B;--warn:#A5600A;--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--f)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg{display:block;flex:none}
+.in{max-width:560px;margin:0 auto}
+
+header{padding:calc(env(safe-area-inset-top) + 10px) 20px 8px}
+header .in{display:flex;align-items:center;gap:12px}
+#day{flex:1;font-size:15px;color:var(--ink2)}
+#day b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+#me{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);font-weight:700;text-align:center}
+#off{margin:0 20px 6px;padding:9px 14px;border-radius:10px;background:#FFF3E0;color:var(--warn);font-size:14.5px}
+main{padding:0 20px calc(env(safe-area-inset-bottom) + 92px)}
+
+/* client */
+.who{padding:2px 0 0}
+.who h1{margin:0;font-size:29px;line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.who .ct{margin:2px 0 0;font-size:16.5px;color:var(--ink2);display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.who .ct span{white-space:nowrap}
+.buy{margin:10px 0 0;padding:4px 0 4px 13px;border-left:4px solid var(--gold);font-size:15px}
+.buy b{display:block;font-size:16px}
+.buy span{color:var(--ink2);display:block;margin-top:1px;overflow-wrap:anywhere;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.old{margin:12px 0 0;font-size:14.5px;color:var(--ink2)}
+.old p{margin:0;padding:6px 0;text-align:left;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.tel{display:grid;grid-template-columns:3fr 2fr;gap:10px;margin:14px 0 0}
+.tel a{min-height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:700;font-size:19px}
+.tel .c{background:var(--navy)}.tel .w{background:var(--wa);font-size:17px}
+.num{margin:6px 0 0;text-align:center;color:var(--ink2);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+h2{margin:18px 0 9px;font-size:17px;font-weight:700}
+.nt{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:11px 14px;font:400 16px/1.4 var(--f);color:var(--ink);-webkit-appearance:none;appearance:none}
+.nt::placeholder{color:#76869A}
+.nt:focus{outline:none;border-color:var(--navy)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.res button{min-height:54px;border-radius:14px;padding:6px 10px;text-align:center;font-weight:600;font-size:15.5px;line-height:1.2;background:var(--soft)}
+.res button:active{background:#DFE6EE}
+.res .ok{grid-column:1/-1;min-height:58px;background:var(--ok);color:#fff;font-size:18px;font-weight:700}
+.res .ok:active{background:#156438}
+.res .no{color:var(--bad)}
+.mv{display:flex;gap:9px;margin-top:16px}
+.mv button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);text-align:center;font-weight:600;font-size:15px}
+.mv button:disabled{opacity:.4}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:0 12px env(safe-area-inset-bottom)}
+nav .in{display:flex}
+nav button{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--ink2);position:relative}
+nav button[aria-current=true]{color:var(--navy)}
+nav button[aria-current=true]::before{content:"";position:absolute;top:-1px;width:44px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font:700 12px/20px var(--f);text-align:center}
+
+/* lists */
+.ttl{margin:6px 0 4px;font-size:28px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.btn{display:block;width:100%;min-height:56px;padding:0 18px;border-radius:14px;background:var(--navy);color:#fff;font-weight:700;font-size:17px;text-align:center}
+.btn.g{background:var(--ok)}.btn.s{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.li{width:100%;display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.li>span{flex:1;min-width:0}
+.li b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.li small{display:block;margin-top:1px;font-size:14.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li i{display:block;margin-top:3px;font-style:normal;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.li .pr{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.cok{color:var(--ok)}.cbad{color:var(--bad)}.cw{color:var(--warn)}
+.empty{padding:64px 12px;text-align:center;color:var(--ink2)}.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.ln{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ln b{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* page fo9 page */
+#pg{position:fixed;inset:0;z-index:8;background:#fff;overflow:auto;overscroll-behavior:contain;transform:translateY(100%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s .24s}
+.pg #pg{transform:none;visibility:visible;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.pg{overflow:hidden}
+#pg .bar{position:sticky;top:0;background:#fff;z-index:2;padding:calc(env(safe-area-inset-top) + 8px) 20px 8px}
+#pg .bar .in{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pg .bar b{font-size:18px}
+#pg .bar button{min-height:44px;color:var(--ink2);font-weight:600}
+#pg .bd{padding:6px 20px calc(env(safe-area-inset-bottom) + 30px)}
+.f{display:block;margin:0 0 14px}
+.f>span{display:block;margin-bottom:5px;font-size:15px;font-weight:600}
+.f input,.f textarea{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:400 17px/1.4 var(--f);color:var(--ink);background:#fff;-webkit-appearance:none;appearance:none}
+.f textarea{min-height:84px;resize:vertical;display:block}
+.f input:focus,.f textarea:focus{outline:none;border-color:var(--navy)}
+.f.er input,.f.er textarea{border-color:var(--bad)}
+.err{margin:0 0 12px;color:var(--bad);font-weight:600;min-height:0}
+.ds{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.ds button{min-height:54px;border-radius:14px;background:var(--soft);text-align:center;font-weight:600}
+.ds button[aria-pressed=true]{background:var(--navy);color:#fff}
+#sg button{display:block;width:100%;min-height:46px;border-bottom:1px solid var(--line);font-size:16px}
+#sg{margin:-8px 0 14px}
+
+#undo{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:6;max-width:528px;margin:0 auto;background:var(--ink);color:#fff;border-radius:14px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;font-size:15px}
+#undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undo button{min-height:46px;padding:0 16px;font-weight:700;color:#FFC46B}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;width:max-content;max-width:88vw;display:none;z-index:12}
+
+#login{position:fixed;inset:0;z-index:11;background:#fff;display:none;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#login.on{display:flex}
+#login>*{width:min(320px,100%);text-align:center}
+#login img{width:92px;height:92px}
+#login h1{margin:16px 0 0;font-size:28px;letter-spacing:-.02em}
+#login p{margin:6px 0 22px;color:var(--ink2)}
+#login input{width:100%;height:58px;border-radius:14px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);text-align:center;font:600 24px var(--f);letter-spacing:.35em}
+#login .btn{margin-top:12px}
+#lerr{min-height:24px;margin-top:12px;color:var(--bad)}
+#ins ol{margin:0;padding:0;list-style:none;counter-reset:n;text-align:left;border-top:1px solid var(--line)}
+#ins li{counter-increment:n;padding:14px 0;border-bottom:1px solid var(--line)}
+#ins li::before{content:counter(n) ". ";color:var(--ink2)}
+#ins button{margin-top:16px;min-height:44px;color:var(--ink2);text-decoration:underline}
+@media (prefers-reduced-motion:reduce){#pg{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login"><form id="lf" autocomplete="off">
+  <img src="../logo.png" alt=""><h1>Data</h1><p>Dkhli PIN dyalek</p>
+  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN">
+  <button class="btn" id="lb">Dkhel</button><div id="lerr" role="alert"></div>
+</form>
+<div id="ins" hidden><img src="../logo.png" alt=""><h1>Data</h1><p>Zidi l app l ecran dyal iPhone, w dkhli PIN temma mrra wa7da.</p>
+  <ol><li>Brki 3la <b>Partager</b></li><li>Khtari <b>Sur l’écran d’accueil</b></li><li>7elli l app mn l <b>icône</b></li></ol>
+  <button id="insX">Kemmel f Safari</button></div></div>
+
+<header><div class="in"><div id="day"></div><button id="me" aria-label="Compte"></button></div></header>
+<div class="in"><div id="off" hidden role="status"></div></div>
+<main class="in" id="v"></main>
+<nav><div class="in" id="nav"></div></nav>
+<div id="pg" role="dialog" aria-modal="true" tabindex="-1"></div>
+<div id="undo" hidden><span></span><button>Rje3</button></div>
+<div id="toast" role="status"></div>
+
+<script>
+const LOGIN = "https://script.google.com/macros/s/AKfycbz-GWxaCUO2MshbFVE9j4hduu_Bp-igtm8Ey9wa52scL3CU_wKMHMsn06hKkD6d6TxZQA/exec";
+const API = "__DATA_API__";
+const $ = s => document.querySelector(s);
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}, j(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}} };
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let PIN=store.get('dw_pin')||'', TOK=store.get('dw_tok')||'', V='a', ROWS=store.j('dw_rows',[]), CUR=store.get('dw_cur')||'', CMDS=store.j('dw_cmds',[]), DAY=store.j('dw_day',{n:0,ok:0}), TODAY=null, VIL=store.j('dw_vil',[]), OUT=store.j('dw_out',[]), NOTE='', LOADED=false;
+const DEV=(()=>{ let d=store.get('wl_dev'); if(!/^[0-9a-f]{32}$/.test(d||'')){ d=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''); store.set('wl_dev',d); } return d; })();
+const N = { ok:'Commande ✅', pdr:'Pas de réponse 📵', rap:'À rappeler 🔁', sat:'Satisfait - pas maintenant', non:'Pas intéressé ❌', err:'Numéro erroné ⚠️', stop:'Ne plus appeler 🚫', aut:'Autre (voir note) 📝' };
+const L = { ok:'Commande', pdr:'Pas de réponse', rap:'À rappeler', sat:'Satisfait, pas maintenant', non:'Pas intéressé', err:'Numéro erroné', stop:'Ne plus appeler', aut:'Autre' };
+const kOf = nat => Object.keys(N).find(k=>N[k]===nat)||'aut';
+const IC = { tel:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3a8.5 8.5 0 1 1 15.5-4.6z"/><path d="M8.5 11.7h.01M12 11.7h.01M15.5 11.7h.01"/></svg>',
+  cmd:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5V21"/></svg>',
+  day:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>' };
+function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',3200); }
+
+/* serveur */
+async function post(u,b,ka){ const r=await fetch(u,{method:'POST',body:JSON.stringify(b),keepalive:!!ka}); return r.json(); }
+let relog=null;
+function login(pin){ return post(LOGIN,{action:'dwLogin',pin:pin||PIN,d:DEV}).then(r=>{ if(r.ok){ TOK=r.t; store.set('dw_tok',TOK); } return r; }); }
+async function api(b,ka){ let r = TOK ? await post(API,Object.assign({t:TOK},b),ka) : {err:'token'};
+  if(r.err==='token'){ relog=relog||login().finally(()=>setTimeout(()=>relog=null)); const l=await relog; if(l.ok) r=await post(API,Object.assign({t:TOK},b),ka); else { if(l.err==='pin'||l.err==='noaccess'){ if(++BAD>=4) logout(); } return l; } }
+  if(r.ok) BAD=0; return r; }
+let BAD=0;
+
+/* PIN */
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function showLogin(){ const i=isIOS&&!alone; $('#lf').hidden=i; $('#ins').hidden=!i; $('#login').classList.add('on'); }
+$('#insX').onclick=()=>{ $('#ins').hidden=true; $('#lf').hidden=false; };
+try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+function logout(){ ['pin','tok','rows','cur','cmds','day','name','adm'].forEach(k=>store.del('dw_'+k)); PIN=TOK=CUR=''; ROWS=[]; CMDS=[]; LOADED=false; close_(); showLogin(); }   // OUT (li mazal ma tsejjel) kayb9a
+$('#lf').onsubmit=async e=>{ e.preventDefault(); const v=$('#pin').value.trim(); if(v.length<4) return; $('#lb').disabled=true; $('#lerr').textContent='';
+  try{ const r=await login(v); if(r.ok){ PIN=v; store.set('dw_pin',v); store.set('dw_name',r.name); store.set('dw_adm',r.admin?'1':''); $('#pin').value=''; $('#pin').blur(); $('#login').classList.remove('on'); start(); }
+    else { $('#pin').value=''; $('#lerr').textContent=r.err==='pin'?'PIN ghalat. 3awdi.':r.err==='locked'?'Bzaf dyal lmo7awalat. Tsennay 15 d9i9a.':r.err==='noaccess'?'Had PIN ma 3ndouch l7e9 f Data.':'Chi mochkil. 3awdi mn b3d chwiya.'; } }
+  catch(x){ $('#lerr').textContent='Ma kaynch internet. 3awdi.'; }
+  $('#lb').disabled=false; };
+
+/* natija: kat-tsejjel f telephone lowel, w kat-tsift l sheet mn b3d 5 s (bach "Rje3" ykhdem). Bla internet: kat3awed bo7dha. */
+const keep=()=>{ store.set('dw_out',JSON.stringify(OUT)); store.set('dw_rows',JSON.stringify(ROWS)); store.set('dw_cur',CUR); store.set('dw_day',JSON.stringify(DAY)); store.set('dw_cmds',JSON.stringify(CMDS)); };
+const cur=()=>ROWS.find(r=>r.p===CUR)||ROWS[0];
+let UN=null, FT=0;
+function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()};
+  OUT=OUT.filter(q=>q.p!==x.p||q.busy); OUT.push(o);
+  if(i>=0){ ROWS.splice(i,1); CUR=(ROWS[i]||ROWS[0]||{}).p||''; DAY.n++; if(k==='ok') DAY.ok++; UN={o,x,i,k}; }
+  else UN=null;
+  NOTE=''; TODAY=null; keep(); close_(); draw(); scrollTo(0,0);
+  if(UN){ $('#undo span').textContent=x.n+': '+L[k]; $('#undo').hidden=false; } else toast('Tsejjlat');
+  clearTimeout(FT); FT=setTimeout(()=>flush(),UN?5000:50); }
+$('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; $('#undo').hidden=true; clearTimeout(FT); OUT=OUT.filter(q=>q!==u.o); ROWS.splice(Math.min(u.i,ROWS.length),0,u.x); CUR=u.x.p; NOTE=u.o.note; DAY.n--; if(u.k==='ok') DAY.ok--; V='a'; keep(); draw(); if(OUT.length) FT=setTimeout(flush,500); };
+let sending=false;
+async function flush(ka){ UN=null; $('#undo').hidden=true; if(sending||!OUT.length||!PIN) return; sending=true;
+  while(OUT.length){ const o=OUT[0]; o.busy=1;
+    try{ const r=await api(Object.assign({action:'save'},o),ka);
+      if(r.ok){ OUT=OUT.filter(q=>q!==o); (r.next||[]).forEach(n=>{ if(!ROWS.some(z=>z.p===n.p)&&!OUT.some(z=>z.p===n.p)) ROWS.push(n); }); if(o.nat===N.ok) loadSoon(); }
+      else if(r.err==='bad'||r.err==='na9sa'){ OUT=OUT.filter(q=>q!==o); toast(o.name+': ma tsejjlatch, 3awdi dkhliha'); }
+      else { delete o.busy; break; } }
+    catch(e){ delete o.busy; break; }
+    keep(); }
+  sending=false; keep(); offl(); if(OUT.length){ clearTimeout(FT); FT=setTimeout(flush,8000); } if(V==='a'&&!$('main input:focus')) draw(); nav(); }
+function offl(){ $('#off').hidden=!OUT.length||!!UN; $('#off').textContent=OUT.length+(OUT.length>1?' natijat mazal ma wslouch':' natija mazal ma wslatch')+' l sheet. Kan3awed bo7di.'; }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(OUT.length) flush(true); } else { load(); flush(); checkUpdate(); } });
+addEventListener('pagehide',()=>{ keep(); }); addEventListener('online',()=>flush());
+
+/* chargement */
+let busy=false;
+function loadSoon(){ clearTimeout(loadSoon.t); loadSoon.t=setTimeout(load,600); }
+async function load(){ if(!PIN||busy) return; busy=true;
+  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); ROWS=r.rows.filter(x=>!p.has(x.p)); CMDS=r.cmds; DAY={n:r.day.n+OUT.length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
+      if(!ROWS.some(x=>x.p===CUR)) CUR=(ROWS[0]||{}).p||''; LOADED=true; ERR=''; keep(); if(!document.querySelector('main input:focus')) draw(); }
+    else if(r.err!=='busy') ERR='Ma tcharjatch. Kan3awed.'; }
+  catch(e){ ERR='Ma kaynch internet.'; }
+  busy=false; if(ERR&&!ROWS.length) draw(); }
+let ERR='';
+
+/* chacha */
+function nav(){ const un=CMDS.filter(c=>c.e.indexOf('✅')!==0).length;
+  $('#nav').innerHTML=[['a','Appels',IC.tel,0],['c','Commandes',IC.cmd,un],['d','Lyoum',IC.day,0]].map(t=>`<button data-v="${t[0]}" aria-current="${V===t[0]}">${t[2]}${t[1]}${t[3]?`<em>${t[3]}</em>`:''}</button>`).join('');
+  $('#day').innerHTML=`<b>${DAY.n}</b> appels lyoum, <b>${DAY.ok}</b> commandes`; }
+$('#nav').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; V=b.dataset.v; draw(); scrollTo(0,0); if(V==='d') loadDay(); if(V==='c') load(); };
+function draw(){ nav(); offl(); $('#v').innerHTML = V==='a'?client():V==='c'?cmds():today(); }
+const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
+const bought=x=>x.k?`Chra ${x.k} ${x.k>1?'marrat':'mrra'}`:(x.ty||'Client 9dim');
+const resB=()=>`<div class="res"><button class="ok" data-r="ok">Commande</button><button data-r="pdr">Pas de réponse</button><button data-r="rap">À rappeler</button><button data-r="sat">Satisfait, pas maintenant</button><button data-r="non">Pas intéressé</button><button class="no" data-r="err">Numéro erroné</button><button class="no" data-r="stop">Ne plus appeler</button><button data-r="aut" style="grid-column:1/-1;min-height:48px">Autre (ktbi sbab f note)</button></div>`;
+function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client','Ghadi yjiw clients jdad mn b3d chwiya.'):empty(ERR||'Kaytcharja','Tsennay chi tawani.');
+  CUR=x.p; const i=ROWS.indexOf(x), h=x.h?x.h.split('\n').slice(0,3):[];
+  return `<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
+  <div class="buy"><b>${esc(bought(x))}${x.ld?`, akher mrra ${esc(x.ld)}`:''}</b>${x.lp?`<span dir="auto">${esc(x.lp)}</span>`:''}${x.a?`<span dir="auto">${esc(x.a)}</span>`:''}</div>
+  <div class="tel"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
+  ${x.w?'<p class="num">WhatsApp tsift</p>':''}
+  ${h.length?`<div class="old">${h.map(l=>`<p dir="auto">${esc(l)}</p>`).join('')}</div>`:''}
+  <h2>Natija</h2><input class="nt" id="nt" placeholder="Note" value="${esc(NOTE)}" enterkeyhint="done" autocomplete="off" aria-label="Note">
+  ${resB()}
+  <div class="mv"><button data-m="-1">Li 9bel</button><button data-m="l">Lista (${ROWS.length})</button><button data-m="1">Li mor</button></div>`; }
+$('#v').addEventListener('input',e=>{ if(e.target.id==='nt') NOTE=e.target.value; });
+$('#v').addEventListener('keydown',e=>{ if(e.target.id==='nt'&&e.key==='Enter') e.target.blur(); });
+$('#v').addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!b) return;
+  if(b.id==='wa'){ const x=cur(); x.w=1; keep(); api({action:'wa',p:x.p},true).catch(()=>{}); return; }
+  if(b.dataset.r) return pick(cur(),b.dataset.r,NOTE);
+  if(b.dataset.m==='l') return list();
+  if(b.dataset.m){ const i=ROWS.indexOf(cur()); CUR=ROWS[(i+ +b.dataset.m+ROWS.length)%ROWS.length].p; NOTE=''; keep(); draw(); scrollTo(0,0); return; }
+  if(b.dataset.c) return editC(CMDS[+b.dataset.c]);
+  if(b.id==='env') return sendC();
+  if(b.dataset.d) return fix(TODAY.items[+b.dataset.d]); });
+
+/* natija li khassha ma3loumat */
+function pick(x,k,note,old){ if(k==='ok') return order(x,note,old); if(k==='rap') return recall(x,note);
+  if(k==='aut'&&!String(note||'').trim()){ const n=document.querySelector(document.documentElement.classList.contains('pg')?'#fn':'#nt'); toast('Ktbi sbab f note'); n&&n.focus(); return; }
+  save(x,k,{note}); }
+function open_(t,h){ $('#pg').innerHTML=`<div class="bar"><div class="in"><b>${t}</b><button data-x>Sedd</button></div></div><div class="bd in">${h}</div>`; $('#pg').scrollTop=0; document.documentElement.classList.add('pg'); $('#pg').focus({preventScroll:true}); }
+function close_(){ document.documentElement.classList.remove('pg'); }
+$('#pg').addEventListener('click',e=>{ if(e.target.closest('[data-x]')) close_(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') close_(); });
+const fld=(id,l,v,a)=>`<label class="f"><span>${l}</span><input id="${id}" value="${esc(v||'')}" autocomplete="off" dir="auto" ${a||''}></label>`;
+function cityHelp(){ const i=$('#fc'), s=$('#sg'), nm=z=>z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); i.oninput=()=>{ const q=nm(i.value.trim()); s.innerHTML=q.length<2?'':VIL.filter(v=>nm(v).indexOf(q)===0).concat(VIL.filter(v=>nm(v).indexOf(q)>0)).slice(0,4).map(v=>`<button type="button">${esc(v)}</button>`).join(''); }; s.onclick=e=>{ const b=e.target.closest('button'); if(b){ i.value=b.textContent; s.innerHTML=''; } }; }
+const need=ids=>{ let ok=true; ids.forEach(([id,t])=>{ const e=$('#'+id), g=t?t(e.value):e.value.trim(); e.closest('.f').classList.toggle('er',!g); if(!g&&ok){ ok=false; e.focus(); } }); return ok; };
+const priceOk=v=>+String(v).replace(',','.')>0, price=v=>String(+String(v).replace(',','.'));
+function order(x,note,old){ old=old||{}; open_('Commande: '+`<bdi>${esc(x.n)}</bdi>`,`<form id="of">
+  ${fld('fp','Produit',old.prod)}${fld('fr','Prix (DH)',old.prix,'inputmode="decimal" placeholder="550"')}${fld('fc','Mdina',x.c)}<div id="sg"></div>
+  <label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(x.a||'')}</textarea></label>${fld('fn','Note',note)}
+  <button class="btn g">Sejjel commande</button></form>`); cityHelp();
+  $('#of').onsubmit=e=>{ e.preventDefault(); if(!need([['fp'],['fr',priceOk],['fc']])) return toast('Kemmli li b l7mer'); const a=$('#fa').value.trim(); save(x,'ok',{prod:$('#fp').value.trim(),prix:price($('#fr').value),city:$('#fc').value.trim(),adr2:a!==String(x.a||'').trim()?a:'',note:$('#fn').value}); }; }
+const iso=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2), plus=n=>{ const d=new Date(); d.setDate(d.getDate()+n); return iso(d); };
+function recall(x,note){ open_('Rappel: '+`<bdi>${esc(x.n)}</bdi>`,`<p class="sub">Imta n3awdo n3ayyto lih?</p><div class="ds">${[[1,'Ghedda'],[2,'B3d ghedda'],[7,'Mor simana'],[30,'Mor chher']].map(d=>`<button type="button" data-n="${d[0]}">${d[1]}</button>`).join('')}</div>
+  ${fld('fd','Wla khtari nhar','',`type="date" min="${plus(1)}"`)}${fld('fn','Note',note)}<button class="btn" id="rs">Sejjel rappel</button>`);
+  $('.ds').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; $('#fd').value=plus(+b.dataset.n); document.querySelectorAll('.ds button').forEach(z=>z.setAttribute('aria-pressed',z===b)); };
+  $('#fd').onchange=()=>document.querySelectorAll('.ds button').forEach(z=>z.setAttribute('aria-pressed',false));
+  $('#rs').onclick=()=>{ if(!need([['fd',v=>v>=plus(1)]])) return toast('Khtari nhar mn ghedda l fo9'); save(x,'rap',{rap:$('#fd').value,note:$('#fn').value}); }; }
+
+/* lista dyal 100 */
+function list(){ open_('Clients',`<input class="nt" id="q" type="search" placeholder="Smiya, mdina wla nmra" autocomplete="off" aria-label="9elleb"><div id="ls"></div>`);
+  const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${esc(bought(x))}</small>${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
+  $('#q').oninput=f; f(); $('#ls').onclick=e=>{ const b=e.target.closest('[data-p]'); if(b){ CUR=b.dataset.p; NOTE=''; V='a'; keep(); close_(); draw(); scrollTo(0,0); } }; }
+
+/* commandes */
+const sent=c=>c.e.indexOf('✅')===0;
+function cmds(){ const u=CMDS.filter(c=>!sent(c)), s=CMDS.filter(sent), wait=OUT.filter(o=>o.nat===N.ok).length;
+  const li=c=>`<button class="li" data-c="${CMDS.indexOf(c)}"><span><b dir="auto">${esc(c.n)}</b><small><bdi>${esc(c.c)}</bdi>, <bdi>${esc(c.x)}</bdi></small>${sent(c)?`<i class="${/Livr/.test(c.s)?'cok':/❌/.test(c.s)?'cbad':''}">${esc((c.s||'F Orders').replace(/[^\p{L}\p{N}\s(),.'’-]/gu,'').trim())}</i>`:c.e?`<i class="cw">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</i>`:''}</span><span class="pr" style="flex:none">${esc(c.r)}${c.r?' DH':''}</span></button>`;
+  return `<h1 class="ttl">Commandes</h1><p class="sub">${u.length?`${u.length} mazal ma mchaw l Orders`:'Kolchi mcha l Orders'}${wait?`, ${wait} kaytsejjlo`:''}</p>
+  ${u.length?`<button class="btn g" id="env">Envoyer ${u.length} l Orders</button><div style="margin-top:8px">${u.map(li).join('')}</div>`:''}
+  ${s.length?`<h2>Mchaw, had 14 yom</h2>${s.map(li).join('')}`:''}${!CMDS.length?empty('Mazal 7ta commande','Mlli tkhtari "Commande", kattle3 hna.'):''}`; }
+async function sendC(){ const b=$('#env'); if(OUT.some(o=>o.nat===N.ok)){ toast('Tsennay, kaytsejjlo commandes'); flush(); return; } b.disabled=true; b.textContent='Kaytsifto';
+  try{ const r=await api({action:'send'}); if(r.ok){ CMDS=r.cmds; keep(); const w=CMDS.filter(c=>!sent(c)).length; toast(w?w+' ma mchawch. Chofi sbab ta7t smiya.':'Mchaw kamlin l Orders'); } else toast('Ma mchawch. 3awdi.'); }
+  catch(e){ toast('Ma kaynch internet. 3awdi.'); } draw(); }
+function editC(c){ if(!c) return; if(sent(c)) return open_(`<bdi>${esc(c.n)}</bdi>`,`<div class="tel" style="margin:4px 0 14px"><a class="c" href="tel:0${c.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${c.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>${[['Statut',c.s||'F Orders'],['Envoyée',c.e.replace('✅','').trim()],['Produit',c.x],['Prix',c.r+' DH'],['Mdina',c.c],['Adresse',c.a],['Note',c.m]].filter(z=>z[1]).map(z=>`<div class="ln"><span>${z[0]}</span><b style="white-space:normal;text-align:right;overflow-wrap:anywhere"><bdi>${esc(z[1])}</bdi></b></div>`).join('')}`);
+  const dup=/Deja f/.test(c.e); open_('Sli7 commande',`${c.e?`<p class="err" style="color:var(--warn)">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</p>`:''}<form id="cf">${fld('fm','Smiya',c.n)}${fld('fp','Produit',c.x)}${fld('fr','Prix (DH)',c.r,'inputmode="decimal"')}${fld('fc','Mdina',c.c)}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(c.a)}</textarea></label>${fld('fn','Note',c.m)}<button class="btn">Sejjel</button>${dup?'<button type="button" class="btn s" id="fz" style="margin-top:10px">Commande jdida b s7, khalliha tmchi</button>':''}</form>`); cityHelp();
+  const go=async force=>{ if(!need([['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer'); document.querySelectorAll('#cf .btn').forEach(b=>b.disabled=true);
+    try{ const r=await api({action:'cmd',p:c.p,d:c.d,force:force?1:0,f:{m:$('#fn').value,n:$('#fm').value,x:$('#fp').value,r:price($('#fr').value),c:$('#fc').value,a:$('#fa').value}}); if(r.cmds) CMDS=r.cmds; keep(); if(r.ok){ close_(); draw(); toast(force?'Wakha. Brki Envoyer.':'Tsejjlat'); return; } toast(r.err==='mchat'?'Had commande deja mchat':'Ma tsejjlatch. 3awdi.'); }
+    catch(e){ toast('Ma kaynch internet. 3awdi.'); } document.querySelectorAll('#cf .btn').forEach(b=>b.disabled=false); };
+  $('#cf').onsubmit=e=>{ e.preventDefault(); go(false); }; if(dup) $('#fz').onclick=()=>go(true); }
+
+/* lyoum */
+async function loadDay(){ try{ const r=await api({action:'day'}); if(r.ok){ TODAY=r; if(V==='d') draw(); } }catch(e){ if(!TODAY&&V==='d') $('#v').innerHTML=empty('Ma kaynch internet','7elli had safha mn b3d.'); } }
+function today(){ if(!TODAY) return `<h1 class="ttl">Lyoum</h1>${empty('Kaytcharja','Tsennay chi tawani.')}`; const I=TODAY.items, c=k=>I.filter(x=>kOf(x.nat)===k).length, ok=c('ok'), days=TODAY.days.filter(d=>d.d!==iso(new Date()));
+  return `<h1 class="ttl">Lyoum</h1><p class="sub">${I.length?`${ok} commandes mn ${I.length} appels (${Math.round(100*ok/I.length)}%)`:'Mazal 7ta appel'}</p>
+  ${Object.keys(L).filter(c).map(k=>`<div class="ln"><span>${L[k]}</span><b>${c(k)}</b></div>`).join('')}
+  ${I.length?`<h2>Li 3ayytti lihom</h2><p class="sub" style="margin-bottom:2px">Brki 3la client bach tbeddli natija.</p>${I.map((x,i)=>`<button class="li" data-d="${i}"><span><b dir="auto">${esc(x.n||'0'+x.p)}</b><small><bdi>${esc(x.c)}</bdi>${x.note?`, <bdi>${esc(x.note)}</bdi>`:''}</small><i class="${kOf(x.nat)==='ok'?'cok':''}">${L[kOf(x.nat)]}${x.prix?', '+esc(x.prix)+' DH':''}</i></span></button>`).join('')}`:''}
+  ${days.length?`<h2>L iyam li fato</h2>${days.map(d=>`<div class="ln"><span>${d.d.split('-').reverse().join('/')}</span><b>${d.ok} mn ${d.n}</b></div>`).join('')}`:''}`; }
+function fix(x){ if(!x) return; if(CMDS.some(c=>c.p===x.p&&sent(c)&&c.d===iso(new Date()).split('-').reverse().join('/'))) return toast('Commande deja mchat l Orders. Ila tbeddlat, goulha l Orders.');
+  open_(`<bdi>${esc(x.n||'0'+x.p)}</bdi>`,`<div class="tel" style="margin:4px 0 6px"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div><h2>Natija daba: ${L[kOf(x.nat)]}</h2><input class="nt" id="fn" placeholder="Note" value="${esc(x.note)}" aria-label="Note" autocomplete="off">${resB()}`);
+  $('#pg .res').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b) pick(x,b.dataset.r,$('#fn').value,x); }; }
+
+$('#me').onclick=()=>{ open_(`<bdi>${esc(store.get('dw_name')||'')}</bdi>`,`<p class="sub">Data, Widyan Ljanna</p><button class="btn s" id="out" style="color:var(--bad)">Khrej mn l compte</button>`); $('#out').onclick=()=>{ if(OUT.length) return toast('Tsennay: kaynin natijat mazal ma tsifto'); if(confirm('Bghiti tkhrji? Ghadi ykhassek PIN mrra khra.')) logout(); }; };
+function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().charAt(0).toUpperCase(); OUT.forEach(o=>delete o.busy); draw(); load(); flush(); clearInterval(start.i); start.i=setInterval(()=>{ if(!document.hidden&&!UN) load(); },90000); }
+if(PIN) start(); else { nav(); showLogin(); }
+
+// Mise à jour automatique
+const APP_V = '0';
+async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
+  const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
+setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
+</script>
+</body>
+</html>

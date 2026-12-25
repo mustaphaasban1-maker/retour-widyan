@@ -85,6 +85,7 @@ function handle_(p) {
     if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
     if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
     if (p.action === 'ship') { const r = shipSet_(u, String(p.sk || ''), p.on !== false && p.on !== 0); if (!r.ok) return r; return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
+    if (p.action === 'dwLogin') return dwLogin_(u);                               // app Data (relance)
     if (/^sv/.test(p.action || '')) return svHandle_(p, u);                       // 📞 app Suivi (ghir Zineb w admin)
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
@@ -744,4 +745,15 @@ function svStep_(S, rows, day, hm, now, ctl) {
     if (t) out.push({ to: 'admin', h: '📊 Suivi lyouma: ' + t.done + ' mn ' + t.need + ' tdaro (' + t.pct + ')', b: t.left ? 'B9aw ' + t.left + ': ' + t.names : 'Ma b9a walo ✅' });
   }
   return { S: S, out: out };
+}
+
+/* ---------------- App Data (relance clients) ---------------- */
+// Hna ghir login: nefs PIN w nefs 9fel. L khedma kamla f script dyal sheet "DATA WIDYAN" (data/dataWidyan.gs), li kay9bel had token.
+const DW_ID = '1wxIvSUKdf_UKwpRyBo5jy7z0DElQ5Bhb91jsv0MWaNc', DW_USERS = ['sana', 'mariam'];
+function dwLogin_(u) {
+  if (!u.admin && DW_USERS.indexOf(String(u.name).trim().toLowerCase()) < 0) return { ok: false, err: 'noaccess' };
+  const c = CacheService.getScriptCache(); let k = c.get('dwk');
+  if (!k) { const m = SpreadsheetApp.openById(DW_ID).getDeveloperMetadata().find(x => x.getKey() === 'DW_KEY'); if (!m) return { ok: false, err: 'key' }; k = m.getValue(); c.put('dwk', k, 21600); }
+  const b = encodeURIComponent(u.name) + '|' + (u.admin ? 1 : 0) + '|' + (Date.now() + 3 * 864e5);   // 3 iyam, l app katjeddedo bo7dha b PIN
+  return { ok: true, name: u.name, admin: u.admin, t: b + '.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(b, k)) };
 }

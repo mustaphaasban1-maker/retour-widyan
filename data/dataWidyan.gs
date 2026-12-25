@@ -3,6 +3,7 @@
  *  Clients      = feuille principale (kolchi).
  *  📞 Appels    = 100 client dima. Li tsalat kat-tbeddel b client jdid f nefs l blassa.
  *  ✅ Confirmés = commandes. Case B2 = ENVOYER -> Orders f NEW SHEET (source: Data).
+ * App (…/retour-widyan/data/) kat3ayyet 3la doPost: nefs l khedma, nefs sheet.
  * Install / jdid: Run "daSetup" (mrra wa7da, ma kaymss7 walou ila Clients deja 3amra).
  */
 const DA = {
@@ -21,9 +22,9 @@ const DA = {
 const K = { ph: 1, name: 2, city: 3, adr: 4, lastProd: 5, n: 6, lastDate: 7, type: 8, nat: 9, date: 10, prod: 11, prix: 12, note: 13, rap: 14, adr2: 15, busy: 16, wa: 17, src: 18, hist: 19 };
 const K_HEAD = ['Téléphone', 'Smiya', 'Mdina', 'Adresse', 'Akher produit', 'Commandes 9bel', 'Akher commande', 'Type', 'Natija', 'Date akher appel', 'Produit', 'Prix', 'Note', 'Rappel', 'Adresse jdida', 'Commande daba', 'WhatsApp', 'Jat mn', 'Appels 9dam'];
 // 📞 Appels (1-based)
-const A = { who: 1, tel: 2, call: 3, nat: 4, prod: 5, prix: 6, note: 7, rap: 8, adr2: 9, city: 10, type: 11, lastProd: 12, n: 13, lastDate: 14, adr: 15, hist: 16, waL: 17, wa: 18, ph: 19, row: 20 };
-const A_HEAD = ['Client', 'Nmra', 'Appel', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
-const A0 = 4, AW = 20;
+const A = { who: 1, tel: 2, nat: 3, prod: 4, prix: 5, note: 6, rap: 7, adr2: 8, city: 9, type: 10, lastProd: 11, n: 12, lastDate: 13, adr: 14, hist: 15, waL: 16, wa: 17, ph: 18, row: 19 };
+const A_HEAD = ['Client', '📞 Nmra', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
+const A0 = 4, AW = 19;
 // ✅ Confirmés: A..H b nefs tartib dyal Orders
 const C_HEAD = ['Date', 'Comment', 'Name', 'Product', 'Price', 'Phone', 'City', 'Address', 'Envoyée', 'Statut livraison', 'Update'];
 const C0 = 5;   // ster 4 mkhebbi: bach les lignes jdad yakhdo nefs design
@@ -59,7 +60,7 @@ function daAppelsEdit_(e, sh) {
   const g = e.range, r0 = g.getRow(), r1 = g.getLastRow(), c0 = g.getColumn(), c1 = g.getLastColumn();
   if (r0 === 2 && c0 === 2) { if (g.getValue() === true) { g.setValue(false); daRefresh(); } return; }
   if (r1 < A0 || (c1 < A.nat) || (c0 > A.city && c1 < A.wa) || c0 > A.wa) return;
-  const lock = LockService.getDocumentLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const v = daWork_(sh, Math.max(r0, A0), r1, c0 <= A.nat && c1 >= A.nat)[r1 - A0];
     // 👉 : client tsala -> ligne li mor mno, ma tsalach -> tb9a fih
@@ -70,7 +71,7 @@ function daAppelsEdit_(e, sh) {
 // Case "REFRESH" (wla 7ellan l page mn PC): ga3 li tsalaw kaybeddlou
 function daRefresh() {
   const sh = daSh_(DA.AP); if (!sh) return;
-  const lock = LockService.getDocumentLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { daWork_(sh, 0, -1, false); } finally { lock.releaseLock(); }
 }
 
@@ -85,11 +86,17 @@ function daGet_(cl, p, row) {
  * Khedma kamla: 1) kan9raw kolchi, 2) mn b3d kanktbo (ila khelltna bin l9raya w l ktaba, Google kay3awed y7seb 14 000 ster w kayt3ettel).
  * keep0..keep1 = sters li lbnt khddama fihom daba (kan7fdohom, ma kaybeddlouch). drop = nmari li ma b9aw khasshom ykounou f Appels.
  */
-function daWork_(sh, keep0, keep1, natEdited, drop) {
+function daWork_(sh, keep0, keep1, natEdited, drop, over) {
   const cl = daSh_(DA.CL), cf = daSh_(DA.CF), t = daToday_(), here = new Set(), todo = [], save = [];
   const vals = sh.getRange(A0, 1, DA.N, AW).getValues();
+  if (over) {                                     // app: client f l'100 -> ster dyalo; ma b9ach fihom (tsli7) -> ster zayed, ghir f Clients
+    let i = vals.findIndex(v => daPh_(v[A.ph - 1]) === over.p);
+    if (i < 0) { const v = Array(AW).fill(''); v[A.ph - 1] = over.p; i = vals.push(v) - 1; }
+    over.set(vals[i]);
+  }
   vals.forEach((v, i) => {
     const r = A0 + i, p = daPh_(v[A.ph - 1]); if (p) here.add(p);
+    if (i >= DA.N) { save.push(i); return; }
     if (r >= keep0 && r <= keep1) { if (p) save.push(i); return; }
     if (daDone_(v) || (drop && drop.has(p) && !daS_(v[A.nat - 1]))) todo.push(i);
   });
@@ -105,16 +112,17 @@ function daWork_(sh, keep0, keep1, natEdited, drop) {
     const c = o.v, nat = daS_(v[A.nat - 1]), gone = save.indexOf(i) < 0;
     if (daS_(v[A.city - 1])) c[K.city - 1] = v[A.city - 1];
     if (daS_(v[A.adr2 - 1])) c[K.adr2 - 1] = v[A.adr2 - 1];
-    c[K.wa - 1] = v[A.wa - 1] === true ? '✅' : '';
+    if (i < DA.N) c[K.wa - 1] = v[A.wa - 1] === true ? '✅' : '';
     // natija tms7at: nms7ouha ghir ila tktbat lyoum (machi natija l9dima dyal client jdid)
     if (nat || (natEdited && daF_(c[K.date - 1]) === daF_(t))) { c[K.nat - 1] = v[A.nat - 1]; c[K.date - 1] = nat ? t : ''; c[K.prod - 1] = v[A.prod - 1]; c[K.prix - 1] = v[A.prix - 1]; c[K.note - 1] = v[A.note - 1]; c[K.rap - 1] = v[A.rap - 1]; }
-    if (gone) {                                    // 7fed l'appel f "Appels 9dam"
-      const line = daF_(t) + ' ' + nat + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]) : ''), old = daS_(c[K.hist - 1]);
+    if (gone || i >= DA.N) {                       // 7fed l'appel f "Appels 9dam" (tsli7 f nefs nhar kaybeddel nefs ster)
+      const line = daF_(t) + ' ' + nat + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]).replace(/\n/g, ' ') : ''), old = daS_(c[K.hist - 1]).split('\n').filter(x => x.indexOf(daF_(t)) !== 0).join('\n');
       c[K.hist - 1] = (line + (old ? '\n' + old : '')).slice(0, 900);
     }
     cl.getRange(o.r, K.city, 1, K.hist - K.city + 1).setValues([c.slice(K.city - 1).map(daTxt_)]);
     if (!gone || daIs_(nat, DA.OK)) daSync_(cf, daPh_(v[A.ph - 1]), v, c, t);
   });
+  NEXT = next.list.slice(0, todo.length);
   if (!todo.length) return vals;
   if (todo.length === DA.N) daWrite_(sh, A0, next.list.concat(Array(DA.N - next.list.length).fill(null)));
   else todo.forEach((i, k) => daWrite_(sh, A0 + i, [next.list[k] || null]));
@@ -138,7 +146,7 @@ function daNext_(n, here) {
   const q = daSh_(DA.QU); let ptr = Number(q.getRange('A1').getValue()) || 2; const end = q.getLastRow(), list = [];
   while (list.length < n && ptr <= end) {
     const w = Math.min(n - list.length + 5, end - ptr + 1), v = q.getRange(ptr, 1, w, K.hist + 1).getValues();
-    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p)) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i], q: ptr - 1 }); } }
+    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p)) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i] }); } }
   }
   return { list: list, ptr: ptr };
 }
@@ -160,19 +168,8 @@ function daQueue_() {
   rows.forEach(r => { r[0] = "'0" + daPh_(r[0]); });
   qs.clearContents(); if (rows.length) qs.getRange(2, 1, rows.length, K.hist + 1).setValues(rows);
   qs.getRange('A1').setNumberFormat('0').setValue(2);
-  daTel_(qs, 2, QC, rows.map(r => daPh_(r[0])));
 }
 
-// 📞 = appel direct (tel:). SpreadsheetApp ma kay9belch link tel:, ghir Sheets API (service "Sheets").
-// onEdit ma y9derch ykhdem b l'API -> kanwejjdo l'icon mn 9bel f _Queue (colonne U), w daWrite_ katcopih.
-const QC = 21;
-function daTel_(sh, row, col, phones) {
-  if (!phones.length || typeof Sheets === 'undefined') return;   // service "Sheets" mazal ma tzad
-  const cell = p => p ? { userEnteredValue: { stringValue: '📞' }, userEnteredFormat: { horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', textFormat: { fontSize: 20, link: { uri: 'tel:+212' + p } } } } : {};
-  SpreadsheetApp.flush();
-  Sheets.Spreadsheets.batchUpdate({ requests: [{ updateCells: { start: { sheetId: sh.getSheetId(), rowIndex: row - 1, columnIndex: col - 1 }, rows: phones.map(p => ({ values: [cell(p)] })),
-    fields: 'userEnteredValue,userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat' } }] }, SpreadsheetApp.getActive().getId());
-}
 function daWrite_(sh, row, list) {
   const x = q => '"' + String(q).replace(/"/g, '') + '"';
   const vals = list.map(o => {
@@ -187,12 +184,11 @@ function daWrite_(sh, row, list) {
   sh.getRange(row, 1, vals.length, AW).setValues(vals);
   const f = (c, fn) => sh.getRange(row, c, list.length, 1).setFormulas(list.map(o => [o ? fx_(fn(daPh_(o.v[K.ph - 1]))) : '']));
   f(A.tel, p => '=HYPERLINK(' + x(DA.TEL + '0' + p) + ',' + x('0' + p) + ')');
-  const qs = daSh_(DA.QU);
-  list.forEach((o, i) => { const c = sh.getRange(row + i, A.call); if (o && o.q) qs.getRange(o.q, QC).copyTo(c); else c.clearContent(); });
   f(A.waL, p => '=HYPERLINK(' + x('https://wa.me/212' + p) + ',"💬 WhatsApp")');
 }
 
 // ---------- ✅ Confirmés ----------
+let NEXT = [];   // clients jdad li dkhlo l'100 (l'app kat7tajhom)
 let CONF = [];   // Confirmés f memoire (bach ma n3awdouch n9raw)
 function daSync_(sh, p, v, c, t) {
   const d = CONF, ok = daIs_(v[A.nat - 1], DA.OK), day = daF_(t); let found = 0;
@@ -220,7 +216,7 @@ function daBouton(e) {
   daEnvoyer();
 }
 function daEnvoyer() {
-  const lock = LockService.getDocumentLock(); lock.waitLock(25000);
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const sh = daSh_(DA.CF), last = sh.getLastRow(); if (last < C0) return;
     const d = sh.getRange(C0, 1, last - C0 + 1, 9).getValues();
@@ -288,7 +284,7 @@ function daIndex_() {
   return idx;
 }
 function daStatut() {
-  const idx = daIndex_(), lock = LockService.getDocumentLock(); lock.waitLock(25000);
+  const idx = daIndex_(), lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const cf = daSh_(DA.CF), l = cf.getLastRow(), now = Utilities.formatDate(new Date(), DA.TZ, 'dd/MM HH:mm');
     if (l >= C0) {
@@ -319,6 +315,94 @@ function daBlock_(cl, idx) {
   return out;
 }
 
+// ---------- API dyal l'app /data/ ----------
+// PIN kayt2kked menno backend dyal Commandes (nefs PIN, nefs 9fel); kay3ti "token" mwe99e3 b DW_KEY (metadata dyal had l fichier, ma katbanch f sheet).
+function daKey_() {
+  const ss = SpreadsheetApp.getActive(), m = ss.getDeveloperMetadata().find(x => x.getKey() === 'DW_KEY'); if (m) return m.getValue();
+  const k = Utilities.getUuid() + Utilities.getUuid(); ss.addDeveloperMetadata('DW_KEY', k, SpreadsheetApp.DeveloperMetadataVisibility.DOCUMENT); return k;
+}
+function daUser_(t) {                             // "smiya|admin|exp.sig"
+  const i = String(t || '').lastIndexOf('.'); if (i < 1) return null;
+  const b = String(t).slice(0, i), c = CacheService.getScriptCache(); let k = c.get('k'); if (!k) { k = daKey_(); c.put('k', k, 21600); }
+  if (Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(b, k)) !== String(t).slice(i + 1)) return null;
+  const x = b.split('|'); return Number(x[2]) > Date.now() ? { name: decodeURIComponent(x[0]), admin: x[1] === '1' } : null;
+}
+function doGet() { return daJson_({ ok: true }); }
+function doPost(e) {
+  let p = {}; try { p = JSON.parse(e.postData.contents); } catch (x) {}
+  try { return daJson_(daApi_(p)); } catch (x) { console.error(x); return daJson_({ ok: false, err: 'srv' }); }
+}
+function daJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function daApi_(p) {
+  const u = daUser_(p.t); if (!u) return { ok: false, err: 'token' };
+  const lk = fn => { const l = LockService.getScriptLock(); if (!l.tryLock(25000)) return { ok: false, err: 'busy' }; try { return fn(); } finally { l.releaseLock(); } };
+  if (p.action === 'list') return Object.assign({ ok: true, name: u.name, admin: u.admin, rows: daRows_(), cmds: daCmds_(), day: daCount_() }, p.v ? { villes: daSh_(DA.VI).getRange(1, 1, Math.max(1, daSh_(DA.VI).getLastRow()), 1).getValues().map(r => daS_(r[0])).filter(Boolean) } : {});
+  if (p.action === 'save') return lk(() => daAppSave_(p));
+  if (p.action === 'wa') return lk(() => daAppWa_(daPh_(p.p)));
+  if (p.action === 'day') return Object.assign({ ok: true }, daDayList_());
+  if (p.action === 'cmd') return lk(() => daAppCmd_(p));
+  if (p.action === 'send') { daEnvoyer(); return { ok: true, cmds: daCmds_() }; }
+  return { ok: false, err: 'action' };
+}
+function daItem_(p, name, city, type, lp, n, ld, adr, hist, wa) { return { p: p, n: daS_(name), c: daS_(city), ty: daS_(type), lp: daS_(lp), k: Number(n) || 0, ld: daF_(ld), a: daS_(adr), h: daS_(hist), w: wa ? 1 : 0 }; }
+function daRows_() {
+  return daSh_(DA.AP).getRange(A0, 1, DA.N, AW).getValues().filter(v => daPh_(v[A.ph - 1]) && !daS_(v[A.nat - 1]))
+    .map(v => daItem_(daPh_(v[A.ph - 1]), daS_(v[A.who - 1]).split('\n')[0], v[A.city - 1], v[A.type - 1], v[A.lastProd - 1], v[A.n - 1], v[A.lastDate - 1], v[A.adr - 1], v[A.hist - 1], v[A.wa - 1] === true));
+}
+function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅'); }
+function daCount_() {
+  const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0 };
+  cl.getRange(2, K.nat, cl.getLastRow() - 1, 2).getValues().forEach(r => { if (r[1] instanceof Date && daF_(r[1]) === t) { o.n++; if (daIs_(r[0], DA.OK)) o.ok++; } });
+  return o;
+}
+function daAppSave_(p) {
+  const ph = daPh_(p.p), nat = Object.keys(DA.NAT).find(k => k === p.nat), s = (x, n) => daS_(x).slice(0, n || 300);
+  if (!ph || !nat) return { ok: false, err: 'bad' };
+  const rap = /^\d{4}-\d{2}-\d{2}$/.test(p.rap || '') ? Utilities.parseDate(p.rap, DA.TZ, 'yyyy-MM-dd') : '';
+  const set = v => {
+    v[A.nat - 1] = nat; v[A.note - 1] = s(p.note); v[A.rap - 1] = daIs_(nat, DA.RAP) ? rap : '';
+    v[A.prod - 1] = daIs_(nat, DA.OK) ? s(p.prod) : ''; v[A.prix - 1] = daIs_(nat, DA.OK) && Number(p.prix) > 0 ? Number(p.prix) : '';
+    if (s(p.adr2)) v[A.adr2 - 1] = s(p.adr2); if (s(p.city, 60)) v[A.city - 1] = s(p.city, 60);
+  };
+  const chk = Array(AW).fill(''); chk[A.ph - 1] = ph; set(chk); if (!daDone_(chk)) return { ok: false, err: 'na9sa' };
+  daWork_(daSh_(DA.AP), 0, -1, false, null, { p: ph, set: set });
+  return { ok: true, next: NEXT.map(daNew_) };
+}
+function daAppWa_(p) {
+  if (!p) return { ok: false, err: 'bad' };
+  const sh = daSh_(DA.AP), i = sh.getRange(A0, A.ph, DA.N, 1).getValues().findIndex(r => daPh_(r[0]) === p), o = daGet_(daSh_(DA.CL), p, i < 0 ? 0 : Number(sh.getRange(A0 + i, A.row).getValue()));
+  if (i >= 0) sh.getRange(A0 + i, A.wa).setValue(true);
+  if (o) daSh_(DA.CL).getRange(o.r, K.wa).setValue('✅');
+  return { ok: true };
+}
+// commandes: li mazal ma mchaw + dyal had 14 yom
+function daCmds_() {
+  const sh = daSh_(DA.CF), last = sh.getLastRow(); if (last < C0) return [];
+  const lim = Date.now() - 14 * 864e5;
+  return sh.getRange(C0, 1, last - C0 + 1, 11).getValues().filter(r => daPh_(r[5]) && (!daIs_(r[8], '✅') || (r[0] instanceof Date && r[0].getTime() > lim)))
+    .map(r => ({ d: daF_(r[0]), m: daS_(r[1]), n: daS_(r[2]), x: daS_(r[3]), r: r[4], p: daPh_(r[5]), c: daS_(r[6]), a: daS_(r[7]), e: daS_(r[8]), s: daS_(r[9]) }));
+}
+function daAppCmd_(p) {                           // sli7 / mse7 commande li mazal ma mchat
+  const sh = daSh_(DA.CF), last = sh.getLastRow(), ph = daPh_(p.p); if (!ph || last < C0) return { ok: false, err: 'bad' };
+  const i = sh.getRange(C0, 1, last - C0 + 1, 9).getValues().findIndex(r => daPh_(r[5]) === ph && daF_(r[0]) === p.d && !daIs_(r[8], '✅'));
+  if (i < 0) return { ok: false, err: 'mchat', cmds: daCmds_() };
+  const r = C0 + i, f = p.f || {}, s = x => daTxt_(daS_(x).slice(0, 300));
+  sh.getRange(r, 2, 1, 4).setValues([[s(f.m), s(f.n), s(f.x), Number(f.r) > 0 ? Number(f.r) : '']]);
+  sh.getRange(r, 7, 1, 3).setValues([[s(f.c), s(f.a), p.force ? 'OK' : '']]);
+  return { ok: true, cmds: daCmds_() };
+}
+// Lyoum: ga3 l'appels dyal lyoum + had 7 iyam
+function daDayList_() {
+  const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, K.rap).getValues(), t = daF_(daToday_()), D = {}, items = [];
+  const lim = Date.now() - 7 * 864e5;
+  v.forEach(r => {
+    const d = r[K.date - 1]; if (!(d instanceof Date) || d.getTime() < lim) return;
+    const k = daF_(d, 'yyyy-MM-dd'), x = D[k] = D[k] || { n: 0, ok: 0 }; x.n++; if (daIs_(r[K.nat - 1], DA.OK)) x.ok++;
+    if (daF_(d) === t) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), nat: daS_(r[K.nat - 1]), prod: daS_(r[K.prod - 1]), prix: r[K.prix - 1], note: daS_(r[K.note - 1]), rap: r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1], 'yyyy-MM-dd') : '' });
+  });
+  return { items: items, days: Object.keys(D).sort().reverse().map(k => ({ d: k, n: D[k].n, ok: D[k].ok })) };
+}
+
 // ---------- SETUP ----------
 function daSetup() {
   const ss = SpreadsheetApp.getActive();
@@ -343,6 +427,7 @@ function daSetup() {
   ss.setActiveSheet(ss.getSheetByName(DA.AP));
   daSh_(DA.QU).hideSheet(); daQueue_(); SpreadsheetApp.flush();
   if (!daS_(daSh_(DA.AP).getRange(A0, A.ph).getValue())) daRefresh();
+  daKey_();
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('daBouton').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('daStatut').timeBased().everyHours(2).create();
@@ -430,51 +515,44 @@ function daLookAppels_() {
   if (sh.getMaxRows() < A0 + n - 1) sh.insertRowsAfter(sh.getMaxRows(), A0 + n - 1 - sh.getMaxRows());
   if (sh.getMaxColumns() > AW) sh.deleteColumns(AW + 1, sh.getMaxColumns() - AW);
   daTop_(sh, '📞 Appels', AW, true); daBar_(sh.getRange(2, 1, 1, AW));
-  sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('D2').setValue('⬅️ REFRESH');
-  sh.getRange('E2').setFormula(fx_('="✅ Commandes lyoum: "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")')).setFontColor(T.green);
+  sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('C2').setValue('⬅️ REFRESH');
+  sh.getRange('D2').setFormula(fx_('="✅ Commandes lyoum: "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")')).setFontColor(T.green);
   sh.getRange(3, 1, 1, AW).setValues([A_HEAD]); daHead_(sh.getRange(3, 1, 1, AW)); daHead_(sh.getRange(3, A.nat, 1, A.city - A.nat + 1), T.navy);
   sh.setFrozenRows(3); sh.setFrozenColumns(1); sh.setRowHeight(2, 38); sh.setRowHeight(3, 36); sh.setRowHeights(A0, n, 58);
   const all = sh.getRange(A0, 1, n, AW);
   daBody_(all, 12); all.setWrap(true);
-  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13).setFontColor(T.orange); sh.getRange(A0, A.call, n, 1).setFontSize(20); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
+  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13).setFontColor(T.orange); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
   [A.lastProd, A.adr].forEach(c => sh.getRange(A0, c, n, 1).setFontSize(10));
   [A.rap, A.lastDate].forEach(c => sh.getRange(A0, c, n, 1).setNumberFormat('dd/MM/yyyy')); sh.getRange(A0, A.ph, n, 1).setNumberFormat('@');
   sh.getRange(A0, A.nat, n, 1).setDataValidation(daNatVal_()); sh.getRange(A0, A.rap, n, 1).setDataValidation(daDateVal_());
   sh.getRange(A0, A.prod, n, 1).clearDataValidations();   // Produit: ktaba 7orra, bla dropdown
   sh.getRange(A0, A.city, n, 1).setDataValidation(daVilles_()); sh.getRange(A0, A.wa, n, 1).insertCheckboxes();
-  [125, 132, 55, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+  [125, 132, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
   sh.hideColumns(A.ph, 2); sh.setTabColor(T.gold);
   const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
   sh.setConditionalFormatRules([
-    need('=AND(LEFT($D4,8)="Commande",$E4="")', A.prod), need('=AND(LEFT($D4,8)="Commande",$F4="")', A.prix),
-    need('=AND(LEFT($D4,10)="À rappeler",$H4="")', A.rap), need('=AND(LEFT($D4,5)="Autre",$G4="")', A.note),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=AND($R4=TRUE,$D4="")')).setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
-  ].concat(daNatRules_('D', A0, all)));
+    need('=AND(LEFT($C4,8)="Commande",$D4="")', A.prod), need('=AND(LEFT($C4,8)="Commande",$E4="")', A.prix),
+    need('=AND(LEFT($C4,10)="À rappeler",$G4="")', A.rap), need('=AND(LEFT($C4,5)="Autre",$F4="")', A.note),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=AND($Q4=TRUE,$C4="")')).setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
+  ].concat(daNatRules_('C', A0, all)));
   daLigne_(sh);
 }
 // 👉 Ligne fin wa9fa lbnt: nmra dyal ster mkhebbya f S2, A2 = link lih (dima bayna), smiya w nmra b dhebi
 function daLigne_(sh) {
   if (!(Number(sh.getRange(2, A.row).getValue()) >= A0)) sh.getRange(2, A.row).setValue(A0);
-  sh.getRange('A2').setFormula(fx_('=HYPERLINK("#gid=' + sh.getSheetId() + '&range=B"&$T$2,"👉 Ligne "&$T$2)')).setFontSize(13).setFontColor(T.orange);
-  sh.getRange('G2').setFormula(fx_('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())&" appels"'));
-  const me = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ROW()=$T$2').setBackground(T.gold).setFontColor(T.navy).setRanges([sh.getRange(A0, A.who, DA.N, 3)]).build();
+  sh.getRange('A2').setFormula(fx_('=HYPERLINK("#gid=' + sh.getSheetId() + '&range=B"&$S$2,"👉 Ligne "&$S$2)')).setFontSize(13).setFontColor(T.orange);
+  sh.getRange('F2').setFormula(fx_('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())&" appels"'));
+  const me = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ROW()=$S$2').setBackground(T.gold).setFontColor(T.navy).setRanges([sh.getRange(A0, A.who, DA.N, 2)]).build();
   sh.setConditionalFormatRules([me].concat(sh.getConditionalFormatRules().filter(r => !(r.getBooleanCondition() && String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('ROW()=') >= 0))));
 }
-// Mise à jour khfifa: tzid colonne 📞 (C) bla ma tmess la data
+// Mise à jour khfifa: 7iyed colonne 📞 (ma khdmatch f iPhone) + sarout dyal l'app
 function daMaj() {
-  const sh = daSh_(DA.AP), lock = LockService.getDocumentLock(); lock.waitLock(25000);
+  const sh = daSh_(DA.AP), lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    if (daS_(sh.getRange(3, 3).getValue()) !== 'Appel') {
-      sh.insertColumnAfter(2);
-      sh.getRange(2, 3, DA.N + 2, 1).clearContent().clearDataValidations();
-      sh.getRange(3, 2, 1, 2).setValues([['Nmra', 'Appel']]);
-      [125, 132, 55].forEach((x, i) => sh.setColumnWidth(i + 1, x));
-    }
-    daQueue_();
-    daTel_(sh, A0, A.call, sh.getRange(A0, A.ph, DA.N, 1).getValues().map(r => daPh_(r[0])));
-    daLigne_(sh);
+    if (daS_(sh.getRange(3, 3).getValue()) === 'Appel') { sh.deleteColumn(3); sh.setColumnWidth(2, 132); sh.getRange(3, 2).setValue('📞 Nmra'); }
+    daLigne_(sh); daKey_();
   } finally { lock.releaseLock(); }
-  Logger.log('ok');
+  Logger.log('ok ' + (daKey_() ? 'key' : ''));
 }
 function daLookConf_() {
   const sh = daSh_(DA.CF);
