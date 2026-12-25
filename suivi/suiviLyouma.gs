@@ -16,6 +16,9 @@ const SJ_G = {
   6: ['⏳', '#FFFFFF'],
   7: ['↩️ F tri9 retour', '#ECEAE6'],
 };
+// 🟡: [regex, lon], b tartib
+const SJ_Y = [[/3ayet l livreur/, '#CDEBE3'], [/Report|Sowel/, '#FFE08A'], [/Programm/, '#E6F0B8'], [/Rappel/, '#FFF4CC'], [/3al9|khbar/, '#E6DCF5']];
+const sjY_ = w => { const i = SJ_Y.findIndex(k => k[0].test(w)); return i < 0 ? [9, '#FFF0BF'] : [i, SJ_Y[i][1]]; };
 const sjP_ = p => String(p || '').replace(/\D/g, '').replace(/^212/, '').replace(/^0+/, '');
 // status 9sir: "Traiter en cours de livraison)" -> "En cours de livraison"
 const sjS_ = s => String(s || '').replace(/^Traiter\s*\(?/i, '').replace(/\)\s*$/, '').replace(/2er jour/, '2e jour').replace(/([3-9])er jour/, '$1e jour').replace(/^./, c => c.toUpperCase());
@@ -115,7 +118,9 @@ function sjRows_(dig, log, now) {
     const kol = g === 4 && !rt && !stuck && !isL && !isR && !rep;                                // 7ala "3al9 / bla khbar"
     if (g === 4 && (stuck || isL)) what = '🟡 3ayet l livreur';
     if (g === 4 && isR) what = '🟡 Sowel imta';
-    if (g === 4 && !stuck && !isL && /programm/.test(k)) what = '🟡 Programmée';
+    // 🟡: kol sabab b smiyto (machi kolchi "Sowel l'client")
+    if (g === 4 && !rt && !stuck && !isL && rep) what = act && /en cours/.test(j) && sjH_(act, now) <= 48 ? '🟡 3ayet l livreur'   // client 9bel w livreur ma wesselch
+      : /rappel/.test(k) ? '🟡 Rappel: 3ayet l client' : /programm/.test(k) ? '🟡 Programmée: sowel imta' : '🟡 Reportée: sowel imta';
     if (home) what = '↩️ Retournée, scannih';
     if (rt) what = relc ? '🟡 Colis 3al9' : '🟡 Retour 3al9';
     if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
@@ -145,8 +150,8 @@ function sjRows_(dig, log, now) {
     else if (g === 7) { who = 'R'; why = home ? 'Retournée w ma tscannatch' : 'Raj3a'; }
     out.push({ rt: rt, liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
   });
-  const ts = d => d ? d.getTime() : 0;
-  return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
+  const ts = d => d ? d.getTime() : 0, o4 = x => x.g === 4 ? sjY_(x.what)[0] : 0;                // 🟡: kol sabab majmou3
+  return out.sort((a, b) => a.g - b.g || o4(a) - o4(b) || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
 }
 
 // Ster li fih nafs tracking w nafs nmra. Ila ster t7errek: b tracking. Ila ma kaynch: ster li kan.
@@ -200,7 +205,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
         T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
         T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
     }));
-    sh.getRange(SJ_FIRST, 1, rows.length, W).setBackgrounds(rows.map(x => Array(W).fill(x.g === 6 ? null : SJ_G[x.g][1])));   // ster kaml b lon dyal l 7ala
+    sh.getRange(SJ_FIRST, 1, rows.length, W).setBackgrounds(rows.map(x => Array(W).fill(x.g === 6 ? null : x.g === 4 ? sjY_(x.what)[1] : SJ_G[x.g][1])));   // ster kaml b lon dyal l 7ala
     sh.setRowHeights(SJ_FIRST, rows.length, 28);
   } finally { lock.releaseLock(); }
 }
@@ -238,9 +243,10 @@ const SJ_LEG = [
   ['🔴 3ayet daba', 'Livreur dar Annulée / Injoignable / nmra wla mdina ghalta', 'T3ayet l client f l 7in, 9bel ma yrje3 l colis'],
   ['📅 Lyouma', 'Client 9al "jibouha nhar flan" w dak nhar wsel', 'T2akked m3a l client w dir "Traiter en cours de livraison"'],
   ['🟠 3awd 3ayet', 'Client ma jawebch (9el mn 3 mrat)', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
-  ['🟡 Sowel l\'client', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
-  ['🟡 Programmée', 'Digylog berrmjat livraison l nhar akhor, w ma 3refnach imta', 'Sowel l client imta, w kteb nhar f NOTE'],
-  ['🟡 3ayet l livreur', 'Client 9bel, walakin livreur ma dar walo f 24 sa3a', 'T3ayet l livreur wla l Digylog'],
+  ['🟡 Reportée: sowel imta', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
+  ['🟡 Rappel: 3ayet l client', 'Digylog katgoul "Rappel en cours": livreur mazal ma tsellem', 'T3ayet l client: wach baghiha lyouma wla nhar akhor'],
+  ['🟡 Programmée: sowel imta', 'Digylog berrmjat livraison l nhar akhor, w ma 3refnach imta', 'Sowel l client imta, w kteb nhar f NOTE'],
+  ['🟡 3ayet l livreur', 'Client 9bel, walakin livreur ejjelha 3awtani wla ma dar walo f 24 sa3a', 'T3ayet l livreur wla l Digylog'],
   ['🟡 3ayet l livreur', 'Nti drti "Problem avec le livreur"', 'T3ayet l livreur wla l Digylog'],
   ['🟡 Sowel imta', 'En Voyage / Pas d\'argent / Client intéressé / reporter, bla nhar', 'T3ayet l client w tkteb nhar f NOTE'],
   ['🟡 Colis 3al9', 'Status dyal Digylog ma tbddelch ktar mn 48 sa3a', 'T3ayet l Digylog, w dir "Traiter en cours de livraison"'],
