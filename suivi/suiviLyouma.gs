@@ -149,21 +149,6 @@ function sjRows_(dig, log, now) {
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
 }
 
-// Message WhatsApp 3la 7sab l 7ala (⏳ / ↩️ / Retour 3al9 = khawi, Zineb tkteb li bghat)
-const SJ_HI = 'السلام عليكم، معاك تعاونية وديان الجنة. ';
-const SJ_MSG = [
-  [/Sl7/, 'عافاك صيفط لينا النمرة والعنوان والمدينة ديالك باش توصلك الطلبية.'],
-  [/^🔴/, 'الليفرور قال لينا ما تمش التسليم ديال الطلبية ديالك. واش مازال باغيها؟ ووقتاش يناسبك نعاودو نصيفطوها ليك؟'],
-  [/Fat nharha/, 'كنا تفاهمنا على نهار التوصيل ديال الطلبية ديالك وما وصلاتكش. شمن نهار يناسبك؟'],
-  [/^📅/, 'كيف تفاهمنا، اليوم نهار التوصيل ديال الطلبية ديالك. واش نأكدو مع الليفرور؟'],
-  [/^🟠|^⚫/, 'عيطنا ليك على الطلبية ديالك وما جاوبتيش. وقتاش نقدرو نعيطو ليك؟'],
-  [/Retour 3al9/, ''],
-  [/Bla khbar/, 'واش وصلاتك الطلبية ديالك؟'],
-  [/Colis 3al9|3ayet l livreur/, 'كنتابعو الطلبية ديالك مع شركة التوصيل. واش عيط ليك الليفرور؟'],
-  [/^🟡/, 'الطلبية ديالك تأجلات. شمن نهار يناسبك باش توصلك؟'],
-];
-function sjMsg_(x) { const m = SJ_MSG.find(k => k[0].test(x.what)); return m && m[1] ? '?text=' + encodeURIComponent(SJ_HI + m[1]) : ''; }
-
 function sjRefresh() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
   try {
@@ -196,7 +181,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     sh.getRange(SJ_FIRST, 1, rows.length, W).setValues(rows.map(x => {
       const v = x.v, p = sjP_(v[4]);
       return [x.what, T(v[3]), T(v[4]), T(v[6]),
-        /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + sjMsg_(x) + '","WhatsApp")' : '',
+        /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + '","WhatsApp")' : '',
         '=HYPERLINK("#gid=' + gid + '&range=J"&IFERROR(' + (/\d/.test(v[11]) ? 'MATCH("' + q(v[11]) + '",Digylog!L:L,0)' : x.row) + ',' + x.row + '),"7ell")',
         T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
         T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
