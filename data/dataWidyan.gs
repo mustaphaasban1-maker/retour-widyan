@@ -2,7 +2,7 @@
  * DATA WIDYAN: relance dyal clients 9dam.
  *  Clients      = feuille principale (kolchi).
  *  📞 Appels    = 100 client dima. Li tsalat kat-tbeddel b client jdid f nefs l blassa.
- *  ✅ Confirmés = commandes. Case B1 = ENVOYER -> Orders f NEW SHEET (source: Data).
+ *  ✅ Confirmés = commandes. Case B2 = ENVOYER -> Orders f NEW SHEET (source: Data).
  * Install / jdid: Run "daSetup" (mrra wa7da, ma kaymss7 walou ila Clients deja 3amra).
  */
 const DA = {
@@ -10,7 +10,7 @@ const DA = {
   DATAV: '1I1NL48BfSXOX-vuY7NrJrn0JefsH6oRZEB02k89T6mM',
   MARYAM: '1b0nH3-SiE-9qbQPCbsk6z_XMhHbWaHew3GhaEdHvBt4',
   CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', ST: '📊 Stats', VI: 'villes',
-  N: 100, TZ: 'Africa/Casablanca', RECENT: 30,   // client li chra f had 30 yom ma kaytl3ch f Appels
+  N: 100, TZ: 'Africa/Casablanca', RECENT: 60,   // client li tlivrat lih f had 60 yom ma kaytl3ch f Appels
   TEL: 'https://mustaphaasban1-maker.github.io/retour-widyan/appel/#',
   OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse',
   NAT: { 'Commande ✅': '#b6d7a8', 'Pas de réponse 📵': '#ffe599', 'À rappeler 🔁': '#cfe2f3', 'Satisfait - pas maintenant': '#f9cb9c',
@@ -24,10 +24,10 @@ const K_HEAD = ['Téléphone', 'Smiya', 'Mdina', 'Adresse', 'Akher produit', 'Co
 // 📞 Appels (1-based)
 const A = { who: 1, tel: 2, nat: 3, prod: 4, prix: 5, note: 6, rap: 7, adr2: 8, city: 9, type: 10, lastProd: 11, n: 12, lastDate: 13, adr: 14, hist: 15, waL: 16, wa: 17, ph: 18, row: 19 };
 const A_HEAD = ['Client', '📞 Nmra', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
-const A0 = 3, AW = 19;
+const A0 = 4, AW = 19;
 // ✅ Confirmés: A..H b nefs tartib dyal Orders
 const C_HEAD = ['Date', 'Comment', 'Name', 'Product', 'Price', 'Phone', 'City', 'Address', 'Envoyée', 'Statut livraison', 'Update'];
-const C0 = 3;
+const C0 = 4;
 
 // ---------- outils ----------
 function daPh_(p) {
@@ -39,7 +39,10 @@ function daPh_(p) {
 }
 function daS_(v) { return String(v == null ? '' : v).trim(); }
 function daIs_(v, k) { return daS_(v).startsWith(k); }
-function daToday_() { return new Date(Utilities.formatDate(new Date(), DA.TZ, "yyyy/MM/dd") + ' 00:00:00'); }
+function daDay_(d) { return Utilities.parseDate(Utilities.formatDate(d, DA.TZ, 'yyyy-MM-dd'), DA.TZ, 'yyyy-MM-dd'); }
+function daToday_() { return daDay_(new Date()); }
+// sheet b format français: separateur dyal formules howa ; (ma kanbeddlouch dakchi li bin " ")
+function fx_(f) { return f.split('"').map((x, i) => i % 2 ? x : x.replace(/,/g, ';')).join('"'); }
 function daF_(d, f) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, DA.TZ, f || 'dd/MM/yyyy') : daS_(d); }
 function daTxt_(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
 function daSh_(n) { return SpreadsheetApp.getActive().getSheetByName(n); }
@@ -55,7 +58,7 @@ function onOpen() { try { daRefresh(); } catch (err) {} }
 
 function daAppelsEdit_(e, sh) {
   const g = e.range, r0 = g.getRow(), r1 = g.getLastRow(), c0 = g.getColumn(), c1 = g.getLastColumn();
-  if (r0 === 1 && c0 === 2) { if (g.getValue() === true) { g.setValue(false); daRefresh(); } return; }
+  if (r0 === 2 && c0 === 2) { if (g.getValue() === true) { g.setValue(false); daRefresh(); } return; }
   if (r1 < A0 || (c1 < A.nat) || (c0 > A.city && c1 < A.wa) || c0 > A.wa) return;
   const lock = LockService.getDocumentLock(); lock.waitLock(20000);
   try {
@@ -104,17 +107,17 @@ function daDone_(v) {
 }
 
 // kaybeddel li tsalaw (mn ghir ster keep0..keep1 li lbnt khddama fih daba)
-function daReplace_(sh, keep0, keep1) {
+function daReplace_(sh, keep0, keep1, drop) {
   const vals = sh.getRange(A0, 1, DA.N, AW).getValues(), todo = [], here = new Set();
   vals.forEach((v, i) => {
     const r = A0 + i, p = daPh_(v[A.ph - 1]);
     if (p) here.add(p);
-    if (!(r >= keep0 && r <= keep1) && daDone_(v)) todo.push(i);
+    if (!(r >= keep0 && r <= keep1) && (daDone_(v) || (drop && drop.has(p) && !daS_(v[A.nat - 1])))) todo.push(i);
   });
   if (!todo.length) return;
   const cl = daSh_(DA.CL);
   todo.forEach(i => {                            // 7fed l'appel f "Appels 9dam"
-    const v = vals[i], p = daPh_(v[A.ph - 1]); if (!p) return;
+    const v = vals[i], p = daPh_(v[A.ph - 1]); if (!p || !daS_(v[A.nat - 1])) return;
     const row = daRow_(cl, p, Number(v[A.row - 1])); if (!row) return;
     const line = daF_(daToday_()) + ' ' + daS_(v[A.nat - 1]) + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]) : '');
     const c = cl.getRange(row, K.hist), old = daS_(c.getValue());
@@ -154,7 +157,7 @@ function daWrite_(sh, row, list) {
     return a;
   });
   sh.getRange(row, 1, vals.length, AW).setValues(vals);
-  const f = (c, fn) => sh.getRange(row, c, list.length, 1).setFormulas(list.map(o => [o ? fn(daPh_(o.v[K.ph - 1])) : '']));
+  const f = (c, fn) => sh.getRange(row, c, list.length, 1).setFormulas(list.map(o => [o ? fx_(fn(daPh_(o.v[K.ph - 1]))) : '']));
   f(A.tel, p => '=HYPERLINK(' + x(DA.TEL + '0' + p) + ',' + x('0' + p) + ')');
   f(A.waL, p => '=HYPERLINK(' + x('https://wa.me/212' + p) + ',"💬 WhatsApp")');
 }
@@ -174,7 +177,7 @@ function daSync_(p, v, c) {
 }
 function daConfNew_(sh) {
   sh.insertRowBefore(C0);
-  sh.getRange(C0, 1, 1, 11).clearContent().setFontWeight('normal').setBackground(null).setFontColor(null).setFontSize(11).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true).setBorder(true, true, true, true, true, true, '#cccccc', SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange(C0, 1, 1, 11).clearContent().setFontWeight('normal').setBackground(null).setFontColor(T.navy).setFontFamily(T.font).setFontSize(11).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
   sh.getRange(C0, 1).setNumberFormat('dd/MM/yyyy'); sh.getRange(C0, 6).setNumberFormat('@');
   sh.getRange(C0, 7).setDataValidation(daVilles_());
   sh.setRowHeight(C0, 46);
@@ -191,9 +194,9 @@ function daConfEdit_(g, sh) {
 
 // Bouton ENVOYER = case B1 f Confirmés (trigger installé, kaykhdem 7ta mn tilifoun)
 function daBouton(e) {
-  if (!e || !e.range || e.range.getRow() !== 1 || e.range.getColumn() !== 2) return;
+  if (!e || !e.range || e.range.getRow() !== 2 || e.range.getColumn() !== 2) return;
   const sh = e.range.getSheet(); if (sh.getName() !== DA.CF || e.range.getValue() !== true) return;
-  sh.getRange('B1').setValue(false);
+  sh.getRange('B2').setValue(false);
   daEnvoyer();
 }
 function daEnvoyer() {
@@ -252,7 +255,7 @@ function daIndex_() {
       const p = daPh_(r[c - 1]); if (p) fn(p, day, daS_(r[10]));
     });
   };
-  scan('Livrée', 5, 1, (p, d) => add(p, d, 9, 'Livrée ✅'));
+  scan('Livrée', 5, 1, (p, d) => (idx[p] = idx[p] || []).push({ day: d, rank: 9, label: 'Livrée ✅', liv: 1 }));
   scan('Etat finale', 5, 'k', (p, d, k) => { if (k) { const f = fin(k); add(p, d, f[0], f[1]); } });
   scan('Retournée', 5, 1, (p, d) => add(p, d, 8, 'Retournée ❌'));
   scan('Annulée Digylog', 5, 1, (p, d) => add(p, d, 8, 'Annulée ❌'));
@@ -276,16 +279,24 @@ function daStatut() {
         return [h ? h.label : '❓ Ma tl9atch f NEW SHEET', now];
       }));
     }
-    daBlock_(daSh_(DA.CL), idx);
+    daReplace_(daSh_(DA.AP), 0, -1, daBlock_(daSh_(DA.CL), idx));   // chi wa7ed f l'100 ta7 lih commande / tlivrat lih: kaykhrej
   } finally { lock.releaseLock(); }
 }
+// "Commande daba" + akher livraison w ch7al chra mn onglet Livrée. Kayrje3 nmari li khasshom ma ykounouch f Appels.
 function daBlock_(cl, idx) {
-  const last = cl.getLastRow(); if (last < 2) return;
+  const last = cl.getLastRow(), out = new Set(); if (last < 2) return out;
   const lim = Utilities.formatDate(new Date(Date.now() - DA.RECENT * 864e5), DA.TZ, 'yyyy-MM-dd');
-  cl.getRange(2, K.busy, last - 1, 1).setValues(cl.getRange(2, K.ph, last - 1, 1).getValues().map(r => {
-    const h = idx[daPh_(r[0])] || [], a = h.find(x => x.day === '' && x.rank < 8), b = h.filter(x => x.rank === 9 && (x.day === '' || x.day >= lim)).sort((x, y) => x.day < y.day ? 1 : -1)[0];
-    return [a ? a.label : b ? 'Chra ' + (b.day ? b.day.split('-').reverse().join('/') : 'had liyam') : ''];
-  }));
+  const rg = cl.getRange(2, K.n, last - 1, 3), info = rg.getValues(), busy = [];
+  cl.getRange(2, K.ph, last - 1, 1).getValues().forEach((r, i) => {
+    const p = daPh_(r[0]), h = idx[p] || [], a = h.find(x => x.day === '' && x.rank < 8);
+    const days = Array.from(new Set(h.filter(x => x.rank === 9 && x.day).map(x => x.day))).sort(), l = days[days.length - 1] || '', now = h.some(x => x.rank === 9 && x.day === '');
+    if (l) { const d = Utilities.parseDate(l, DA.TZ, 'yyyy-MM-dd'); if (!(info[i][1] instanceof Date) || info[i][1] < d) info[i][1] = d; }
+    const n = h.filter(x => x.liv).length; if (n > (Number(info[i][0]) || 0)) { info[i][0] = n; info[i][2] = daType_(n); }
+    const b = a ? a.label : now ? 'Tlivrat had liyam' : l && l >= lim ? 'Tlivrat ' + l.split('-').reverse().join('/') : '';
+    if (b) out.add(p); busy.push([b]);
+  });
+  rg.setValues(info); cl.getRange(2, K.busy, last - 1, 1).setValues(busy);
+  return out;
 }
 
 // ---------- SETUP ----------
@@ -301,8 +312,13 @@ function daSetup() {
     vi.getRange(1, 1, v.length, 1).setValues(v); vi.hideSheet();
   }
   if (cl.getLastRow() < 2) daImport_(cl);
+  daFixDates_(cl);
   daBlock_(cl, daIndex_());
+  daReset_(DA.AP, () => daS_(daSh_(DA.AP).getRange(A0 - 1, A.ph).getValue()) === '_tel');
+  daReset_(DA.CF, () => daS_(daSh_(DA.CF).getRange(C0 - 1, 1).getValue()) === 'Date');
   daLookClients_(cl); daLookAppels_(); daLookConf_(); daLookTabs_(); daStats_();
+  [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.CL, DA.ST].forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
+  ss.setActiveSheet(ss.getSheetByName(DA.AP));
   SpreadsheetApp.flush();
   if (!daS_(daSh_(DA.AP).getRange(A0, A.ph).getValue())) daRefresh();
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
@@ -310,6 +326,32 @@ function daSetup() {
   ScriptApp.newTrigger('daStatut').timeBased().everyHours(2).create();
   Logger.log('Wajda. Clients: ' + (cl.getLastRow() - 1));
 }
+
+// dates bla sa3a (31/07 00:00), bach TODAY() w Stats y7esbo s7i7
+function daFixDates_(cl) {
+  const n = cl.getLastRow() - 1;
+  [K.lastDate, K.date, K.rap].forEach(c => { const g = cl.getRange(2, c, n, 1); g.setValues(g.getValues().map(r => [r[0] instanceof Date ? daDay_(r[0]) : r[0]])); });
+}
+// tartib l9dim dyal l'onglet -> ybda mn jdid (ghir ila mazal ma fih walou)
+function daReset_(name, ok) {
+  if (ok()) return; const sh = daSh_(name);
+  sh.setFrozenRows(0); sh.setFrozenColumns(0); sh.clear(); sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations(); sh.clearConditionalFormatRules();
+}
+// ---------- design: b7al sheet dyal Retour (kohli #0d2a49, dhebi #f1a441, cream #fff8eb, Montserrat) ----------
+const T = { navy: '#0d2a49', gold: '#f1a441', cream: '#fff8eb', orange: '#d87219', green: '#268c4c', font: 'Montserrat' };
+function daTop_(sh, title, w, froz) {               // ster 1: titre. Colonne mjammda bo7dha (merge ma kaydouzch 3liha)
+  sh.setHiddenGridlines(true);
+  sh.getRange(1, 1, 1, w).breakApart().setBackground(T.navy).setFontColor(T.gold).setFontFamily(T.font).setFontWeight('bold').setVerticalAlignment('middle').setHorizontalAlignment('center');
+  if (froz) { sh.getRange('A1').setValue('🐝 WIDYAN').setFontSize(13); sh.getRange(1, 2, 1, Math.min(w - 1, 3)).merge().setValue(title).setFontSize(16); }
+  else sh.getRange(1, 1, 1, w).merge().setValue('🐝 WIDYAN LJANNA: ' + title).setFontSize(16);
+  sh.setRowHeight(1, 44);
+}
+function daBody_(rg, size) {
+  rg.getSheet().getBandings().forEach(b => b.remove());
+  rg.setFontFamily(T.font).setFontSize(size).setFontColor(T.navy).setVerticalAlignment('middle').setHorizontalAlignment('center').setBorder(false, false, false, false, false, false);
+  rg.applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor('#ffffff').setSecondRowColor(T.cream);
+}
+function daBar_(rg) { rg.setBackground(T.cream).setFontFamily(T.font).setFontColor(T.navy).setFontWeight('bold').setFontSize(11).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true); }
 
 function daType_(n, coliix) { return n >= 3 ? '⭐ Fidèle (3+)' : n === 2 ? '🔁 Chra 2 marrat' : n === 1 ? '1 commande' : coliix ? 'Coliix' : ''; }
 function daImport_(cl) {
@@ -345,19 +387,19 @@ function daImport_(cl) {
 function daVilles_() { return SpreadsheetApp.newDataValidation().requireValueInRange(daSh_(DA.VI).getRange('A:A'), true).setAllowInvalid(true).build(); }
 function daNatVal_() { return SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(DA.NAT), true).setAllowInvalid(false).build(); }
 function daDateVal_() { return SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(); }
-function daNatRules_(col, r0, rg) { return Object.keys(DA.NAT).map(k => { const b = k.replace(/ [^A-Za-zÀ-ÿ)]+$/, ''); return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=LEFT($' + col + r0 + ',' + b.length + ')="' + b + '"').setBackground(DA.NAT[k]).setRanges([rg]).build(); }); }
-function daHead_(rg, bg) { rg.setBackground(bg).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true).setFontSize(11); }
+function daNatRules_(col, r0, rg) { return Object.keys(DA.NAT).map(k => { const b = k.replace(/ [^A-Za-zÀ-ÿ)]+$/, ''); return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=LEFT($' + col + r0 + ',' + b.length + ')="' + b + '"')).setBackground(DA.NAT[k]).setRanges([rg]).build(); }); }
+function daHead_(rg, bg) { rg.setBackground(bg || T.gold).setFontColor(bg === T.navy ? T.gold : T.navy).setFontFamily(T.font).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true).setFontSize(11); }
 
 function daLookClients_(cl) {
   const n = cl.getLastRow() - 1, w = K_HEAD.length;
-  daHead_(cl.getRange(1, 1, 1, w), '#a4c2f4'); cl.setFrozenRows(1); cl.setFrozenColumns(2); cl.setRowHeight(1, 38);
-  cl.getRange(2, 1, n, w).setFontSize(10).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+  daHead_(cl.getRange(1, 1, 1, w)); cl.setHiddenGridlines(true); cl.setFrozenRows(1); cl.setFrozenColumns(2); cl.setRowHeight(1, 38);
+  daBody_(cl.getRange(2, 1, n, w), 10); cl.getRange(2, 1, n, w).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
   [K.lastDate, K.date, K.rap].forEach(c => cl.getRange(2, c, n, 1).setNumberFormat('dd/MM/yyyy'));
   cl.getRange(2, K.nat, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(DA.NAT), true).setAllowInvalid(true).build());
   [110, 150, 120, 200, 190, 90, 110, 130, 190, 110, 190, 70, 200, 100, 180, 170, 80, 120, 260].forEach((x, i) => cl.setColumnWidth(i + 1, x));
   cl.setConditionalFormatRules(daNatRules_('I', 2, cl.getRange(2, 1, n, w)));
   if (!cl.getFilter()) cl.getRange(1, 1, n + 1, w).createFilter();
-  cl.setTabColor('#3c78d8');
+  cl.setTabColor(T.navy);
   if (!cl.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) cl.protect().setDescription('Clients: kat3ammer bo7dha mn Appels').setWarningOnly(true);
 }
 function daLookAppels_() {
@@ -365,50 +407,51 @@ function daLookAppels_() {
   if (sh.getMaxRows() > A0 + n - 1) sh.deleteRows(A0 + n, sh.getMaxRows() - (A0 + n - 1));
   if (sh.getMaxRows() < A0 + n - 1) sh.insertRowsAfter(sh.getMaxRows(), A0 + n - 1 - sh.getMaxRows());
   if (sh.getMaxColumns() > AW) sh.deleteColumns(AW + 1, sh.getMaxColumns() - AW);
-  sh.getRange('A1').setFormula('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())&" 📞  "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")&" ✅"');
-  sh.getRange('B1').insertCheckboxes(); sh.getRange('C1').setValue('⬅️ REFRESH: 100 jdad');
-  sh.getRange(1, 1, 1, AW).setBackground('#d9ead3').setFontWeight('bold').setFontSize(12).setVerticalAlignment('middle').setWrap(true); sh.getRange('A1:B1').setHorizontalAlignment('center'); sh.getRange('B1').setFontSize(20);
-  sh.getRange(2, 1, 1, AW).setValues([A_HEAD]);
-  daHead_(sh.getRange(2, 1, 1, AW), '#a4c2f4'); daHead_(sh.getRange(2, A.nat, 1, A.city - A.nat + 1), '#f6b26b'); daHead_(sh.getRange(2, A.waL, 1, 2), '#93c47d');
-  sh.setFrozenRows(2); sh.setFrozenColumns(1); sh.setRowHeight(1, 46); sh.setRowHeight(2, 38); sh.setRowHeights(A0, n, 58);
+  daTop_(sh, '📞 Appels', AW, true); daBar_(sh.getRange(2, 1, 1, AW));
+  sh.getRange('A2').setFormula(fx_('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())')).setFontSize(12);
+  sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('C2').setValue('⬅️ REFRESH');
+  sh.getRange('D2').setFormula(fx_('="✅ Commandes lyoum: "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")')).setFontColor(T.green);
+  sh.getRange(3, 1, 1, AW).setValues([A_HEAD]); daHead_(sh.getRange(3, 1, 1, AW)); daHead_(sh.getRange(3, A.nat, 1, A.city - A.nat + 1), T.navy);
+  sh.setFrozenRows(3); sh.setFrozenColumns(1); sh.setRowHeight(2, 38); sh.setRowHeight(3, 36); sh.setRowHeights(A0, n, 58);
   const all = sh.getRange(A0, 1, n, AW);
-  all.setFontSize(12).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true).setBorder(true, true, true, true, true, true, '#cccccc', SpreadsheetApp.BorderStyle.SOLID);
-  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
+  daBody_(all, 12); all.setWrap(true);
+  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13).setFontColor(T.orange); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
   [A.lastProd, A.adr].forEach(c => sh.getRange(A0, c, n, 1).setFontSize(10));
   [A.rap, A.lastDate].forEach(c => sh.getRange(A0, c, n, 1).setNumberFormat('dd/MM/yyyy')); sh.getRange(A0, A.ph, n, 1).setNumberFormat('@');
   sh.getRange(A0, A.nat, n, 1).setDataValidation(daNatVal_()); sh.getRange(A0, A.rap, n, 1).setDataValidation(daDateVal_());
   sh.getRange(A0, A.prod, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(DA.PROD, true).setAllowInvalid(true).build());
   sh.getRange(A0, A.city, n, 1).setDataValidation(daVilles_()); sh.getRange(A0, A.wa, n, 1).insertCheckboxes();
   [130, 125, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
-  sh.hideColumns(A.ph, 2); sh.setTabColor('#8e7cc3');
-  const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
+  sh.hideColumns(A.ph, 2); sh.setTabColor(T.gold);
+  const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
   sh.setConditionalFormatRules([
-    need('=AND(LEFT($C3,8)="Commande",$D3="")', A.prod), need('=AND(LEFT($C3,8)="Commande",$E3="")', A.prix),
-    need('=AND(LEFT($C3,10)="À rappeler",$G3="")', A.rap), need('=AND(LEFT($C3,5)="Autre",$F3="")', A.note),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($Q3=TRUE,$C3="")').setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
-  ].concat(daNatRules_('C', 3, all)));
+    need('=AND(LEFT($C4,8)="Commande",$D4="")', A.prod), need('=AND(LEFT($C4,8)="Commande",$E4="")', A.prix),
+    need('=AND(LEFT($C4,10)="À rappeler",$G4="")', A.rap), need('=AND(LEFT($C4,5)="Autre",$F4="")', A.note),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=AND($Q4=TRUE,$C4="")')).setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
+  ].concat(daNatRules_('C', A0, all)));
 }
 function daLookConf_() {
   const sh = daSh_(DA.CF);
-  sh.getRange('A1').setValue('📤 ENVOYER ➡️'); sh.getRange('B1').insertCheckboxes();
-  sh.getRange('C1').setFormula('=COUNTIFS(F3:F,"?*",I3:I,"<>✅*")&" mazal ma mchaw"');
-  sh.getRange(1, 1, 1, 11).setBackground('#d9ead3').setFontWeight('bold').setFontSize(12).setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true); sh.getRange('B1').setFontSize(20);
-  sh.getRange(2, 1, 1, 11).setValues([C_HEAD]); daHead_(sh.getRange(2, 1, 1, 11), '#b6d7a8');
-  sh.setFrozenRows(2); sh.setRowHeight(1, 46); sh.setTabColor('#38761d');
-  const n = sh.getMaxRows() - 2, all = sh.getRange(C0, 1, n, 11);
-  all.setFontSize(11).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+  daTop_(sh, '✅ Commandes confirmées', 11, false); daBar_(sh.getRange(2, 1, 1, 11));
+  sh.getRange('A2').setValue('📤 ENVOYER ➡️').setFontColor(T.green); sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.green);
+  sh.getRange('C2').setFormula(fx_('=COUNTIFS(F4:F,"0*",I4:I,"<>✅*")&" mazal ma mchaw"')).setFontColor(T.orange);
+  sh.getRange(3, 1, 1, 11).setValues([C_HEAD]); daHead_(sh.getRange(3, 1, 1, 11));
+  sh.setFrozenRows(3); sh.setRowHeight(2, 42); sh.setTabColor(T.green);
+  const n = sh.getMaxRows() - C0 + 1, all = sh.getRange(C0, 1, n, 11);
+  daBody_(all, 11); all.setWrap(true);
   sh.getRange(C0, 1, n, 1).setNumberFormat('dd/MM/yyyy'); sh.getRange(C0, 6, n, 1).setNumberFormat('@'); sh.getRange(C0, 7, n, 1).setDataValidation(daVilles_());
   [130, 150, 140, 200, 70, 110, 130, 220, 170, 190, 95].forEach((x, i) => sh.setColumnWidth(i + 1, x));
-  const R = (f, bg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground(bg).setRanges([all]).build();
-  sh.setConditionalFormatRules([R('=LEFT($J3,4)="Livr"', '#b6d7a8'), R('=ISNUMBER(SEARCH("❌",$J3))', '#ea9999'), R('=ISNUMBER(SEARCH("🚚",$J3))', '#cfe2f3'), R('=ISNUMBER(SEARCH("⚠️",$I3))', '#ffe599'), R('=LEFT($I3,1)="✅"', '#e2f0d9')]);
+  const R = (f, bg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground(bg).setRanges([all]).build();
+  sh.setConditionalFormatRules([R('=LEFT($J4,4)="Livr"', '#b6d7a8'), R('=ISNUMBER(SEARCH("❌",$J4))', '#ea9999'), R('=ISNUMBER(SEARCH("🚚",$J4))', '#cfe2f3'), R('=ISNUMBER(SEARCH("⚠️",$I4))', '#ffe599'), R('=LEFT($I4,1)="✅"', '#e2f0d9')]);
 }
 function daLookTabs_() {
   const H = ['Client', 'Nmra', 'Mdina', 'Rappel', 'Date appel', 'Natija', 'Note', 'Akher produit'], q = 'select B,A,C,N,J,I,M,E where ';
-  [[DA.RA, q + "I starts with 'À rappeler' order by N", '#ffd966'], [DA.PR, q + "I starts with 'Pas de réponse' order by J desc", '#3c78d8'],
+  [[DA.RA, q + "I starts with 'À rappeler' order by N", T.gold], [DA.PR, q + "I starts with 'Pas de réponse' order by J desc", T.navy],
     [DA.PI, q + "I starts with 'Pas intéressé' or I starts with 'Satisfait' or I starts with 'Ne plus' or I starts with 'Numéro' or I starts with 'Autre' order by J desc", '#cc0000']].forEach(([n, f, c]) => {
-    const sh = daSh_(n); sh.getRange(1, 1, 1, 8).setValues([H]); daHead_(sh.getRange(1, 1, 1, 8), '#a4c2f4'); sh.setFrozenRows(1); sh.setFrozenColumns(1);
-    sh.getRange('A2').setFormula('=IFERROR(QUERY(Clients!A2:S,"' + f + '",0),"Walo")');
-    sh.getRange('D2:E').setNumberFormat('dd/MM/yyyy'); sh.getRange('A2:H').setVerticalAlignment('middle').setHorizontalAlignment('center').setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    const sh = daSh_(n); sh.setFrozenColumns(0); if (daS_(sh.getRange('A1').getValue()) === 'Client') sh.clear(); daTop_(sh, n, 8, false);
+    sh.getRange(2, 1, 1, 8).setValues([H]); daHead_(sh.getRange(2, 1, 1, 8)); sh.setFrozenRows(2); daBody_(sh.getRange(3, 1, sh.getMaxRows() - 2, 8), 11);
+    sh.getRange('A3').setFormula(fx_('=IFERROR(QUERY(Clients!A2:S,"' + f + '",0),"Walo")'));
+    sh.getRange('D3:E').setNumberFormat('dd/MM/yyyy'); sh.getRange('A3:H').setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
     [140, 110, 120, 100, 100, 190, 230, 200].forEach((x, i) => sh.setColumnWidth(i + 1, x)); sh.setTabColor(c);
     if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) sh.protect().setDescription('Formule, ghir l chouf').setWarningOnly(true);
   });
@@ -425,6 +468,8 @@ function daStats_() {
   const r = 5 + L.length;
   L.push(['Livrée ✅', '=COUNTIFS(' + D + 'J:J,"Livr*")'], ['Retour / Annulée ❌', '=COUNTIFS(' + D + 'J:J,"*❌*")'], ['F triq 🚚', '=COUNTIFS(' + D + 'J:J,"*🚚*")'], ['Taux livraison (li salaw)', '=IFERROR(B' + r + '/(B' + r + '+B' + (r + 1) + '),0)'],
     ['', ''], ['Mazal ma 3ayytna lihom', '=COUNTIFS(Clients!A:A,"0*",' + I + ',"")']);
-  L.forEach((x, i) => { const n = 5 + i; st.getRange(n, 1).setValue(x[0]); if (x[1]) st.getRange(n, 2).setFormula(x[1]).setNumberFormat(x[0].startsWith('Taux') ? '0.0%' : '0'); });
-  st.getRange(1, 1, 4 + L.length, 1).setFontWeight('bold'); st.setColumnWidth(1, 240); st.setColumnWidth(2, 120); st.setTabColor('#999999');
+  L.forEach((x, i) => { const n = 5 + i; st.getRange(n, 1).setValue(x[0]); if (x[1]) st.getRange(n, 2).setFormula(fx_(x[1])).setNumberFormat(x[0].startsWith('Taux') ? '0.0%' : '0'); });
+  st.setHiddenGridlines(true); const al = st.getRange(1, 1, 4 + L.length, 2); al.setFontFamily(T.font).setFontSize(12).setFontColor(T.navy).setFontWeight('bold').setVerticalAlignment('middle');
+  L.forEach((x, i) => { const g = st.getRange(5 + i, 1, 1, 2); if (x[0] && !x[1]) daHead_(g); else if (x[0]) g.setBackground(i % 2 ? '#ffffff' : T.cream); });
+  st.getRange(1, 2, 4 + L.length, 1).setHorizontalAlignment('center'); st.setRowHeights(1, 4 + L.length, 30); st.setColumnWidth(1, 270); st.setColumnWidth(2, 130); st.setTabColor(T.orange);
 }
