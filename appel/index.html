@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Appel</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#1d1d1f}
+b{font-size:34px;letter-spacing:1px}a{display:block;width:min(320px,84vw);padding:22px 0;border-radius:16px;text-align:center;font-size:22px;font-weight:600;text-decoration:none;color:#fff}
+#t{background:#1e8e3e}#w{background:#128c7e;font-size:18px;padding:16px 0}p{color:#5f6368;margin:0}@media(prefers-color-scheme:dark){body{background:#111417;color:#f2f2f2}p{color:#a9afb5}}</style></head>
+<body><b id="n"></b><a id="t">Appeler</a><a id="w">WhatsApp</a><p id="m">Mlli tsali, rj3i l sheet.</p>
+<script>
+function go(){var n=location.hash.replace(/\D/g,'');var ok=/^0[5-8]\d{8}$/.test(n);
+document.getElementById('n').textContent=ok?n.replace(/(\d\d)(?=\d)/g,'$1 '):'';
+['t','w'].forEach(function(i){document.getElementById(i).style.display=ok?'':'none'});
+if(!ok){document.getElementById('m').textContent='Nmra ghalta.';return}
+document.getElementById('t').href='tel:'+n;document.getElementById('w').href='https://wa.me/212'+n.slice(1);location.href='tel:'+n}
+addEventListener('hashchange',go);go();
+</script></body></html>
