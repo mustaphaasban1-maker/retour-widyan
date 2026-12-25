@@ -91,7 +91,7 @@ function handle_(p) {
     const who = u.name;
     if (p.action === 'login') return { ok: true, name: who, admin: u.admin };
     if (p.action === 'list') { const l = list_(who); l.codes = l.items.filter(i => !i.ok).map(i => i.t); if (!u.admin) l.items = []; return Object.assign({ ok: true, name: who, admin: u.admin }, l); }
-    if (p.action === 'scan') { CUR_BON = String(p.bon || ''); return scan_(p.code, who, !!p.force); }
+    if (p.action === 'scan') { CUR_BON = String(p.bon || ''); return scan_(p.code, who, !!p.force, String(p.pick || '')); }
     if (p.action === 'bonOpen') return bonOpen_(who, p.total, p.ref, p.qr, p.date);
     if (p.action === 'bonAdd') return bonAdd_(who, String(p.bon || ''), p.total, p.ref, p.date);
     if (p.action === 'bonClose') return bonClose_(who, String(p.bon || ''));
@@ -314,9 +314,46 @@ function bonsRecent_() {
 }
 
 /* ---------------- Scan ---------------- */
+// COLIIX: code dyal QR = 7rouf (l mdina) + 9..13 ra9m + 7rouf. Machi Digylog (S.......X)
+const CX_RX = /(?:^|[^A-Z0-9])((?!TK)[A-Z]{2,5}\d{9,13}[A-Z]{1,3})(?![A-Z0-9])/;
+const isCx_ = c => CX_RX.test(c);
+// Commandes COLIIX li mazal ma salawch f Digylog (COLIIX ma 3ndouch tracking temma): mktoub fiha "coliix", wla bla tracking mn ktar mn 2 iyam (machi Agadir)
+function cxOpen_(V, now) {
+  const out = []; let day = null;
+  V.forEach((r, i) => {
+    const g = k => String(r[k] == null ? '' : r[k]).trim();
+    const d = g(0).match(/Date:\s*(\d{2})\/(\d{2})\/(\d{4})/); if (d) { day = new Date(+d[3], +d[2] - 1, +d[1]); return; }
+    if (!g(4) || /^livr/i.test(g(10)) || RCVD_RX.test(g(9)) || /S[0-9A-F]{7}[A-Z]/i.test(g(11))) return;
+    const mark = /coliix/i.test(g(8) + ' ' + g(10) + ' ' + g(11)), old = day && now - day > 2 * 864e5;
+    if (!mark && (!old || /agadir/i.test(g(9)))) return;
+    out.push({ r: i + 2, tel: g(4).replace(/\D/g, '').replace(/^212/, '').replace(/^0+/, ''), c: g(3), v: g(6), a: g(1), p: r[7], d: day ? ('0' + day.getDate()).slice(-2) + '/' + ('0' + (day.getMonth() + 1)).slice(-2) : '', s: g(9) });
+  });
+  out.forEach(x => { x.t4 = x.tel.slice(-4); x.k = [x.t4, x.p, x.d, x.c].join('|'); });
+  return out;
+}
+function cxScan_(code, pick, who, log) {
+  if (pick === 'none') {
+    logScan_(log, { code: code }, '❌ Ma kaynach', who, '', 'COLIIX: ma kaynch f lista');
+    return { ok: true, res: 'nf', code: code, msg: 'Tsjjel bli ma kaynch f lista' };
+  }
+  const sh = SpreadsheetApp.openById(NEW_ID).getSheetByName('Digylog');
+  const L = cxOpen_(sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 12).getValues().map(r => { if (r[0] instanceof Date) r[0] = ''; return r; }), new Date());
+  if (!pick) return { ok: true, res: 'cx', code: code, list: L.map(x => ({ c: x.c, v: x.v, a: x.a, p: x.p, d: x.d, t4: x.t4, k: x.k })),   // staff: ghir akher 4 ar9am dyal nmra
+    msg: 'Khtar l client li mktoub 3la l colis' };
+  // pick = x.k: n3awdo nl9aw ster (y9der ykoun t7errek)
+  const hit = L.filter(x => x.k === pick);
+  if (hit.length !== 1) return { ok: true, res: 'busy', code: code, msg: 'Lista tbeddlat, 3awd scan' };
+  const x = hit[0], info = { code: code, c: x.c, v: x.v, a: x.a, p: x.p, where: 'Digylog' };
+  if (String(sh.getRange(x.r, 5).getValue()).replace(/\D/g, '').replace(/^212/, '').replace(/^0+/, '') !== x.tel) return { ok: true, res: 'busy', code: code, msg: 'Str t7errek, 3awd scan' };
+  sh.getRange(x.r, 10).setValue('Retour reçu');
+  logScan_(log, info, '✅ Retour reçu', who, 'Digylog J' + x.r, 'COLIIX');
+  return Object.assign({ ok: true, res: 'ok', msg: 'Retour reçu ✔' }, info);
+}
+
 function parseCode_(raw) {
   const s = String(raw || '').toUpperCase().replace(/\s+/g, ' ').trim();
   if (!s) return '';
+  const cx = s.match(CX_RX); if (cx) return cx[1];                                // COLIIX: KDS12261588262IW
   const m = s.match(/(?:^|[^A-Z0-9])(S[A-Z0-9]{8})(?![A-Z0-9])/g);
   if (m) return m[m.length - 1].replace(/^[^A-Z0-9]/, '');
   const parts = s.split(/\s*-\s*|\//).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
@@ -335,7 +372,7 @@ function findRow_(sheet, col, code) {
   return 0;
 }
 
-function scan_(raw, who, force) {
+function scan_(raw, who, force, pick) {
   const code = parseCode_(raw);
   if (!code) return { ok: true, res: 'bad', msg: 'Code ma t9rach — 3awd scan' };
 
@@ -352,6 +389,8 @@ function scan_(raw, who, force) {
       return { ok: true, res: 'dup', code: code, c: String(pr[2]), v: String(pr[3]),
         msg: 'Deja tscanat ' + Utilities.formatDate(pr[0], 'Africa/Casablanca', 'dd/MM HH:mm') + ' — ' + pr[7] };
     }
+
+    if (isCx_(code)) return cxScan_(code, pick, who, log);
 
     const nss = SpreadsheetApp.openById(NEW_ID);
     const tabs = [

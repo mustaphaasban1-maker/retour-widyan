@@ -175,6 +175,12 @@ body.is-admin nav button.stf{display:none}
 .sheet .det span{color:var(--ink3)}.sheet .det b{text-align:right;font-weight:600}
 .sheet .row{display:flex;gap:10px;margin-top:16px}
 .sheet .row .btn{flex:1}
+.cxl{max-height:52vh;overflow:auto;margin-top:10px;border-radius:12px;background:var(--card2)}
+.cxl button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cxl button:last-child{border-bottom:0}
+.cxl b{font-weight:600;font-size:16px;text-align:left}
+.cxl span{font-weight:600}
+.cxl small{color:var(--ink2);font-size:13px}
 .lbl{display:block;margin:14px 2px 0;font-size:13px;font-weight:600;color:var(--ink2)}
 .fld{display:block;width:100%;margin-top:6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);color-scheme:dark;color:var(--ink);padding:13px 14px;outline:none;font-family:inherit}
 .fld:focus{border-color:var(--gold)}
@@ -517,6 +523,7 @@ $('#q').oninput = renderList;
 /* ---------- parse ---------- */
 function parseCode(raw){
   const s = String(raw||'').toUpperCase().replace(/\s+/g,' ').trim(); if(!s) return '';
+  const cx = s.match(/(?:^|[^A-Z0-9])((?!TK)[A-Z]{2,5}\d{9,13}[A-Z]{1,3})(?![A-Z0-9])/); if(cx) return cx[1]; // COLIIX
   const m = s.match(/(?:^|[^A-Z0-9])(S[A-Z0-9]{8})(?![A-Z0-9])/g);
   if(m) return m[m.length-1].replace(/^[^A-Z0-9]/,'');
   const parts = s.split(/\s*-\s*|\//).map(x=>x.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
@@ -588,7 +595,23 @@ async function sendScan(raw, code, tries, bonObj){
     beep('nf'); busy=true; showRes('err',{code,msg:'Ma tsjjlatch (internet) — 3awd scan'});
   }
 }
-async function doScan(raw, force){
+/* COLIIX: code dyalhom ma kaynch f sheet -> staff kaykhtar l client li mktoub 3la l'étiquette */
+function pickCx(raw, code, list){
+  beep('warn');
+  sheetOpen(`<h3>Colis COLIIX</h3><div class="msg">Chno smiya li mktouba 3la l colis?</div>
+    <div class="cxl">${list.map((x,i)=>`<button type="button" data-i="${i}"><b dir="auto">${esc(noEmo(x.c))}</b><span>${dh(x.p)}</span><small><bdi>${esc(x.v)}</bdi>${x.t4?', ...'+esc(x.t4):''}</small><small>${esc(x.d)}</small></button>`).join('')||'<div class="empty">Ma kayn 7ta commande COLIIX mefto7a.</div>'}</div>
+    <div class="msg">${esc(code)}</div>
+    <div class="row"><button class="btn ghost" id="cxNo" type="button">Ma kaynch hna</button><button class="btn ghost" id="cxX" type="button">Annuler</button></div>`);
+  $('#cxX').onclick = ()=>{ lastCode=''; closeRes(); };
+  $('#cxNo').onclick = ()=>doScan(raw, false, 'none');
+  document.querySelectorAll('.cxl button').forEach(b=>b.onclick=()=>{ const x=list[+b.dataset.i];
+    sheetOpen(`<h3 dir="auto">${esc(noEmo(x.c))}</h3><div class="msg">T2akked: hada howa li mktoub 3la l colis?</div>
+      <div class="det"><div><span>Nmra katsali b</span><b>${esc(x.t4)}</b></div><div><span>Ville</span><b>${esc(x.v)}</b></div><div><span>Article</span><b dir="auto">${esc(noEmo(x.a))}</b></div><div><span>Prix</span><b>${dh(x.p)}</b></div><div><span>Code</span><b>${esc(code)}</b></div></div>
+      <div class="row"><button class="btn ghost" id="cxB" type="button">Rje3</button><button class="btn" id="cxY" type="button">Ah, Retour reçu</button></div>`);
+    $('#cxB').onclick = ()=>pickCx(raw, code, list);
+    $('#cxY').onclick = ()=>doScan(raw, false, x.k); });
+}
+async function doScan(raw, force, pick){
   if(!BON){ beep('bad'); toast("Zid bon de retour 9bel"); return; }
   const code = parseCode(raw);
   if(!code){ beep('bad'); showRes('bad',{msg:'3awd scan'}); return; }
@@ -602,11 +625,13 @@ async function doScan(raw, force){
     Q.then(()=>{ clearTimeout(doScan._r); doScan._r=setTimeout(refresh, 4000); });
     return;
   }
+  if(pick) $('#res').classList.remove('on');
   busy = true;
   $('#cell').classList.add('checking');
   try{ await Q;
-    const r = await api({action:'scan', code: raw, force: !!force, bon: BON?BON.id:''});
+    const r = await api({action:'scan', code: raw, force: !!force, pick: pick||'', bon: BON?BON.id:''});
     $('#cell').classList.remove('checking');
+    if(r.ok && r.res==='cx'){ pickCx(raw, code, r.list||[]); return; }
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
     beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
@@ -831,7 +856,7 @@ function avFor(n){ n=String(n||'').trim().toLowerCase(); if(!n||n==='—') retur
   new MutationObserver(up).observe(el,{childList:true,characterData:true,subtree:true}); up(); })();
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261225180036';
+const APP_V = '20261225210835';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
