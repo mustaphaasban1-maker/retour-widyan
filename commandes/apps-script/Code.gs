@@ -696,13 +696,13 @@ function svSend_(names, head, body) {
   if (!ids.length) return false;
   return osPost_(key, { include_subscription_ids: ids }, head, body, 'suivi', 'SV_LAST');
 }
-// Kol d9i9a, 10:00 -> 17:30, bla l 7ed
+// Kol d9i9a, 10:00 -> 18:30, bla l 7ed
 function svNotif_() {
   const tz = 'Africa/Casablanca', d = new Date(), hm = Utilities.formatDate(d, tz, 'HH:mm');
-  if (hm < '10:00' || hm > '17:30' || Utilities.formatDate(d, tz, 'u') === '7') return;
+  if (hm < '10:00' || hm > '18:30' || Utilities.formatDate(d, tz, 'u') === '7') return;
   const P = PropertiesService.getScriptProperties(); if (!P.getProperty('SV_SUBS')) return;
   let S = {}; try { S = JSON.parse(P.getProperty('SV_STATE') || '{}'); } catch (e) {}
-  if (hm >= '17:00' && S.end === Utilities.formatDate(d, tz, 'yyyy-MM-dd')) return;
+  if (hm >= '18:00' && S.end === Utilities.formatDate(d, tz, 'yyyy-MM-dd')) return;
   const r = svStep_(S, svRows_().rows, Utilities.formatDate(d, tz, 'yyyy-MM-dd'), hm, d.getTime(), svCtl_);
   P.setProperty('SV_STATE', JSON.stringify(r.S));
   const adm = Object.values(pins_()).filter(pinIsAdmin_).map(pinName_);
@@ -716,11 +716,11 @@ function svStep_(S, rows, day, hm, now, ctl) {
   if (S.day !== day) {
     if (!rows.length) return { S: S, out: out };
     S = { day: day, red: {} }; Object.keys(red).forEach(k => { S.red[k] = { t: now }; });
-    if (hm < '17:00') { const a = n(/^🔴/), b = n(/^📅/), c = n(/^🟠/), e = n(/^🟡/), f = n(/^⚫/);
+    if (hm < '18:00') { const a = n(/^🔴/), b = n(/^📅/), c = n(/^🟠/), e = n(/^🟡/), f = n(/^⚫/);
       out.push({ to: 'z', h: '☀️ ' + (a + b + c + e + f) + ' commande khasshom khedma lyouma', b: '🔴 ' + a + '   📅 ' + b + '   🟠 ' + c + '   🟡 ' + e + (f ? '   ⚫ ' + f : '') + '\nBday b 🔴, w mn b3d 📅.' }); }
     return { S: S, out: out };
   }
-  if (hm < '17:00') {
+  if (hm < '18:00') {
     const fresh = Object.keys(red).filter(k => !S.red[k]), late = Object.keys(red).filter(k => S.red[k] && !S.red[k].r && now - S.red[k].t >= 2 * 36e5);
     Object.keys(S.red).forEach(k => { if (red[k]) delete S.red[k].g; else if (S.red[k].g) delete S.red[k]; else S.red[k].g = 1; });   // khass tghib jouj mrat (page kattjedded)
     fresh.forEach(k => { S.red[k] = { t: now }; }); late.forEach(k => { S.red[k].r = 1; });
