@@ -81,7 +81,14 @@ function sjRows_(dig, log, now) {
     const t = slT_(v[11]), p = sjP_(v[4]);
     const L = /\d/.test(t) ? (by[t + '|' + p] || by[t + '|' + sjN_(v[3])]) : by['P' + p];
     const steps = L ? String(L[6]).split('→').map(x => x.trim()).filter(Boolean) : [];
-    const act = L ? sjT_(L[1], now) : null, chg = sjT_(v[12], now);
+    let act = L ? sjT_(L[1], now) : null, last = L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal'; const chg = sjT_(v[12], now);
+    // STATUS f Digylog howa l 7a9: ila Log fih akher status mkhtalef (chi 7ed rejje3 STATUS bla ma ytsjjel) -> nakhdo l mra li dart fiha had STATUS
+    const st0 = x => sjN_(sjS_(x));
+    if (L && v[9] && st0(L[7]) !== st0(v[9])) {
+      const m = steps.filter(x => st0(x.replace(/^\d{1,2}\/\d{1,2}\s*/, '')) === st0(v[9])).pop(), dd = m && (m.match(/^\d{1,2}\/\d{1,2}/) || [])[0];
+      if (dd) act = sjT_(dd, now) || act;
+      last = (dd ? dd + ' · ' : '') + sjS_(v[9]);
+    }
     const isP = /^pas de r/.test(j), isR = /reporter|voyage|d.argent|^client int/.test(j), isL0 = /livreur/.test(j);
     let tries = 0;
     for (let q = steps.length - 1; q >= 0 && /pas de r/i.test(steps[q]); q--) tries++;
@@ -148,7 +155,7 @@ function sjRows_(dig, log, now) {
       else if (lt(chg) > 24) { who = 'Z'; why = (/programm/.test(k) ? 'Programmée mn ' : 'Livreur ejjelha mn ') + (v[12] || '?') + ' w ma tktb walo'; }
     } else if (g === 6) { who = 'C'; why = 'Client ejjel'; }
     else if (g === 7) { who = 'R'; why = home ? 'Retournée w ma tscannatch' : 'Raj3a'; }
-    out.push({ rt: rt, liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: L ? L[1] + ' · ' + sjS_(L[7]) : 'Walo mazal' });
+    out.push({ rt: rt, liv: g === 4 && isL, who: who, why: why, key: /\d/.test(t) ? t : 'P' + p, g: g, due: due, act: act, chg: chg, what: what, row: i + 2, tries: tries, v: v, last: last });
   });
   const ts = d => d ? d.getTime() : 0, o4 = x => x.g === 4 ? sjY_(x.what)[0] : 0;                // 🟡: kol sabab majmou3
   return out.sort((a, b) => a.g - b.g || o4(a) - o4(b) || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
