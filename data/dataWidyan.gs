@@ -138,7 +138,7 @@ function daNext_(n, here) {
   const q = daSh_(DA.QU); let ptr = Number(q.getRange('A1').getValue()) || 2; const end = q.getLastRow(), list = [];
   while (list.length < n && ptr <= end) {
     const w = Math.min(n - list.length + 5, end - ptr + 1), v = q.getRange(ptr, 1, w, K.hist + 1).getValues();
-    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p)) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i] }); } }
+    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p)) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i], q: ptr - 1 }); } }
   }
   return { list: list, ptr: ptr };
 }
@@ -160,10 +160,19 @@ function daQueue_() {
   rows.forEach(r => { r[0] = "'0" + daPh_(r[0]); });
   qs.clearContents(); if (rows.length) qs.getRange(2, 1, rows.length, K.hist + 1).setValues(rows);
   qs.getRange('A1').setNumberFormat('0').setValue(2);
+  daTel_(qs, 2, QC, rows.map(r => daPh_(r[0])));
 }
 
-// 📞 = appel direct (tel:). HYPERLINK ma kat9belch tel:, donc kan7ettoh f texte dyal l case
-function daCall_(p) { const b = SpreadsheetApp.newRichTextValue().setText(p ? '📞' : ''); return p ? b.setLinkUrl('tel:+212' + p).build() : b.build(); }
+// 📞 = appel direct (tel:). SpreadsheetApp ma kay9belch link tel:, ghir Sheets API (service "Sheets").
+// onEdit ma y9derch ykhdem b l'API -> kanwejjdo l'icon mn 9bel f _Queue (colonne U), w daWrite_ katcopih.
+const QC = 21;
+function daTel_(sh, row, col, phones) {
+  if (!phones.length) return;
+  const cell = p => p ? { userEnteredValue: { stringValue: '📞' }, userEnteredFormat: { horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', textFormat: { fontSize: 20, link: { uri: 'tel:+212' + p } } } } : {};
+  SpreadsheetApp.flush();
+  Sheets.Spreadsheets.batchUpdate({ requests: [{ updateCells: { start: { sheetId: sh.getSheetId(), rowIndex: row - 1, columnIndex: col - 1 }, rows: phones.map(p => ({ values: [cell(p)] })),
+    fields: 'userEnteredValue,userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat' } }] }, SpreadsheetApp.getActive().getId());
+}
 function daWrite_(sh, row, list) {
   const x = q => '"' + String(q).replace(/"/g, '') + '"';
   const vals = list.map(o => {
@@ -178,7 +187,8 @@ function daWrite_(sh, row, list) {
   sh.getRange(row, 1, vals.length, AW).setValues(vals);
   const f = (c, fn) => sh.getRange(row, c, list.length, 1).setFormulas(list.map(o => [o ? fx_(fn(daPh_(o.v[K.ph - 1]))) : '']));
   f(A.tel, p => '=HYPERLINK(' + x(DA.TEL + '0' + p) + ',' + x('0' + p) + ')');
-  sh.getRange(row, A.call, list.length, 1).setRichTextValues(list.map(o => [daCall_(o ? daPh_(o.v[K.ph - 1]) : '')]));
+  const qs = daSh_(DA.QU);
+  list.forEach((o, i) => { const c = sh.getRange(row + i, A.call); if (o && o.q) qs.getRange(o.q, QC).copyTo(c); else c.clearContent(); });
   f(A.waL, p => '=HYPERLINK(' + x('https://wa.me/212' + p) + ',"💬 WhatsApp")');
 }
 
@@ -460,11 +470,11 @@ function daMaj() {
       sh.getRange(3, 2, 1, 2).setValues([['Nmra', 'Appel']]);
       [125, 115, 55].forEach((x, i) => sh.setColumnWidth(i + 1, x));
     }
-    const g = sh.getRange(A0, A.call, DA.N, 1), ph = sh.getRange(A0, A.ph, DA.N, 1).getValues();
-    g.setFontSize(20).setHorizontalAlignment('center').setVerticalAlignment('middle').setRichTextValues(ph.map(r => [daCall_(daPh_(r[0]))]));
+    daQueue_();
+    daTel_(sh, A0, A.call, sh.getRange(A0, A.ph, DA.N, 1).getValues().map(r => daPh_(r[0])));
     daLigne_(sh);
   } finally { lock.releaseLock(); }
-  Logger.log('ok ' + sh.getRange(A0, A.call).getRichTextValue().getLinkUrl());
+  Logger.log('ok');
 }
 function daLookConf_() {
   const sh = daSh_(DA.CF);
