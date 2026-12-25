@@ -143,10 +143,10 @@ function daDone_(v) {
 
 // l jayin mn _Queue (A1 = ster li jay; A..S = client, T = ster dyalo f Clients)
 function daNext_(n, here) {
-  const q = daSh_(DA.QU); let ptr = Number(q.getRange('A1').getValue()) || 2; const end = q.getLastRow(), list = [];
+  const q = daSh_(DA.QU); let ptr = Number(q.getRange('A1').getValue()) || 2; const end = q.getLastRow(), list = []; let B = {}; try { B = JSON.parse(CacheService.getScriptCache().get('busyL') || '{}'); } catch (x) {}
   while (list.length < n && ptr <= end) {
     const w = Math.min(n - list.length + 5, end - ptr + 1), v = q.getRange(ptr, 1, w, K.hist + 1).getValues();
-    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p)) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i] }); } }
+    for (let i = 0; i < w && list.length < n; i++) { ptr++; const p = daPh_(v[i][0]); if (p && !here.has(p) && !B[p]) { here.add(p); list.push({ r: Number(v[i][K.hist]), v: v[i] }); } }
   }
   return { list: list, ptr: ptr };
 }
@@ -337,12 +337,27 @@ function daApi_(p) {
   const u = daUser_(p.t); if (!u) return { ok: false, err: 'token' };
   const lk = fn => { const l = LockService.getScriptLock(); if (!l.tryLock(25000)) return { ok: false, err: 'busy' }; try { return fn(); } finally { l.releaseLock(); } };
   if (p.action === 'list') return Object.assign({ ok: true, name: u.name, admin: u.admin, rows: daRows_(), cmds: daCmds_(), day: daCount_() }, p.v ? { villes: daSh_(DA.VI).getRange(1, 1, Math.max(1, daSh_(DA.VI).getLastRow()), 1).getValues().map(r => daS_(r[0])).filter(Boolean) } : {});
+  if (p.action === 'chk') return daCheck_(p.ps, lk);
   if (p.action === 'save') return lk(() => daAppSave_(p));
   if (p.action === 'wa') return lk(() => daAppWa_(daPh_(p.p)));
   if (p.action === 'day') return Object.assign({ ok: true }, daDayList_());
   if (p.action === 'cmd') return lk(() => daAppCmd_(p));
   if (p.action === 'send') { daEnvoyer(); return { ok: true, cmds: daCmds_() }; }
   return { ok: false, err: 'action' };
+}
+// Wach chi client f l'100 dar commande daba (Facebook, Mariam...)? 9raya dyal Orders / Send / Digylog mrra wa7da l l'100 kamlin, 20 s f memoire.
+function daBusyNow_() {
+  const c = CacheService.getScriptCache(); let j = c.get('busy');
+  if (!j) { j = JSON.stringify(daBusy_(SpreadsheetApp.openById(DA.NEW))); c.put('busy', j, 20); c.put('busyL', j, 7200); }   // busyL: daNext_ (7ta mn onEdit) ma kay3tich client 3ndo commande
+  return JSON.parse(j);
+}
+function daCheck_(ps, lk) {
+  const B = daBusyNow_(), gone = {}, sh = daSh_(DA.AP), ph = x => daPh_(x);
+  (Array.isArray(ps) ? ps.slice(0, 200) : []).map(ph).forEach(p => { if (p && B[p]) gone[p] = B[p]; });
+  const drop = sh.getRange(A0, A.ph, DA.N, 1).getValues().map(r => ph(r[0])).filter(p => p && B[p]);
+  let next = [];
+  if (drop.length) { const r = lk(() => { daWork_(sh, 0, -1, false, new Set(drop)); return { n: NEXT.map(daNew_) }; }); next = r.n || []; }
+  return { ok: true, gone: gone, next: next };
 }
 function daItem_(p, name, city, type, lp, n, ld, adr, hist, wa) { return { p: p, n: daS_(name), c: daS_(city), ty: daS_(type), lp: daS_(lp), k: Number(n) || 0, ld: daF_(ld), a: daS_(adr), h: daS_(hist), w: wa ? 1 : 0 }; }
 function daRows_() {

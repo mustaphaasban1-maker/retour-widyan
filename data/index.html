@@ -33,6 +33,9 @@ header .in{display:flex;align-items:center;gap:12px}
 main{padding:0 20px calc(env(safe-area-inset-bottom) + 92px)}
 
 /* client */
+.gone{margin:2px 0 10px;padding:14px 16px;border-radius:14px;background:#FFF3E0;color:#7A4300}
+.gone b{display:block;font-size:17px}
+.gone .btn{margin-top:12px;min-height:50px;font-size:16px}
 .who{padding:2px 0 0}
 .who h1{margin:0;font-size:29px;line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
 .who .ct{margin:2px 0 0;font-size:16.5px;color:var(--ink2);display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
@@ -215,25 +218,31 @@ addEventListener('pagehide',()=>{ keep(); }); addEventListener('online',()=>flus
 let busy=false;
 function loadSoon(){ clearTimeout(loadSoon.t); loadSoon.t=setTimeout(load,600); }
 async function load(){ if(!PIN||busy) return; busy=true;
-  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); ROWS=r.rows.filter(x=>!p.has(x.p)); CMDS=r.cmds; DAY={n:r.day.n+OUT.length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
-      if(!ROWS.some(x=>x.p===CUR)) CUR=(ROWS[0]||{}).p||''; LOADED=true; ERR=''; keep(); if(!document.querySelector('main input:focus')) draw(); }
+  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); const now=cur(), at=ROWS.indexOf(now); ROWS=r.rows.filter(x=>!p.has(x.p)); if(LOADED&&now&&!p.has(now.p)){ const n=ROWS.find(x=>x.p===now.p); if(n) n.g=now.g; else { ROWS.splice(Math.min(at,ROWS.length),0,now); } } CMDS=r.cmds; DAY={n:r.day.n+OUT.length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
+      if(!ROWS.some(x=>x.p===CUR)) CUR=(ROWS[0]||{}).p||''; const first=!LOADED; LOADED=true; ERR=''; keep(); if(first) setTimeout(check,50); if(!document.querySelector('main input:focus')) draw(); }
     else if(r.err!=='busy') ERR='Ma tcharjatch. Kan3awed.'; }
   catch(e){ ERR='Ma kaynch internet.'; }
   busy=false; if(ERR&&!ROWS.length) draw(); }
 let ERR='';
+// check: wach li 9eddamha (w li jayin) daro commande f had l w9t. Mn wra, ma kay3ettelha 3la walo.
+let CK=0, ck=false;
+async function check(){ if(!PIN||ck||!LOADED||!ROWS.length||Date.now()-CK<15000) return; ck=true; CK=Date.now();
+  try{ const r=await api({action:'chk',ps:ROWS.map(x=>x.p)}); if(r.ok){ const c=cur(), was=c&&c.g; ROWS.forEach(x=>{ x.g=r.gone[x.p]||''; }); ROWS=ROWS.filter(x=>!x.g||x===c); (r.next||[]).forEach(n=>{ if(!ROWS.some(z=>z.p===n.p)&&!OUT.some(z=>z.p===n.p)) ROWS.push(n); }); keep();
+      if(c&&c.g&&!was){ if(V==='a'&&!document.querySelector('main input:focus')){ draw(); scrollTo(0,0); } if(document.documentElement.classList.contains('pg')||document.querySelector('main input:focus')) toast(c.n+' 3ndo commande daba f '+c.g); } } }
+  catch(e){} ck=false; }
 
 /* chacha */
 function nav(){ const un=CMDS.filter(c=>c.e.indexOf('✅')!==0).length;
   $('#nav').innerHTML=[['a','Appels',IC.tel,0],['c','Commandes',IC.cmd,un],['d','Lyoum',IC.day,0]].map(t=>`<button data-v="${t[0]}" aria-current="${V===t[0]}">${t[2]}${t[1]}${t[3]?`<em>${t[3]}</em>`:''}</button>`).join('');
   $('#day').innerHTML=`<b>${DAY.n}</b> appels lyoum, <b>${DAY.ok}</b> commandes`; }
 $('#nav').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; V=b.dataset.v; draw(); scrollTo(0,0); if(V==='d') loadDay(); if(V==='c') load(); };
-function draw(){ nav(); offl(); $('#v').innerHTML = V==='a'?client():V==='c'?cmds():today(); }
+let SEEN=''; function draw(){ if(V==='a'&&CUR!==SEEN){ SEEN=CUR; setTimeout(check,50); } nav(); offl(); $('#v').innerHTML = V==='a'?client():V==='c'?cmds():today(); }
 const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 const bought=x=>x.k?`Chra ${x.k} ${x.k>1?'marrat':'mrra'}`:(x.ty||'Client 9dim');
 const resB=()=>`<div class="res"><button class="ok" data-r="ok">Commande</button><button data-r="pdr">Pas de réponse</button><button data-r="rap">À rappeler</button><button data-r="sat">Satisfait, pas maintenant</button><button data-r="non">Pas intéressé</button><button class="no" data-r="err">Numéro erroné</button><button class="no" data-r="stop">Ne plus appeler</button><button data-r="aut" style="grid-column:1/-1;min-height:48px">Autre (ktbi sbab f note)</button></div>`;
 function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client','Ghadi yjiw clients jdad mn b3d chwiya.'):empty(ERR||'Kaytcharja','Tsennay chi tawani.');
   CUR=x.p; const i=ROWS.indexOf(x), h=x.h?x.h.split('\n').slice(0,3):[];
-  return `<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
+  return `${x.g?`<div class="gone" role="alert"><b>3ndo commande daba</b>Deja f ${esc(x.g)}. Ma t3ayytich lih.<button class="btn" data-m="1">Li mor mno</button></div>`:''}<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
   <div class="buy"><b>${esc(bought(x))}${x.ld?`, akher mrra ${esc(x.ld)}`:''}</b>${x.lp?`<span dir="auto">${esc(x.lp)}</span>`:''}${x.a?`<span dir="auto">${esc(x.a)}</span>`:''}</div>
   <div class="tel"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
   ${x.w?'<p class="num">WhatsApp tsift</p>':''}
@@ -247,7 +256,7 @@ $('#v').addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!
   if(b.id==='wa'){ const x=cur(); x.w=1; keep(); api({action:'wa',p:x.p},true).catch(()=>{}); return; }
   if(b.dataset.r) return pick(cur(),b.dataset.r,NOTE);
   if(b.dataset.m==='l') return list();
-  if(b.dataset.m){ const i=ROWS.indexOf(cur()); CUR=ROWS[(i+ +b.dataset.m+ROWS.length)%ROWS.length].p; NOTE=''; keep(); draw(); scrollTo(0,0); return; }
+  if(b.dataset.m){ const i=ROWS.indexOf(cur()); const y=ROWS[i], z=ROWS[(i+ +b.dataset.m+ROWS.length)%ROWS.length]; if(y.g&&z!==y) ROWS.splice(i,1); CUR=z.p; NOTE=''; keep(); draw(); scrollTo(0,0); return; }
   if(b.dataset.c) return editC(CMDS[+b.dataset.c]);
   if(b.id==='env') return sendC();
   if(b.dataset.d) return fix(TODAY.items[+b.dataset.d]); });
@@ -310,11 +319,11 @@ function fix(x){ if(!x) return; if(CMDS.some(c=>c.p===x.p&&sent(c)&&c.d===iso(ne
   $('#pg .res').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b) pick(x,b.dataset.r,$('#fn').value,x); }; }
 
 $('#me').onclick=()=>{ open_(`<bdi>${esc(store.get('dw_name')||'')}</bdi>`,`<p class="sub">Data, Widyan Ljanna</p><button class="btn s" id="out" style="color:var(--bad)">Khrej mn l compte</button>`); $('#out').onclick=()=>{ if(OUT.length) return toast('Tsennay: kaynin natijat mazal ma tsifto'); if(confirm('Bghiti tkhrji? Ghadi ykhassek PIN mrra khra.')) logout(); }; };
-function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().charAt(0).toUpperCase(); OUT.forEach(o=>delete o.busy); draw(); load(); flush(); clearInterval(start.i); start.i=setInterval(()=>{ if(!document.hidden&&!UN) load(); },90000); }
+function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().charAt(0).toUpperCase(); OUT.forEach(o=>delete o.busy); draw(); load(); flush(); clearInterval(start.i); start.i=setInterval(()=>{ if(!document.hidden&&!UN) load(); },90000); clearInterval(start.k); start.k=setInterval(()=>{ if(!document.hidden) check(); },30000); }
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261225233912';
+const APP_V = '20261225234911';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
