@@ -85,6 +85,7 @@ function handle_(p) {
     if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
     if (p.action === 'data') { if (p.fresh) CacheService.getScriptCache().remove('data'); return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
     if (p.action === 'ship') { const r = shipSet_(u, String(p.sk || ''), p.on !== false && p.on !== 0); if (!r.ok) return r; return Object.assign({ ok: true, name: u.name, admin: u.admin, canShip: canShip_(u) }, data_()); }
+    if (/^sv/.test(p.action || '')) return svHandle_(p, u);                       // 📞 app Suivi (ghir Zineb w admin)
     if (/^admin/.test(p.action || '') && !u.admin) return { ok: false, err: 'admin' };
     if (p.action === 'adminStaff') return { ok: true, staff: staff_() };
     if (p.action === 'adminAnalyse') { if (p.fresh) CacheService.getScriptCache().remove('analyse'); return Object.assign({ ok: true }, analyse_()); }
@@ -352,26 +353,33 @@ function events_() {                                          // tbeddlat / tann
   let ev = []; try { ev = JSON.parse(PropertiesService.getScriptProperties().getProperty('EVENTS') || '[]'); } catch (e) {}
   return ev.filter(x => x.day === today);
 }
+// Telephones dyal app Suivi (tag suivi) ma kaywesselhomch notifications dyal Commandes
 function osSend_(key, head, body) {
+  if (PropertiesService.getScriptProperties().getProperty('SV_SUBS')) {
+    if (osPost_(key, { filters: [{ field: 'tag', key: 'suivi', relation: 'not_exists' }] }, head, body, 'commandes', 'OS_LAST')) return true;
+  }
+  return osPost_(key, { included_segments: ['Total Users'] }, head, body, 'commandes', 'OS_LAST');
+}
+function osPost_(key, target, head, body, page, log) {
   const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Key ' + key },
-    payload: JSON.stringify({
+    payload: JSON.stringify(Object.assign({
       app_id: OS_APP, target_channel: 'push',
-      included_segments: ['Total Users'],                     // ga3 l'téléphones li daro Allow (staff dkhlo b PIN)
       headings: { en: head }, contents: { en: body },
-      url: 'https://mustaphaasban1-maker.github.io/retour-widyan/commandes/'
-    })
+      url: 'https://mustaphaasban1-maker.github.io/retour-widyan/' + page + '/'
+    }, target))
   });
   // OneSignal kayjaweb 200 7ta ila ma sift walo -> kanchoufou "errors" w kan7fdou akhir natija
   let j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
   const okk = res.getResponseCode() < 300 && j.id && !(j.errors && j.errors.length);
   if (!okk) console.error('OneSignal ma sifetch: ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
-  PropertiesService.getScriptProperties().setProperty('OS_LAST', JSON.stringify({ at: new Date().toISOString(), ok: !!okk, code: res.getResponseCode(), id: j.id || '', err: j.errors || null }));
+  PropertiesService.getScriptProperties().setProperty(log, JSON.stringify({ at: new Date().toISOString(), ok: !!okk, code: res.getResponseCode(), id: j.id || '', err: j.errors || null }));
   return okk;
 }
 // smiya b9at notifyTaghyir bach trigger l9dim ykhdem
 function notifyTaghyir() {
+  try { svNotif_(); } catch (e) { console.error('svNotif: ' + e); }         // app Suivi: ay ghalat hna ma kaywe9efch Commandes
   const key = PropertiesService.getScriptProperties().getProperty('OS_KEY'); if (!key) return;
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
   try {
@@ -639,4 +647,90 @@ function analyse_() {
     notBack: { n: notBack.length, v: notBack.reduce((s, x) => s + x.v, 0) }, alerts: al, gTxRet: Math.round(gTx * 1000) / 10 };
   try { cache.put('analyse', JSON.stringify(res), 600); } catch (e) {}
   return res;
+}
+
+
+/* ---------------- 📞 App Suivi (l 9raya + notifications) ---------------- */
+// Kat9ra "📞 Suivi lyouma" w "📊 Contrôle suivi" (deja m7soubin f NEW SHEET). Ma katkteb walo f NEW SHEET.
+const SV_USERS = ['zineb'];
+function svCan_(u) { return !!u && (u.admin || SV_USERS.indexOf(String(u.name).trim().toLowerCase()) >= 0); }
+function svHandle_(p, u) {
+  if (!svCan_(u)) return { ok: false, err: 'noaccess' };
+  if (p.action === 'svLogin') return { ok: true, name: u.name, admin: u.admin };
+  if (p.action === 'svData') return Object.assign({ ok: true, name: u.name, admin: u.admin }, svData_(), u.admin ? { ctl: svCtl_() } : {});
+  if (p.action === 'svSub') {                                                    // had telephone dar Allow
+    const id = String(p.id || ''); if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, err: 'id' };
+    const S = svSubs_(), k = String(u.name).trim().toLowerCase();
+    Object.keys(S).forEach(n => { S[n] = S[n].filter(x => x !== id); });
+    S[k] = [id].concat(S[k] || []).slice(0, 3);
+    PropertiesService.getScriptProperties().setProperty('SV_SUBS', JSON.stringify(S));
+    return { ok: true };
+  }
+  if (p.action === 'svTest') return { ok: svSend_([u.name], '✅ Notifications khddamin', 'Ahlan ' + u.name + '. Hna ghadi ywesslouk notifications dyal suivi.') };
+  return { ok: false, err: 'action' };
+}
+function svSubs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('SV_SUBS') || '{}'); } catch (e) { return {}; } }
+function svRows_() {
+  const sh = SpreadsheetApp.openById(NEW_ID).getSheetByName('📞 Suivi lyouma'), n = sh.getLastRow() - 3;
+  if (n < 1) return { at: '', rows: [] };
+  const V = sh.getRange(4, 1, n, 13).getDisplayValues(), H = V.shift().map(x => x.trim()), ix = h => H.indexOf(h);
+  const c = { w: ix('Chno khass'), c: ix('Client'), t: ix('Téléphone'), v: ix('Ville'), k: ix('Tracking'), n: ix('Note'), s: ix('Status livreur'), l: ix('Akher action Zineb'), m: ix('Mo7awalat'), a: ix('Article'), p: ix('Prix') };
+  if (c.w < 0 || c.t < 0) throw new Error('Page Suivi lyouma tbeddlat');
+  const at = (String(sh.getRange(2, 1).getDisplayValue()).match(/(\d{2}:\d{2})\s*$/) || [])[1] || '';
+  return { at: at, rows: V.filter(r => r[c.w]).map(r => { const o = {}; Object.keys(c).forEach(k => { o[k] = c[k] >= 0 ? String(r[c[k]]).trim() : ''; }); return o; }) };
+}
+function svData_() {
+  const C = CacheService.getScriptCache(), h = C.get('svdata'); if (h) return JSON.parse(h);
+  const d = svRows_(); try { C.put('svdata', JSON.stringify(d), 15); } catch (e) {}
+  return d;
+}
+function svCtl_() {
+  const V = SpreadsheetApp.openById(NEW_ID).getSheetByName('📊 Contrôle suivi').getRange(1, 1, 70, 6).getDisplayValues();
+  const num = rx => { const r = V.find(x => rx.test(x[0])); return r ? Number(r[1]) || 0 : 0; };
+  const days = V.filter(r => /^\d{2}\/\d{2}( \(lyouma\))?$/.test(r[0].trim())).map(r => ({ d: r[0].trim(), need: Number(r[1]) || 0, done: Number(r[2]) || 0, left: Number(r[3]) || 0, names: r[4], pct: r[5] }));
+  return { z: num(/Zineb$/), d: num(/Digylog$/), c: num(/Client$/), t: num(/Mochkil jdid$/), days: days };
+}
+function svSend_(names, head, body) {
+  const key = PropertiesService.getScriptProperties().getProperty('OS_KEY'), S = svSubs_(); if (!key) return false;
+  const ids = []; names.forEach(n => (S[String(n).trim().toLowerCase()] || []).forEach(i => { if (ids.indexOf(i) < 0) ids.push(i); }));
+  if (!ids.length) return false;
+  return osPost_(key, { include_subscription_ids: ids }, head, body, 'suivi', 'SV_LAST');
+}
+// Kol d9i9a, 10:00 -> 17:30, bla l 7ed
+function svNotif_() {
+  const tz = 'Africa/Casablanca', d = new Date(), hm = Utilities.formatDate(d, tz, 'HH:mm');
+  if (hm < '10:00' || hm > '17:30' || Utilities.formatDate(d, tz, 'u') === '7') return;
+  const P = PropertiesService.getScriptProperties(); if (!P.getProperty('SV_SUBS')) return;
+  let S = {}; try { S = JSON.parse(P.getProperty('SV_STATE') || '{}'); } catch (e) {}
+  if (hm >= '17:00' && S.end === Utilities.formatDate(d, tz, 'yyyy-MM-dd')) return;
+  const r = svStep_(S, svRows_().rows, Utilities.formatDate(d, tz, 'yyyy-MM-dd'), hm, d.getTime(), svCtl_);
+  P.setProperty('SV_STATE', JSON.stringify(r.S));
+  const adm = Object.values(pins_()).filter(pinIsAdmin_).map(pinName_);
+  r.out.forEach(m => svSend_(m.to === 'admin' ? adm : SV_USERS, m.h, m.b));
+}
+// Bla Google: katrj3 l 7ala jdida w l messages (bach ytjerreb)
+function svStep_(S, rows, day, hm, now, ctl) {
+  const out = [], who = x => x.c + (x.v ? ', ' + x.v : ''), n = rx => rows.filter(x => rx.test(x.w)).length;
+  const lst = (a, f) => a.slice(0, 5).map(x => '• ' + f(x)).join('\n') + (a.length > 5 ? '\n+' + (a.length - 5) + ' khrin' : '');
+  const red = {}; rows.forEach(x => { if (/^🔴/.test(x.w)) red[/\d/.test(x.k) ? x.k : x.t] = x; });
+  if (S.day !== day) {
+    if (!rows.length) return { S: S, out: out };
+    S = { day: day, red: {} }; Object.keys(red).forEach(k => { S.red[k] = { t: now }; });
+    if (hm < '17:00') { const a = n(/^🔴/), b = n(/^📅/), c = n(/^🟠/), e = n(/^🟡/), f = n(/^⚫/);
+      out.push({ to: 'z', h: '☀️ ' + (a + b + c + e + f) + ' commande khasshom khedma lyouma', b: '🔴 ' + a + '   📅 ' + b + '   🟠 ' + c + '   🟡 ' + e + (f ? '   ⚫ ' + f : '') + '\nBday b 🔴, w mn b3d 📅.' }); }
+    return { S: S, out: out };
+  }
+  if (hm < '17:00') {
+    const fresh = Object.keys(red).filter(k => !S.red[k]), late = Object.keys(red).filter(k => S.red[k] && !S.red[k].r && now - S.red[k].t >= 2 * 36e5);
+    Object.keys(S.red).forEach(k => { if (red[k]) delete S.red[k].g; else if (S.red[k].g) delete S.red[k]; else S.red[k].g = 1; });   // khass tghib jouj mrat (page kattjedded)
+    fresh.forEach(k => { S.red[k] = { t: now }; }); late.forEach(k => { S.red[k].r = 1; });
+    const F = fresh.map(k => red[k]), L = late.map(k => red[k]), st = x => x.s.split(' · ')[0];
+    if (F.length === 1) out.push({ to: 'z', h: '🔴 ' + st(F[0]) + ': ' + who(F[0]), b: (/Sl7/.test(F[0].w) ? F[0].w.replace('🔴 ', '') + ' m3a l client.' : '3ayti l client daba, 9bel ma yrje3 l colis.') + (F[0].a ? '\n' + F[0].a + (F[0].p ? ' — ' + F[0].p : '') : '') });
+    else if (F.length) out.push({ to: 'z', h: '🔴 ' + F.length + ' commandes jdad khasshom appel', b: lst(F, x => who(x) + ' — ' + st(x)) });
+    if (L.length) out.push({ to: 'z', h: '⏰ ' + (L.length === 1 ? who(L[0]) + ' mazal 🔴' : L.length + ' commandes mazal 🔴') + ' mn 2 swaye3', b: (L.length > 1 ? lst(L, who) + '\n' : '') + 'Beddli STATUS f Digylog. Ila Reporter, kteb nhar b ra9m f NOTE.' });
+  } else if (S.end !== day) {
+    S.end = day; const t = ctl().days.find(x => /lyouma/.test(x.d));
+    if (t) out.push({ to: 'admin', h: '📊 Suivi lyouma: ' + t.done + ' mn ' + t.need + ' tdaro (' + t.pct + ')', b: t.left ? 'B9aw ' + t.left + ': ' + t.names : 'Ma b9a walo ✅' });
+  }
+  return { S: S, out: out };
 }

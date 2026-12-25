@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D2A49">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suivi WL">
+<title>Suivi · Widyan Ljanna</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Tajawal:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0D2A49;--navy2:#163A61;--gold:#F1A441;--cream:#FFF8EB;--ink:#0D2A49;--ink2:#4C6078;--line:#EADFCB;--card:#fff;
+  --s1:#CF3A33;--s2:#2F74C9;--s3:#D9771C;--s4:#C79A06;--s5:#4B5563;--s6:#8A97A6;--s7:#8B7E6A;
+  --f:"Montserrat","Tajawal",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{margin:0;min-height:100vh;background:var(--cream);color:var(--ink);font:500 15px/1.45 var(--f);font-variant-numeric:tabular-nums;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 20px}
+.in{max-width:640px;margin:0 auto}
+.top{display:flex;align-items:center;gap:11px}
+.top img{width:40px;height:40px;border-radius:50%;background:#fff}
+.top b{display:block;font-size:16px;font-weight:700;line-height:1.2}
+.top small{display:block;color:#B9C7D8;font-size:12.5px}
+.top button{margin-left:auto;min-height:44px;padding:0 4px 0 12px;color:#B9C7D8;font-size:13.5px;font-weight:600}
+.big{margin-top:18px;display:flex;align-items:center;gap:12px}
+.big b{font-size:54px;font-weight:800;line-height:1;color:var(--gold);letter-spacing:-.03em}
+.big span{font-size:16px;font-weight:600;line-height:1.3}
+.st{margin-top:8px;color:#B9C7D8;font-size:13px}
+
+main{max-width:640px;margin:0 auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 28px)}
+body.adm main{padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.box{background:var(--navy2);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.box b{display:block;font-size:15px}
+.box p{margin:4px 0 0;font-size:14px;color:#D5DFEA}
+.box .btn{margin-top:12px}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;background:var(--gold);color:var(--navy);font-weight:700;font-size:15px}
+.btn:disabled{opacity:.6}
+
+.flt{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 14px;padding:2px 14px;scrollbar-width:none}
+.flt::-webkit-scrollbar{display:none}
+.flt button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#fff;border:1.5px solid var(--line);font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.flt i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.flt button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+h2{font-size:16px;font-weight:700;margin:20px 2px 9px;display:flex;align-items:center;gap:9px}
+h2 i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+h2 span{color:var(--ink2);font-weight:600}
+.cmd{background:var(--card);border-radius:12px;border-left:6px solid var(--c);padding:13px 14px 12px;margin-bottom:10px;box-shadow:0 1px 0 var(--line)}
+.r1{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.r1 b{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.r1 span{color:var(--ink2);font-size:13.5px;text-align:right;flex:none;max-width:45%}
+.wh{display:inline-block;margin-top:3px;font-size:13.5px;font-weight:700;color:var(--c)}
+.d{margin:8px 0 0;font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.d b{color:var(--ink);font-weight:600}
+.nt{margin-top:8px;padding:8px 11px;border-radius:8px;background:var(--cream);font-size:14px;overflow-wrap:anywhere}
+.act{display:flex;gap:8px;margin-top:12px}
+.act a{flex:1;min-height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:1.5px solid var(--navy)}
+.act a:first-child{background:var(--navy);color:#fff}
+.empty{padding:38px 16px;text-align:center;color:var(--ink2)}
+.foot{margin:18px 2px 0;color:var(--ink2);font-size:13px}
+.foot button{min-height:44px;text-decoration:underline;font-weight:600;color:var(--navy)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{background:#fff;border-radius:12px;padding:13px 14px;box-shadow:0 1px 0 var(--line)}
+.k b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.k span{font-size:13.5px;color:var(--ink2)}
+.day{background:#fff;border-radius:12px;padding:13px 14px;margin-bottom:9px;box-shadow:0 1px 0 var(--line)}
+.day div{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.bar{height:8px;border-radius:4px;background:#EFE6D6;margin-top:9px;overflow:hidden;display:block}
+.bar i{display:block;height:100%;background:var(--gold)}
+.day p{margin:8px 0 0;font-size:13.5px;color:var(--ink2);overflow-wrap:anywhere}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:none;padding-bottom:env(safe-area-inset-bottom)}
+body.adm nav{display:flex}
+nav button{flex:1;min-height:58px;font-weight:600;color:var(--ink2);font-size:14.5px}
+nav button[aria-current=page]{color:var(--navy);font-weight:800;box-shadow:inset 0 3px 0 var(--gold)}
+
+#login{position:fixed;inset:0;z-index:9;background:var(--navy);color:#fff;display:none;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#login.on{display:flex}
+#login form{width:min(320px,100%);text-align:center}
+#login img{width:96px;height:96px;border-radius:50%;background:#fff}
+#login h1{font-size:22px;margin:16px 0 4px;color:var(--gold)}
+#login p{margin:0 0 20px;color:#B9C7D8}
+#login input{width:100%;height:58px;border-radius:12px;border:2px solid #33567F;background:var(--navy2);color:#fff;text-align:center;font:700 26px var(--f);letter-spacing:.4em}
+#login .btn{width:100%;margin-top:12px;min-height:52px}
+#lerr{min-height:24px;margin-top:12px;color:#FFB4AE;font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;max-width:88vw;display:none;z-index:10;box-shadow:0 8px 24px rgba(13,42,73,.3)}
+</style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async OS => {
+  await OS.init({ appId: "65f171bb-c916-4640-8a65-f43bba36e831", serviceWorkerPath: "retour-widyan/suivi/OneSignalSDKWorker.js",
+    serviceWorkerParam: { scope: "/retour-widyan/suivi/" }, notifyButton: { enable: false } });
+  window.OS_READY = true; if (window.osGo) window.osGo();
+});
+</script>
+</head>
+<body>
+<div id="login"><form id="lf" autocomplete="off">
+  <img src="../logo.png" alt="">
+  <h1>Suivi</h1><p>Dkhel PIN dyalek</p>
+  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN">
+  <button class="btn" id="lb">Dkhel</button>
+  <div id="lerr" role="alert"></div>
+</form></div>
+
+<header><div class="in">
+  <div class="top"><img src="../logo.png" alt=""><div><b>Suivi</b><small id="who"></small></div><button id="out">Khrej</button></div>
+  <div class="big"><b id="tot">–</b><span>commande<br>khasshom khedma</span></div>
+  <div class="st" id="st">Kaytcharja</div>
+</div></header>
+
+<main>
+  <div class="box" id="ntf" hidden><b id="ntT"></b><p id="ntP"></p><button class="btn" id="ntB"></button></div>
+  <section id="vL"><div class="flt" id="flt"></div><div id="list"></div></section>
+  <section id="vC" hidden></section>
+  <div class="foot" id="foot" hidden><div>STATUS w NOTE katbeddlihom f sheet Digylog.</div><button id="tst">Jerreb notification</button></div>
+</main>
+<nav><button data-v="vL" aria-current="page">Lista</button><button data-v="vC">Contrôle</button></nav>
+<div id="toast" role="status"></div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbz-GWxaCUO2MshbFVE9j4hduu_Bp-igtm8Ey9wa52scL3CU_wKMHMsn06hKkD6d6TxZQA/exec";
+const $ = s => document.querySelector(s);
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
+let PIN = store.get('sv_pin')||'', D = null, F = 0;
+const G = [[1,/^🔴/,'3ayet daba'],[2,/^📅/,'Lyouma'],[3,/^🟠/,'3awd 3ayet'],[4,/^🟡/,'Sowel'],[5,/^⚫/,'Qerrer'],[6,/^⏳/,'Tsenna'],[7,/^↩/,'F tri9 retour']];
+const grp = w => (G.find(g=>g[1].test(w))||[4])[0];
+const clean = s => String(s||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',3200); }
+async function api(b){ const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({pin:PIN},b))}); return r.json(); }
+
+/* PIN */
+function showLogin(){ $('#login').classList.add('on'); }
+function logout(){ store.del('sv_pin'); store.del('sv_adm'); store.del('sv_name'); PIN=''; D=null; $('#list').innerHTML=''; $('#vC').innerHTML=''; showLogin(); }
+$('#lf').onsubmit = async e => { e.preventDefault(); const v=$('#pin').value.trim(); if(v.length<4) return;
+  $('#lb').disabled=true; $('#lerr').textContent=''; PIN=v;
+  try{ const r=await api({action:'svLogin'});
+    if(r.ok){ store.set('sv_pin',v); $('#pin').value=''; $('#pin').blur(); $('#login').classList.remove('on'); start(r.name,r.admin); }
+    else { PIN=''; $('#pin').value=''; $('#lerr').textContent = r.err==='pin'?'PIN ghalat. 3awd.':r.err==='locked'?'Bzaf dyal lmo7awalat. Tsenna 15 d9i9a.':r.err==='noaccess'?'Had PIN ma 3ndouch l7e9 f Suivi.':'Chi mochkil. 3awd mn b3d chwiya.'; }
+  }catch(x){ PIN=''; $('#lerr').textContent='Ma kaynch internet. 3awd.'; }
+  $('#lb').disabled=false; };
+$('#out').onclick = () => { if(confirm('Bghiti tkhrej?')) logout(); };
+
+/* Lista */
+function card(x){ const g=grp(x.w), p=String(x.t).replace(/\D/g,''), wa=p.replace(/^212/,'').replace(/^0+/,'');
+  return `<article class="cmd" style="--c:var(--s${g})"><div class="r1"><b dir="auto">${esc(x.c)}</b><span dir="auto">${esc(x.v)}</span></div>
+  <span class="wh">${esc(clean(x.w))}${x.m?` (${esc(x.m)} mo7awalat)`:''}</span>
+  ${x.n?`<div class="nt" dir="auto">${esc(x.n)}</div>`:''}
+  <p class="d">Livreur: <b>${esc(x.s||'bla status')}</b><br>Akher action: ${esc(x.l)}</p>
+  <p class="d"><bdi>${esc(x.a)}</bdi>${x.p?`, <b>${esc(x.p)}</b>`:''}</p>${x.k?`<p class="d">Tracking: <b>${esc(x.k)}</b></p>`:''}
+  ${wa&&g!==7?`<div class="act"><a href="tel:0${wa}">3ayet</a><a href="https://wa.me/212${wa}">WhatsApp</a></div>`:''}</article>`; }
+function draw(){ if(!D) return; const R=D.rows||[], n={}; R.forEach(x=>{const g=grp(x.w); n[g]=(n[g]||0)+1;});
+  $('#tot').textContent = R.filter(x=>grp(x.w)<=5).length;
+  $('#st').textContent = 'Tjeddat f '+(D.at||'?');
+  if(F && !n[F]) F=0;
+  $('#flt').innerHTML = `<button aria-pressed="${!F}" data-f="0">Kolchi</button>`+G.filter(g=>n[g[0]]).map(g=>`<button aria-pressed="${F===g[0]}" data-f="${g[0]}" style="--c:var(--s${g[0]})"><i></i>${g[2]} ${n[g[0]]}</button>`).join('');
+  $('#list').innerHTML = G.filter(g=>n[g[0]]&&(!F||F===g[0])).map(g=>`<h2 style="--c:var(--s${g[0]})"><i></i>${g[2]} <span>${n[g[0]]}</span></h2>`+R.filter(x=>grp(x.w)===g[0]).map(card).join('')).join('') || '<div class="empty">Ma kayn 7ta commande khassha khedma daba.</div>';
+  if(D.ctl) drawCtl(D.ctl);
+  $('#foot').hidden=false; }
+$('#flt').onclick = e => { const b=e.target.closest('button'); if(b){ F=+b.dataset.f; draw(); } };
+function drawCtl(c){ const t=c.days[0];
+  $('#vC').innerHTML = `<h2>3nd men l mochkil daba</h2><div class="g2"><div class="k"><b>${c.z}</b><span>Zineb</span></div><div class="k"><b>${c.d}</b><span>Digylog</span></div><div class="k"><b>${c.c}</b><span>Client</span></div><div class="k"><b>${c.t}</b><span>Jdid, 9el mn 24 sa3a</span></div></div>
+  <h2>Nhar b nhar</h2>`+c.days.map(d=>`<div class="day"><div><span>${esc(d.d)}</span><span>${d.done} mn ${d.need}</span></div><span class="bar"><i style="width:${d.need?Math.round(100*d.done/d.need):0}%"></i></span>${d.left?`<p dir="auto">B9aw ${d.left}: ${esc(d.names)}</p>`:''}</div>`).join(''); }
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')); $('#vL').hidden=b.dataset.v!=='vL'; $('#vC').hidden=b.dataset.v!=='vC'; scrollTo(0,0); });
+let busy=false;
+async function load(){ if(!PIN||busy) return; busy=true;
+  try{ const r=await api({action:'svData'}); if(r.ok){ D=r; draw(); } else if(r.err==='pin'||r.err==='noaccess') logout(); else $('#st').textContent='Ma tjeddatch. Kat3awed b wa7dha.'; }
+  catch(e){ $('#st').textContent='Ma kaynch internet'+(D?'. Akher tjdid f '+D.at:''); }
+  busy=false; }
+
+/* Notifications */
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+async function subscribe(){ // kaysjjel had telephone f backend (tag suivi = ma kaywesslouch notifications dyal Commandes)
+  const S=OneSignal.User.PushSubscription; if(!S.optedIn) await S.optIn();
+  OneSignal.User.addTag('suivi','1');
+  for(let i=0;i<20 && !S.id;i++) await new Promise(r=>setTimeout(r,500));
+  if(!S.id) return false;
+  if(store.get('sv_sub')===S.id+'|'+PIN) return true;
+  const r=await api({action:'svSub',id:S.id}); if(r.ok) store.set('sv_sub',S.id+'|'+PIN); return !!r.ok; }
+function ntf(){ const b=$('#ntf'), set=(t,p,l)=>{ $('#ntT').textContent=t; $('#ntP').textContent=p; $('#ntB').hidden=!l; $('#ntB').textContent=l||''; b.hidden=false; };
+  if(isIOS&&!alone) return set('Zidi l app l ecran dyal iPhone','F Safari: Partager, mn b3d "Sur l’écran d’accueil". 7elli l app mn l icône bach ymken tchghli notifications.');
+  if(!('Notification' in window)) return b.hidden=true;
+  if(Notification.permission==='denied') return set('Notifications mblokin','F iPhone: Réglages, Notifications, Suivi WL, chghel "Autoriser les notifications".');
+  if(Notification.permission==='granted'){ b.hidden=true; return; }
+  set('Chghel notifications','Bach ywesslek khbar mnin l livreur y7bes chi colis.','Chghel'); }
+$('#ntB').onclick = async () => { $('#ntB').disabled=true;
+  try{ if(!window.OS_READY) toast('Tsenna chwiya w 3awd'); else { await OneSignal.Notifications.requestPermission(); if(Notification.permission==='granted'){ const ok=await subscribe(); toast(ok?'Notifications khddamin':'Ma tsjjlatch. Sedd l app w 3awd 7ellha.'); } } }catch(e){ toast('Ma tsjjlatch. 3awd.'); }
+  $('#ntB').disabled=false; ntf(); };
+window.osGo = () => { if(PIN && 'Notification' in window && Notification.permission==='granted') subscribe().catch(()=>{}); };
+$('#tst').onclick = async e => { const b=e.target; b.disabled=true; try{ if(window.OS_READY && 'Notification' in window && Notification.permission==='granted') await subscribe(); const r=await api({action:'svTest'}); toast(r.ok?'Tsiftat. Tsenna chi tawani.':'Chghel notifications lowel.'); }catch(x){ toast('Ma kaynch internet'); } b.disabled=false; };
+
+function start(name,adm){ store.set('sv_name',name); store.set('sv_adm',adm?'1':''); $('#who').textContent=name; document.body.classList.toggle('adm',!!adm);
+  ntf(); if(window.OS_READY) osGo(); load(); clearInterval(start.i); start.i=setInterval(()=>{ if(!document.hidden) load(); },30000); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load(); checkUpdate(); } });
+if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
+
+// Mise à jour automatique
+const APP_V = '20261225132313';
+async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
+  const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
+setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
+</script>
+</body>
+</html>
