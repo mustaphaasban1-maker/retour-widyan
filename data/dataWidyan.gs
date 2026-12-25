@@ -442,7 +442,7 @@ function daLookAppels_() {
   sh.getRange(A0, A.nat, n, 1).setDataValidation(daNatVal_()); sh.getRange(A0, A.rap, n, 1).setDataValidation(daDateVal_());
   sh.getRange(A0, A.prod, n, 1).clearDataValidations();   // Produit: ktaba 7orra, bla dropdown
   sh.getRange(A0, A.city, n, 1).setDataValidation(daVilles_()); sh.getRange(A0, A.wa, n, 1).insertCheckboxes();
-  [125, 115, 55, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+  [125, 132, 55, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
   sh.hideColumns(A.ph, 2); sh.setTabColor(T.gold);
   const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
   sh.setConditionalFormatRules([
@@ -468,7 +468,7 @@ function daMaj() {
       sh.insertColumnAfter(2);
       sh.getRange(2, 3, DA.N + 2, 1).clearContent().clearDataValidations();
       sh.getRange(3, 2, 1, 2).setValues([['Nmra', 'Appel']]);
-      [125, 115, 55].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+      [125, 132, 55].forEach((x, i) => sh.setColumnWidth(i + 1, x));
     }
     daQueue_();
     daTel_(sh, A0, A.call, sh.getRange(A0, A.ph, DA.N, 1).getValues().map(r => daPh_(r[0])));
