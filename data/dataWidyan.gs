@@ -21,9 +21,9 @@ const DA = {
 const K = { ph: 1, name: 2, city: 3, adr: 4, lastProd: 5, n: 6, lastDate: 7, type: 8, nat: 9, date: 10, prod: 11, prix: 12, note: 13, rap: 14, adr2: 15, busy: 16, wa: 17, src: 18, hist: 19 };
 const K_HEAD = ['Téléphone', 'Smiya', 'Mdina', 'Adresse', 'Akher produit', 'Commandes 9bel', 'Akher commande', 'Type', 'Natija', 'Date akher appel', 'Produit', 'Prix', 'Note', 'Rappel', 'Adresse jdida', 'Commande daba', 'WhatsApp', 'Jat mn', 'Appels 9dam'];
 // 📞 Appels (1-based)
-const A = { who: 1, tel: 2, nat: 3, prod: 4, prix: 5, note: 6, rap: 7, adr2: 8, city: 9, type: 10, lastProd: 11, n: 12, lastDate: 13, adr: 14, hist: 15, waL: 16, wa: 17, ph: 18, row: 19 };
-const A_HEAD = ['Client', '📞 Nmra', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
-const A0 = 4, AW = 19;
+const A = { who: 1, tel: 2, call: 3, nat: 4, prod: 5, prix: 6, note: 7, rap: 8, adr2: 9, city: 10, type: 11, lastProd: 12, n: 13, lastDate: 14, adr: 15, hist: 16, waL: 17, wa: 18, ph: 19, row: 20 };
+const A_HEAD = ['Client', 'Nmra', 'Appel', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
+const A0 = 4, AW = 20;
 // ✅ Confirmés: A..H b nefs tartib dyal Orders
 const C_HEAD = ['Date', 'Comment', 'Name', 'Product', 'Price', 'Phone', 'City', 'Address', 'Envoyée', 'Statut livraison', 'Update'];
 const C0 = 5;   // ster 4 mkhebbi: bach les lignes jdad yakhdo nefs design
@@ -162,6 +162,8 @@ function daQueue_() {
   qs.getRange('A1').setNumberFormat('0').setValue(2);
 }
 
+// 📞 = appel direct (tel:). HYPERLINK ma kat9belch tel:, donc kan7ettoh f texte dyal l case
+function daCall_(p) { const b = SpreadsheetApp.newRichTextValue().setText(p ? '📞' : ''); return p ? b.setLinkUrl('tel:+212' + p).build() : b.build(); }
 function daWrite_(sh, row, list) {
   const x = q => '"' + String(q).replace(/"/g, '') + '"';
   const vals = list.map(o => {
@@ -176,6 +178,7 @@ function daWrite_(sh, row, list) {
   sh.getRange(row, 1, vals.length, AW).setValues(vals);
   const f = (c, fn) => sh.getRange(row, c, list.length, 1).setFormulas(list.map(o => [o ? fx_(fn(daPh_(o.v[K.ph - 1]))) : '']));
   f(A.tel, p => '=HYPERLINK(' + x(DA.TEL + '0' + p) + ',' + x('0' + p) + ')');
+  sh.getRange(row, A.call, list.length, 1).setRichTextValues(list.map(o => [daCall_(o ? daPh_(o.v[K.ph - 1]) : '')]));
   f(A.waL, p => '=HYPERLINK(' + x('https://wa.me/212' + p) + ',"💬 WhatsApp")');
 }
 
@@ -417,41 +420,51 @@ function daLookAppels_() {
   if (sh.getMaxRows() < A0 + n - 1) sh.insertRowsAfter(sh.getMaxRows(), A0 + n - 1 - sh.getMaxRows());
   if (sh.getMaxColumns() > AW) sh.deleteColumns(AW + 1, sh.getMaxColumns() - AW);
   daTop_(sh, '📞 Appels', AW, true); daBar_(sh.getRange(2, 1, 1, AW));
-  sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('C2').setValue('⬅️ REFRESH');
-  sh.getRange('D2').setFormula(fx_('="✅ Commandes lyoum: "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")')).setFontColor(T.green);
+  sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('D2').setValue('⬅️ REFRESH');
+  sh.getRange('E2').setFormula(fx_('="✅ Commandes lyoum: "&COUNTIFS(Clients!J:J,TODAY(),Clients!I:I,"Commande*")')).setFontColor(T.green);
   sh.getRange(3, 1, 1, AW).setValues([A_HEAD]); daHead_(sh.getRange(3, 1, 1, AW)); daHead_(sh.getRange(3, A.nat, 1, A.city - A.nat + 1), T.navy);
   sh.setFrozenRows(3); sh.setFrozenColumns(1); sh.setRowHeight(2, 38); sh.setRowHeight(3, 36); sh.setRowHeights(A0, n, 58);
   const all = sh.getRange(A0, 1, n, AW);
   daBody_(all, 12); all.setWrap(true);
-  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13).setFontColor(T.orange); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
+  sh.getRange(A0, A.who, n, 1).setFontWeight('bold'); sh.getRange(A0, A.tel, n, 1).setFontWeight('bold').setFontSize(13).setFontColor(T.orange); sh.getRange(A0, A.call, n, 1).setFontSize(20); sh.getRange(A0, A.hist, n, 1).setFontSize(10).setHorizontalAlignment('left');
   [A.lastProd, A.adr].forEach(c => sh.getRange(A0, c, n, 1).setFontSize(10));
   [A.rap, A.lastDate].forEach(c => sh.getRange(A0, c, n, 1).setNumberFormat('dd/MM/yyyy')); sh.getRange(A0, A.ph, n, 1).setNumberFormat('@');
   sh.getRange(A0, A.nat, n, 1).setDataValidation(daNatVal_()); sh.getRange(A0, A.rap, n, 1).setDataValidation(daDateVal_());
   sh.getRange(A0, A.prod, n, 1).clearDataValidations();   // Produit: ktaba 7orra, bla dropdown
   sh.getRange(A0, A.city, n, 1).setDataValidation(daVilles_()); sh.getRange(A0, A.wa, n, 1).insertCheckboxes();
-  [130, 125, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+  [125, 115, 55, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
   sh.hideColumns(A.ph, 2); sh.setTabColor(T.gold);
   const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
   sh.setConditionalFormatRules([
-    need('=AND(LEFT($C4,8)="Commande",$D4="")', A.prod), need('=AND(LEFT($C4,8)="Commande",$E4="")', A.prix),
-    need('=AND(LEFT($C4,10)="À rappeler",$G4="")', A.rap), need('=AND(LEFT($C4,5)="Autre",$F4="")', A.note),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=AND($Q4=TRUE,$C4="")')).setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
-  ].concat(daNatRules_('C', A0, all)));
+    need('=AND(LEFT($D4,8)="Commande",$E4="")', A.prod), need('=AND(LEFT($D4,8)="Commande",$F4="")', A.prix),
+    need('=AND(LEFT($D4,10)="À rappeler",$H4="")', A.rap), need('=AND(LEFT($D4,5)="Autre",$G4="")', A.note),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_('=AND($R4=TRUE,$D4="")')).setBackground('#b7e1cd').setRanges([sh.getRange(A0, A.tel, n, 1), sh.getRange(A0, A.wa, n, 1)]).build(),
+  ].concat(daNatRules_('D', A0, all)));
   daLigne_(sh);
 }
 // 👉 Ligne fin wa9fa lbnt: nmra dyal ster mkhebbya f S2, A2 = link lih (dima bayna), smiya w nmra b dhebi
 function daLigne_(sh) {
   if (!(Number(sh.getRange(2, A.row).getValue()) >= A0)) sh.getRange(2, A.row).setValue(A0);
-  sh.getRange('A2').setFormula(fx_('=HYPERLINK("#gid=' + sh.getSheetId() + '&range=B"&$S$2,"👉 Ligne "&$S$2)')).setFontSize(13).setFontColor(T.orange);
-  sh.getRange('F2').setFormula(fx_('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())&" appels"'));
-  const me = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ROW()=$S$2').setBackground(T.gold).setFontColor(T.navy).setRanges([sh.getRange(A0, A.who, DA.N, 2)]).build();
+  sh.getRange('A2').setFormula(fx_('=HYPERLINK("#gid=' + sh.getSheetId() + '&range=B"&$T$2,"👉 Ligne "&$T$2)')).setFontSize(13).setFontColor(T.orange);
+  sh.getRange('G2').setFormula(fx_('="Lyoum: "&COUNTIF(Clients!J:J,TODAY())&" appels"'));
+  const me = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ROW()=$T$2').setBackground(T.gold).setFontColor(T.navy).setRanges([sh.getRange(A0, A.who, DA.N, 3)]).build();
   sh.setConditionalFormatRules([me].concat(sh.getConditionalFormatRules().filter(r => !(r.getBooleanCondition() && String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('ROW()=') >= 0))));
 }
-// Mise à jour khfifa: ma katmess la data la design lokhrin
+// Mise à jour khfifa: tzid colonne 📞 (C) bla ma tmess la data
 function daMaj() {
-  const sh = daSh_(DA.AP);
-  sh.getRange(A0, A.prod, DA.N, 1).clearDataValidations();
-  daLigne_(sh); Logger.log('ok');
+  const sh = daSh_(DA.AP), lock = LockService.getDocumentLock(); lock.waitLock(25000);
+  try {
+    if (daS_(sh.getRange(3, 3).getValue()) !== 'Appel') {
+      sh.insertColumnAfter(2);
+      sh.getRange(2, 3, DA.N + 2, 1).clearContent().clearDataValidations();
+      sh.getRange(3, 2, 1, 2).setValues([['Nmra', 'Appel']]);
+      [125, 115, 55].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+    }
+    const g = sh.getRange(A0, A.call, DA.N, 1), ph = sh.getRange(A0, A.ph, DA.N, 1).getValues();
+    g.setFontSize(20).setHorizontalAlignment('center').setVerticalAlignment('middle').setRichTextValues(ph.map(r => [daCall_(daPh_(r[0]))]));
+    daLigne_(sh);
+  } finally { lock.releaseLock(); }
+  Logger.log('ok ' + sh.getRange(A0, A.call).getRichTextValue().getLinkUrl());
 }
 function daLookConf_() {
   const sh = daSh_(DA.CF);
