@@ -588,7 +588,7 @@ function buildPad(){
   [1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].forEach(k=>{ const b=document.createElement('button'); b.textContent=k; if(typeof k!=='number') b.className='k';
     b.onclick=()=>{ $('#lerr').textContent='';
       if(k==='⌫') entry=entry.slice(0,-1); else if(k==='OK') return tryLogin(false); else if(entry.length<8) entry+=k;
-      drawDots(); clearTimeout(buildPad._t); if(entry.length>=4) buildPad._t = setTimeout(()=>tryLogin(true), entry.length===8 || entry.length===+store.get('cm_len') ? 0 : 1000);   // ma njerrbouch PIN na9es };
+      drawDots(); clearTimeout(buildPad._t); if(entry.length>=4) buildPad._t = setTimeout(()=>tryLogin(true), entry.length===8 || entry.length===+store.get('cm_len') ? 0 : 1000); };
     pad.appendChild(b); });
   drawDots();
 }
@@ -890,7 +890,7 @@ document.addEventListener('click', async e=>{
 });
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261225180002';
+const APP_V = '20261225180036';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
