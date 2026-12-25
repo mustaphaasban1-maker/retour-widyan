@@ -97,22 +97,23 @@ function daWork_(sh, keep0, keep1, natEdited, drop) {
   const cs = {}, take = i => { const v = vals[i], p = daPh_(v[A.ph - 1]); if (p && !cs[i]) cs[i] = daGet_(cl, p, Number(v[A.row - 1])); return cs[i]; };
   save.forEach(take); todo.forEach(i => { if (daS_(vals[i][A.nat - 1])) take(i); });
   const next = todo.length ? daNext_(todo.length, here) : { list: [] };
-  const last = cf.getLastRow(), conf = save.length && last >= C0 ? cf.getRange(C0, 1, last - C0 + 1, 9).getValues() : [];
+  const last = cf.getLastRow(); CONF = last >= C0 ? cf.getRange(C0, 1, last - C0 + 1, 9).getValues() : [];
   // --- ktaba
-  save.forEach(i => {
+  // natija kat-tsejjel hna w ta mlli l'client kaymchi: ila lbnt khtart joj dghya, 7ta wa7da ma katdi3
+  save.concat(todo).forEach(i => {
     const v = vals[i], o = cs[i]; if (!o) return;
-    const c = o.v, nat = daS_(v[A.nat - 1]);
+    const c = o.v, nat = daS_(v[A.nat - 1]), gone = save.indexOf(i) < 0;
     if (daS_(v[A.city - 1])) c[K.city - 1] = v[A.city - 1];
     if (daS_(v[A.adr2 - 1])) c[K.adr2 - 1] = v[A.adr2 - 1];
     c[K.wa - 1] = v[A.wa - 1] === true ? '✅' : '';
-    if (nat || natEdited) { c[K.nat - 1] = v[A.nat - 1]; c[K.date - 1] = nat ? t : ''; c[K.prod - 1] = v[A.prod - 1]; c[K.prix - 1] = v[A.prix - 1]; c[K.note - 1] = v[A.note - 1]; c[K.rap - 1] = v[A.rap - 1]; }
+    // natija tms7at: nms7ouha ghir ila tktbat lyoum (machi natija l9dima dyal client jdid)
+    if (nat || (natEdited && daF_(c[K.date - 1]) === daF_(t))) { c[K.nat - 1] = v[A.nat - 1]; c[K.date - 1] = nat ? t : ''; c[K.prod - 1] = v[A.prod - 1]; c[K.prix - 1] = v[A.prix - 1]; c[K.note - 1] = v[A.note - 1]; c[K.rap - 1] = v[A.rap - 1]; }
+    if (gone) {                                    // 7fed l'appel f "Appels 9dam"
+      const line = daF_(t) + ' ' + nat + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]) : ''), old = daS_(c[K.hist - 1]);
+      c[K.hist - 1] = (line + (old ? '\n' + old : '')).slice(0, 900);
+    }
     cl.getRange(o.r, K.city, 1, K.hist - K.city + 1).setValues([c.slice(K.city - 1).map(daTxt_)]);
-    daSync_(cf, conf, daPh_(v[A.ph - 1]), v, c, t);
-  });
-  todo.forEach(i => {                            // 7fed l'appel f "Appels 9dam"
-    const v = vals[i], o = cs[i]; if (!o) return;
-    const line = daF_(t) + ' ' + daS_(v[A.nat - 1]) + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]) : ''), old = daS_(o.v[K.hist - 1]);
-    cl.getRange(o.r, K.hist).setValue((line + (old ? '\n' + old : '')).slice(0, 900));
+    if (!gone || daIs_(nat, DA.OK)) daSync_(cf, daPh_(v[A.ph - 1]), v, c, t);
   });
   if (!todo.length) return vals;
   if (todo.length === DA.N) daWrite_(sh, A0, next.list.concat(Array(DA.N - next.list.length).fill(null)));
@@ -179,12 +180,13 @@ function daWrite_(sh, row, list) {
 }
 
 // ---------- ✅ Confirmés ----------
-function daSync_(sh, d, p, v, c, t) {
-  const ok = daIs_(v[A.nat - 1], DA.OK), day = daF_(t); let found = 0;
+let CONF = [];   // Confirmés f memoire (bach ma n3awdouch n9raw)
+function daSync_(sh, p, v, c, t) {
+  const d = CONF, ok = daIs_(v[A.nat - 1], DA.OK), day = daF_(t); let found = 0;
   for (let i = 0; i < d.length; i++) if (daPh_(d[i][5]) === p && daF_(d[i][0]) === day) { if (daIs_(d[i][8], '✅')) return; found = C0 + i; break; }
-  if (!ok) { if (found) sh.deleteRow(found); return; }
+  if (!ok) { if (found) { sh.deleteRow(found); d.splice(found - C0, 1); } return; }
   const row = [t, daTxt_(v[A.note - 1]), daTxt_(c[K.name - 1]), daTxt_(v[A.prod - 1]), v[A.prix - 1], "'0" + p, daTxt_(c[K.city - 1]), daTxt_(c[K.adr2 - 1] || c[K.adr - 1])];
-  if (!found) { sh.insertRowBefore(C0); found = C0; }
+  if (!found) { sh.insertRowBefore(C0); found = C0; d.unshift(row.concat('')); }
   sh.getRange(found, 1, 1, 8).setValues([row]);
 }
 // commande manual (WhatsApp...): tktb f ster khawi -> date w 0 kaytzadou bo7dhom
