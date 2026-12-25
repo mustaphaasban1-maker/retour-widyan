@@ -4,7 +4,7 @@
 // Kattjedded kol 15 d9i9a, w mnin Zineb katbeddel STATUS / NOTE f Digylog.
 // ====================================================================
 const SJ_SHEET = '📞 Suivi lyouma';
-const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
+const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Tracking', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
 const SJ_V = '5';
 const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
 const SJ_G = {
@@ -149,6 +149,13 @@ function sjRows_(dig, log, now) {
   return out.sort((a, b) => a.g - b.g || (a.g === 6 ? ts(a.due) - ts(b.due) : ts(a.act) - ts(b.act)) || ts(a.chg) - ts(b.chg));
 }
 
+// Ster li fih nafs tracking w nafs nmra. Ila ster t7errek: b tracking. Ila ma kaynch: ster li kan.
+function sjLink_(gid, v, row, q) {
+  const t = String(v[11] || ''), k = q(t);
+  const n = /\d/.test(t) ? 'IF(INDEX(Digylog!L:L,' + row + ')="' + k + '",' + row + ',IFERROR(MATCH("' + k + '",Digylog!L:L,0),' + row + '))' : String(row);
+  return '=HYPERLINK("#gid=' + gid + '&range=D"&' + n + '&":M"&' + n + ',"7ell")';
+}
+
 function sjRefresh() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
   try {
@@ -162,6 +169,12 @@ function sjRefresh() {
     if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
     const PR = PropertiesService.getDocumentProperties();
     if (sh.getRange(SJ_FIRST - 1, 1).getValue() !== SJ_HEAD[0] || PR.getProperty('SJ_V') !== SJ_V) { sjDesign_(sh); PR.setProperty('SJ_V', SJ_V); }
+    // Page 9dima bla Tracking: zid l colonne mor "Digylog", w khelli l format li dar l user kif howa
+    if (sh.getRange(SJ_FIRST - 1, 7).getValue() !== 'Tracking') {
+      sh.insertColumnAfter(6); sh.setColumnWidth(7, 130);
+      sh.getRange(SJ_FIRST - 1, 7).setValue('Tracking');
+      sh.getRange(SJ_FIRST, 7, sh.getMaxRows() - SJ_FIRST + 1, 1).setFontFamily('Roboto Mono').setFontWeight('bold');
+    }
     const n = g => rows.filter(x => x.g === g).length, q = t => String(t || '').replace(/"/g, '""');
     sh.getRange(2, 1).setValue('Beddli STATUS f Digylog w had lista katbeddel b wa7dha. Ma tketbi walo hna.   Tjeddat: ' + Utilities.formatDate(now, slTz_(ss), 'dd/MM HH:mm'));
 const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(top + '\n' + sub)
@@ -170,9 +183,9 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     
     card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
     card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Chouf 3lach w7lat');
-    card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(7, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
-    card(8, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
-    card(9, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
+    card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(8, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
+    card(9, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
+    card(10, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
     PR.setProperty('SJ_TICK', sjHash_(digV.map(v => v.slice(8))));
     const old = sh.getLastRow() - SJ_FIRST + 1;
     if (old > 0) { sh.getRange(SJ_FIRST, 1, old, W).clearContent(); sh.getRange(SJ_FIRST, 1, old, W).setBackground(null); }
@@ -182,7 +195,8 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
       const v = x.v, p = sjP_(v[4]);
       return [x.what, T(v[3]), T(v[4]), T(v[6]),
         /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + '","WhatsApp")' : '',
-        '=HYPERLINK("#gid=' + gid + '&range=J"&IFERROR(' + (/\d/.test(v[11]) ? 'MATCH("' + q(v[11]) + '",Digylog!L:L,0)' : x.row) + ',' + x.row + '),"7ell")',
+        sjLink_(gid, v, x.row, q),   // kay3ellem ster kaml f Digylog (Client -> Akher tbdil)
+        T(/\d/.test(v[11]) ? v[11] : ''),
         T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
         T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
     }));
@@ -199,7 +213,7 @@ function sjDesign_(sh) {
   sh.setFrozenRows(0); sh.clear(); sh.clearConditionalFormatRules();
   if (sh.getMaxColumns() > W) sh.deleteColumns(W + 1, sh.getMaxColumns() - W);
   const R = sh.getMaxRows() - SJ_FIRST + 1;
-  sh.getRange(1, 1, sh.getMaxRows(), W).setFontFamily('Montserrat').setFontSize(10).setFontColor(NAVY).setVerticalAlignment('middle').setHorizontalAlignment('left');
+  sh.getRange(1, 1, sh.getMaxRows(), W).setFontFamily('Montserrat').setFontSize(11).setFontColor(NAVY).setVerticalAlignment('middle').setHorizontalAlignment('center');
   sh.getRange(1, 1, 1, W).merge().setValue('🐝 WIDYAN LJANNA — Suivi lyouma').setFontSize(18).setFontWeight('bold').setBackground(NAVY).setFontColor(GOLD);
   sh.getRange(2, 1, 1, W).merge().setFontStyle('italic').setBackground(NAVY).setFontColor('#FFF7EA');
   sh.getRange(3, 1, 1, W).setBackground(CREAM).setWrap(true); sh.getRange(3, 5, 1, 2).merge();
@@ -208,9 +222,9 @@ function sjDesign_(sh) {
   sh.getRange(SJ_FIRST, 1, R, 2).setFontWeight('bold');
   sh.getRange(SJ_FIRST, 3, R, 1).setFontFamily('Roboto Mono').setFontWeight('bold').setFontSize(11);
   sh.getRange(SJ_FIRST, 5, R, 2).setHorizontalAlignment('center').setFontWeight('bold');
-  sh.getRange(SJ_FIRST, 10, R, 1).setHorizontalAlignment('center'); sh.getRange(SJ_FIRST, 12, R, 1).setHorizontalAlignment('right');
+  sh.getRange(SJ_FIRST, 7, R, 1).setFontFamily('Roboto Mono').setFontWeight('bold');
   sh.getRange(SJ_FIRST, 1, R, W).setWrap(true);
-  [165, 190, 125, 185, 95, 75, 330, 250, 270, 95, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  [235, 257, 252, 185, 95, 63, 130, 330, 250, 304, 127, 420, 75].forEach((w, i) => sh.setColumnWidth(i + 1, w));
   sh.setRowHeight(1, 52); sh.setRowHeight(2, 30); sh.setRowHeight(3, 50); sh.setRowHeight(4, 34); sh.setRowHeight(5, 28);
   sh.setFrozenRows(4); sh.setHiddenGridlines(true); sh.setTabColor(GOLD);
 }
