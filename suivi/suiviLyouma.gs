@@ -196,7 +196,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
       return [x.what, T(v[3]), T(v[4]), T(v[6]),
         /^[5-7]\d{8}$/.test(p) ? '=HYPERLINK("https://wa.me/212' + p + '","WhatsApp")' : '',
         sjLink_(gid, v, x.row, q),   // kay3ellem ster kaml f Digylog (Client -> Akher tbdil)
-        T(/\d/.test(v[11]) ? v[11] : ''),
+        T(v[11]),
         T(v[8]), T(String(v[10]).replace(/\s*\*$/, '') + (v[12] ? ' · ' + v[12] : '')), T(x.last), x.tries || '',
         T(String(v[1]).replace(/🍯/g, '').replace(/\s+/g, ' ')), T(v[7] ? v[7] + ' dh' : '')];
     }));
