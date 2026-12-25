@@ -167,7 +167,7 @@ function daQueue_() {
 // onEdit ma y9derch ykhdem b l'API -> kanwejjdo l'icon mn 9bel f _Queue (colonne U), w daWrite_ katcopih.
 const QC = 21;
 function daTel_(sh, row, col, phones) {
-  if (!phones.length) return;
+  if (!phones.length || typeof Sheets === 'undefined') return;   // service "Sheets" mazal ma tzad
   const cell = p => p ? { userEnteredValue: { stringValue: '📞' }, userEnteredFormat: { horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', textFormat: { fontSize: 20, link: { uri: 'tel:+212' + p } } } } : {};
   SpreadsheetApp.flush();
   Sheets.Spreadsheets.batchUpdate({ requests: [{ updateCells: { start: { sheetId: sh.getSheetId(), rowIndex: row - 1, columnIndex: col - 1 }, rows: phones.map(p => ({ values: [cell(p)] })),
