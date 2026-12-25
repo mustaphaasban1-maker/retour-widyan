@@ -95,6 +95,10 @@ nav button[aria-current=page]{color:var(--navy);font-weight:800;box-shadow:inset
 #login p{margin:0 0 20px;color:#B9C7D8}
 #login input{width:100%;height:58px;border-radius:12px;border:2px solid #33567F;background:var(--navy2);color:#fff;text-align:center;font:700 26px var(--f);letter-spacing:.4em}
 #login .btn{width:100%;margin-top:12px;min-height:52px}
+#ins{width:min(330px,100%);text-align:center}
+#ins ol{margin:0;padding:18px 18px 18px 40px;text-align:left;background:var(--navy2);border-radius:14px;font-size:16px}
+#ins li{padding:5px 0}
+#ins button{margin-top:16px;min-height:44px;color:#B9C7D8;text-decoration:underline}
 #lerr{min-height:24px;margin-top:12px;color:#FFB4AE;font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;max-width:88vw;display:none;z-index:10;box-shadow:0 8px 24px rgba(13,42,73,.3)}
 </style>
@@ -115,7 +119,10 @@ OneSignalDeferred.push(async OS => {
   <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN">
   <button class="btn" id="lb">Dkhel</button>
   <div id="lerr" role="alert"></div>
-</form></div>
+</form>
+<div id="ins" hidden><img src="../logo.png" alt=""><h1>Suivi</h1><p>Zidi l app l ecran dyal iPhone, w dkhli PIN temma mrra wa7da.</p>
+  <ol><li>Brki 3la <b>Partager</b></li><li>Khtari <b>Sur l’écran d’accueil</b></li><li>7elli l app mn l <b>icône</b></li></ol>
+  <button id="insX">Kemmel f Safari</button></div></div>
 
 <header><div class="in">
   <div class="top"><img src="../logo.png" alt=""><div><b>Suivi</b><small id="who"></small></div><button id="out">Khrej</button></div>
@@ -145,7 +152,10 @@ function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'
 async function api(b){ const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({pin:PIN},b))}); return r.json(); }
 
 /* PIN */
-function showLogin(){ $('#login').classList.add('on'); }
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function showLogin(){ const i=isIOS&&!alone; $('#lf').hidden=i; $('#ins').hidden=!i; $('#login').classList.add('on'); }   // Safari w l icône: kol wa7ed 3ndo memoire bo7dha -> PIN ghir f l icône
+$('#insX').onclick=()=>{ $('#ins').hidden=true; $('#lf').hidden=false; };
+try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
 function logout(){ store.del('sv_pin'); store.del('sv_adm'); store.del('sv_name'); PIN=''; D=null; $('#list').innerHTML=''; $('#vC').innerHTML=''; showLogin(); }
 $('#lf').onsubmit = async e => { e.preventDefault(); const v=$('#pin').value.trim(); if(v.length<4) return;
   $('#lb').disabled=true; $('#lerr').textContent=''; PIN=v;
@@ -177,14 +187,15 @@ function drawCtl(c){ const t=c.days[0];
   $('#vC').innerHTML = `<h2>3nd men l mochkil daba</h2><div class="g2"><div class="k"><b>${c.z}</b><span>Zineb</span></div><div class="k"><b>${c.d}</b><span>Digylog</span></div><div class="k"><b>${c.c}</b><span>Client</span></div><div class="k"><b>${c.t}</b><span>Jdid, 9el mn 24 sa3a</span></div></div>
   <h2>Nhar b nhar</h2>`+c.days.map(d=>`<div class="day"><div><span>${esc(d.d)}</span><span>${d.done} mn ${d.need}</span></div><span class="bar"><i style="width:${d.need?Math.round(100*d.done/d.need):0}%"></i></span>${d.left?`<p dir="auto">B9aw ${d.left}: ${esc(d.names)}</p>`:''}</div>`).join(''); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')); $('#vL').hidden=b.dataset.v!=='vL'; $('#vC').hidden=b.dataset.v!=='vC'; scrollTo(0,0); });
-let busy=false;
+let busy=false, BAD=0;
 async function load(){ if(!PIN||busy) return; busy=true;
-  try{ const r=await api({action:'svData'}); if(r.ok){ D=r; draw(); } else if(r.err==='pin'||r.err==='noaccess') logout(); else $('#st').textContent='Ma tjeddatch. Kat3awed b wa7dha.'; }
+  try{ const r=await api({action:'svData'}); if(r.ok){ D=r; BAD=0; draw(); }
+    else if((r.err==='pin'||r.err==='noaccess') && ++BAD>=4) logout();       // ghalta wa7da dyal serveur ma katkhrejch: khass 4 mrat mtab3in (PIN tbeddel b s7)
+    else $('#st').textContent='Ma tjeddatch. Kat3awed b wa7dha.'; }
   catch(e){ $('#st').textContent='Ma kaynch internet'+(D?'. Akher tjdid f '+D.at:''); }
   busy=false; }
 
 /* Notifications */
-const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 async function subscribe(){ // kaysjjel had telephone f backend (tag suivi = ma kaywesslouch notifications dyal Commandes)
   const S=OneSignal.User.PushSubscription; if(!S.optedIn) await S.optIn();
   OneSignal.User.addTag('suivi','1');
@@ -210,7 +221,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261225132313';
+const APP_V = '20261225134025';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
