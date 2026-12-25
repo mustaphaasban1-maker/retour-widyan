@@ -313,11 +313,13 @@ function daSetup() {
     vi.getRange(1, 1, v.length, 1).setValues(v); vi.hideSheet();
   }
   if (cl.getLastRow() < 2) daImport_(cl);
-  daFixDates_(cl);
+  if (PropertiesService.getDocumentProperties().getProperty('dates') !== '1') { daFixDates_(cl); PropertiesService.getDocumentProperties().setProperty('dates', '1'); }
   daBlock_(cl, daIndex_());
+  SpreadsheetApp.flush();
   daReset_(DA.AP, () => daS_(daSh_(DA.AP).getRange(A0 - 1, A.ph).getValue()) === '_tel');
   daReset_(DA.CF, () => daS_(daSh_(DA.CF).getRange(3, 1).getValue()) === 'Date' && daSh_(DA.CF).isRowHiddenByUser(4));
-  daLookClients_(cl); daLookAppels_(); daLookConf_(); daLookTabs_(); daStats_();
+  if (PropertiesService.getDocumentProperties().getProperty('look') !== '2') { daLookClients_(cl); PropertiesService.getDocumentProperties().setProperty('look', '2'); SpreadsheetApp.flush(); }
+  daLookAppels_(); daLookConf_(); daLookTabs_(); daStats_();
   [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.CL, DA.ST].forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
   ss.setActiveSheet(ss.getSheetByName(DA.AP));
   daSh_(DA.QU).hideSheet(); daQueue_(); SpreadsheetApp.flush();
@@ -398,7 +400,7 @@ function daLookClients_(cl) {
   [K.lastDate, K.date, K.rap].forEach(c => cl.getRange(2, c, n, 1).setNumberFormat('dd/MM/yyyy'));
   cl.getRange(2, K.nat, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(DA.NAT), true).setAllowInvalid(true).build());
   [110, 150, 120, 200, 190, 90, 110, 130, 190, 110, 190, 70, 200, 100, 180, 170, 80, 120, 260].forEach((x, i) => cl.setColumnWidth(i + 1, x));
-  cl.setConditionalFormatRules(daNatRules_('I', 2, cl.getRange(2, 1, n, w)));
+  cl.setConditionalFormatRules(daNatRules_('I', 2, cl.getRange(2, K.nat, n, 1)));
   if (!cl.getFilter()) cl.getRange(1, 1, n + 1, w).createFilter();
   cl.setTabColor(T.navy);
   if (!cl.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) cl.protect().setDescription('Clients: kat3ammer bo7dha mn Appels').setWarningOnly(true);
