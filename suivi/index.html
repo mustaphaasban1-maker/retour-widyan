@@ -39,15 +39,21 @@ h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02e
 .seg em{font-style:normal;font-weight:500;color:var(--ink2);margin-left:3px}
 
 main{padding:0 0 calc(env(safe-area-inset-bottom) + 40px)}
-h2{margin:0;padding:20px 20px 6px;font-size:14px;font-weight:700;color:var(--c,var(--ink2));display:flex;justify-content:space-between}
-.row{display:flex;align-items:center;gap:6px;padding-left:20px}
-.row .o{flex:1;min-width:0;min-height:68px;padding:11px 0;border-bottom:1px solid var(--line);display:block}
+h2{margin:0}
+section{padding-bottom:10px}
+section h2{position:sticky;top:63px;z-index:2;background:var(--bg);padding:14px 20px 9px;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--c)}
+section h2 span{flex:1;color:var(--c)}
+section h2 em{font-style:normal;font-size:15px;min-width:30px;padding:3px 9px;border-radius:15px;background:var(--c);color:#fff;text-align:center;letter-spacing:0}
+.row{display:flex;align-items:center;padding-left:20px;border-bottom:1px solid var(--line)}
+.row .o{flex:1;min-width:0;padding:12px 0;display:block}
 .row b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-.row small{display:block;margin-top:2px;font-size:14.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .call{flex:none;width:70px;height:68px;padding-right:20px;display:flex;align-items:center;justify-content:flex-end}
-.call span{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
-.row.u .call span{background:var(--navy);color:#fff}
+.row small{display:block;margin-top:1px;font-size:14.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row i{display:block;margin-top:3px;font-style:normal;font-size:14.5px;font-weight:600;color:var(--c)}
+.row .call{flex:none;width:72px;align-self:stretch;padding-right:20px;display:flex;align-items:center;justify-content:flex-end}
+.call span{width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center}
 svg{display:block}
+.tg{display:inline-flex;gap:8px;align-items:baseline;margin-top:4px;padding:7px 12px;border-radius:9px;background:var(--c);color:#fff;font-weight:700;max-width:75%}
+.tg span{font-weight:500;font-size:14px;opacity:.9;white-space:nowrap}
 .empty{padding:70px 32px;text-align:center;color:var(--ink2)}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
 
@@ -65,7 +71,7 @@ svg{display:block}
 .sh #sh{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .sh{overflow:hidden}
 #sh .x{float:right;min-height:44px;padding:0 0 0 16px;color:var(--ink2);font-weight:600}
-#sh h3{margin:8px 0 0;font-size:24px;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+#sh h3{margin:12px 0 0;font-size:24px;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
 #sh .pl{margin:3px 0 0;color:var(--ink2)}
 .do{margin:16px 0;padding-left:12px;border-left:4px solid var(--c);font-size:16px}
 .do b{display:block;color:var(--c)}
@@ -82,7 +88,7 @@ dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:500}
 
 /* Contrôle */
 .ct{padding:0 20px}
-.ct h2{padding:20px 0 6px;color:var(--ink2)}
+.ct h2{padding:20px 0 6px;color:var(--ink2);font-size:14px;font-weight:700}
 .ln{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
 .ln b{font-variant-numeric:tabular-nums}
 .big{padding:16px 0 4px}
@@ -171,10 +177,18 @@ const TODO = [[/Sl7/,'Khoudi mn l client l ma3louma s7i7a, w sl7iha f Digylog.']
   [/Retour 3al9/,'3ayti l Digylog yrej3o l colis. Machi l client.'],[/Bla khbar/,'Sowli wach l colis wsel.'],[/Colis 3al9|3ayet l livreur/,'3ayti l Digylog wla l livreur: l colis w9ef.'],[/^🟡/,'Sowli l client imta, w ktbi nhar f NOTE.'],[/^⏳/,'Walo daba. Ghadi ttla3 b wa7dha f nharha.'],[/scannih/,'Khass yt9elleb 3lih f magasin w ytscana.'],[/^↩/,'L colis raj3 l magasin. Walo ma ytdar.']];
 const tel = x => String(x.t).replace(/\D/g,'').replace(/^212/,'').replace(/^0+/,'');
 const st1 = x => String(x.s||'').split(' · ')[0];
-function sub(x){ const g=grp(x.w), a = g===1 ? (/Sl7/.test(x.w)?clean(x.w):st1(x)) : g===2 ? (/Fat/.test(x.w)?'Fat nharha':'') : g===3 ? (x.m?x.m+(x.m==='1'?' mo7awala':' mo7awalat'):'') : g===5 ? x.m+' mo7awalat' : g===4||g===6 ? clean(x.w) : st1(x);
-  return (a?esc(a)+', ':'')+`<bdi>${esc(x.v)}</bdi>`; }
+// Tartib 3la 7sab akher status dyal l livreur: [regex, lon]. Li ma kaynch hna kayji mn b3d, b smiyto
+const SO = [[/annul|refus/i,1],[/injoign/i,1],[/incorrect/i,1],[/report|rappel/i,3],[/programm/i,4],[/confirm/i,2],[/en cours de livraison|dispatch/i,2]];
+const so = n => { const i=SO.findIndex(k=>k[0].test(n)); return i<0 ? (n==='Bla status'?99:50) : i; };
+const stn = x => { const n=st1(x); return !n?'Bla status':/^coliix$/i.test(n)?'COLIIX':n; };
+const when = x => (String(x.s||'').split(' · ')[1]||'').trim();                     // "25/12 11:35"
+const wk = x => { const m=when(x).match(/(\d+)\/(\d+)(?: (\d+):(\d+))?/); if(!m) return 0; const mo=+m[2], now=new Date().getMonth()+1; return ((mo>now?mo-12:mo)*31+ +m[1])*1440+(+m[3]||0)*60+(+m[4]||0); };
+const whenS = x => { const w=when(x), d=new Date(), t=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2); return w.indexOf(t+' ')===0 ? w.slice(6) : w.slice(0,5); };
 const row = x => { const g=grp(x.w), t=tel(x), i=D.rows.indexOf(x);
-  return `<div class="row${g===1?' u':''}"><button class="o" data-i="${i}"><b dir="auto">${esc(x.c)}</b><small>${sub(x)}</small></button>${t&&g<7?`<a class="call" href="tel:0${t}" aria-label="3ayet l ${esc(x.c)}"><span>${IC}</span></a>`:''}</div>`; };
+  return `<div class="row"><button class="o" data-i="${i}"><b dir="auto">${esc(x.c)}</b><small><bdi>${esc(x.v)}</bdi>${whenS(x)?', '+esc(whenS(x)):''}</small><i style="--c:var(--s${g})">${esc(clean(x.w))}${g===3&&x.m?`, mo7awala ${esc(x.m)}`:''}</i></button>${t&&g<7?`<a class="call" href="tel:0${t}" aria-label="3ayet l ${esc(x.c)}"><span>${IC}</span></a>`:''}</div>`; };
+// Kol status = groupe, smiyto lfo9; l jdid lowel
+function groups(R){ const m={}; R.forEach(x=>{ (m[stn(x)]=m[stn(x)]||[]).push(x); });
+  return Object.keys(m).sort((a,b)=>so(a)-so(b)||m[b].length-m[a].length).map(n=>{ const c=(SO[so(n)]||[0,5])[1]; return `<section><h2 style="--c:var(--s${c})"><span>${esc(n)}</span><em>${m[n].length}</em></h2>${m[n].sort((a,b)=>wk(b)-wk(a)).map(row).join('')}</section>`; }).join(''); }
 function draw(){ if(!D) return; const R=D.rows||[], by=g=>R.filter(x=>grp(x.w)===g), N=R.filter(x=>grp(x.w)<=5).length, W=by(6).length, B=by(7).length;
   $('#tot').textContent = N ? N+' commande khasshom khedma' : 'Kolchi tdar';
   $('#st').textContent = 'Tjeddat f '+(D.at||'?');
@@ -182,8 +196,8 @@ function draw(){ if(!D) return; const R=D.rows||[], by=g=>R.filter(x=>grp(x.w)==
   $('#seg').innerHTML = [['k','Khedma',N],['t','Tsenna',W],['r','Retour',B]].concat(D.ctl?[['c','Contrôle','']]:[]).map(a=>`<button data-v="${a[0]}" aria-pressed="${V===a[0]}">${a[1]}${a[2]!==''&&!D.ctl?`<em>${a[2]}</em>`:''}</button>`).join('');
   const none=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
   $('#list').innerHTML = V==='c' ? ctl(D.ctl)
-    : V==='k' ? (G.filter(g=>g[0]<=5&&by(g[0]).length).map(g=>`<h2 style="--c:var(--s${g[0]})"><span>${g[2]}</span><span>${by(g[0]).length}</span></h2>`+by(g[0]).map(row).join('')).join('')||none('Kolchi tdar','Mnin ytzad chi mochkil, ghadi tweslek notification.'))
-    : (by(V==='t'?6:7).map(row).join('')||none('Ma kayn walo',V==='t'?'7ta client ma ejjel.':'7ta colis ma raj3.')); }
+    : V==='k' ? (groups(R.filter(x=>grp(x.w)<=5))||none('Kolchi tdar','Mnin ytzad chi mochkil, ghadi tweslek notification.'))
+    : (groups(by(V==='t'?6:7))||none('Ma kayn walo',V==='t'?'7ta client ma ejjel.':'7ta colis ma raj3.')); }
 $('#seg').onclick = e => { const b=e.target.closest('button'); if(b){ V=b.dataset.v; draw(); scrollTo(0,0); } };
 $('#list').onclick = e => { const b=e.target.closest('[data-i]'); if(b) detail(D.rows[+b.dataset.i]); };
 function ctl(c){ const t=c.days[0]||{need:0,done:0,left:0,names:'',d:''}, pc=d=>d.need?Math.round(100*d.done/d.need):0;
@@ -195,10 +209,10 @@ function ctl(c){ const t=c.days[0]||{need:0,done:0,left:0,names:'',d:''}, pc=d=>
 function open_(h){ $('#sh').innerHTML='<button class="x" data-x>Sedd</button>'+h; $('#sh').scrollTop=0; document.documentElement.classList.add('sh'); $('#sh').focus({preventScroll:true}); }
 function close_(){ document.documentElement.classList.remove('sh'); }
 function detail(x){ if(!x) return; const g=grp(x.w), t=tel(x), f=(a,b)=>b?`<div><dt>${a}</dt><dd><bdi>${esc(b)}</bdi></dd></div>`:'', td=(TODO.find(k=>k[0].test(x.w))||[0,''])[1];
-  open_(`<h3><bdi>${esc(x.c)}</bdi></h3><p class="pl"><bdi>${esc(x.v)}</bdi>${t?', 0'+t:''}</p>
+  open_(`<div class="tg" style="--c:var(--s${(SO[so(stn(x))]||[0,5])[1]})">${esc(stn(x))}${when(x)?`<span>${esc(when(x))}</span>`:''}</div><h3><bdi>${esc(x.c)}</bdi></h3><p class="pl"><bdi>${esc(x.v)}</bdi>${t?', 0'+t:''}</p>
   <div class="do" style="--c:var(--s${g})"><b>${esc(clean(x.w))}</b>${td}</div>
   ${t?`<div class="act"><a href="tel:0${t}">${IC}3ayet</a><a href="https://wa.me/212${t}">WhatsApp</a></div>`:''}
-  <dl>${f('NOTE',x.n)}${f('Livreur',x.s||'bla status')}${f('Akher action',x.l)}${f('Mo7awalat',x.m)}${f('Article',x.a)}${f('Prix',x.p)}${f('Tracking',x.k)}</dl>
+  <dl>${f('NOTE',x.n)}${f('Akher action',x.l)}${f('Mo7awalat',x.m)}${f('Article',x.a)}${f('Prix',x.p)}${f('Tracking',x.k)}</dl>
   ${g<6?'<p class="tip">Mor l appel, beddli STATUS f sheet Digylog.</p>':''}`); }
 $('#me').onclick = () => { open_(`<h3>${esc(store.get('sv_name')||'')}</h3><p class="pl" style="margin-bottom:18px">Suivi, Widyan Ljanna</p><button class="li" id="tst">Jerreb notification</button><button class="li r" id="out">Khrej mn l compte</button>`); };
 $('#bk').onclick = close_;
@@ -238,7 +252,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261225135652';
+const APP_V = '20261225140929';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
