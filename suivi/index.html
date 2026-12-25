@@ -155,7 +155,8 @@ const grp = w => (G.find(g=>g[1].test(w))||[4])[0];
 const clean = s => String(s||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',3200); }
-async function api(b){ const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({pin:PIN},b))}); return r.json(); }
+const DEV = (()=>{ let d=store.get('wl_dev'); if(!/^[0-9a-f]{32}$/.test(d||'')){ d=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''); store.set('wl_dev',d); } return d; })();   // had telephone (l 9fel dyal PIN)
+async function api(b){ const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({pin:PIN,d:DEV},b))}); return r.json(); }
 
 /* PIN */
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -252,7 +253,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261225140929';
+const APP_V = '20261225180002';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);

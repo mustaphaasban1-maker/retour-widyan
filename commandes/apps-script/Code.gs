@@ -79,7 +79,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 function handle_(p) {
   try {
     if (p.action === 'ping') return { ok: true };
-    const u = checkPin_(String(p.pin || ''));
+    const u = checkPin_(String(p.pin || ''), p.d);
     if (u === null) return { ok: false, err: 'pin' };
     if (u === false) return { ok: false, err: 'locked' };
     if (p.action === 'login') return { ok: true, name: u.name, admin: u.admin };
@@ -102,12 +102,23 @@ function handle_(p) {
 }
 function staff_() { return Object.values(pins_()).map(v => ({ n: pinName_(v), a: pinIsAdmin_(v) })); }
 
-function checkPin_(pin) {
-  const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('pinFails') || 0);
-  if (fails >= 40) return false;
+// 9fel dyal PIN:
+//  - Telephone li deja dkhel b PIN s7i7 (d) 3ndo 9fel bo7do: ghalat dyal wa7ed akhor ma kaysedd 3lih walo.
+//  - Li ma m3roufinch: 40 PIN ghalat MKHTALFIN (nafs PIN m3awed katt7seb mra wa7da) -> msdoud 15 d9i9a.
+function devs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DEVS') || '{}'); } catch (e) { return {}; } }
+function checkPin_(pin, dev) {
+  if (!pin) return null;
+  dev = /^[0-9a-f]{32}$/.test(String(dev || '')) ? String(dev) : '';
+  const cache = CacheService.getScriptCache(), D = devs_(), known = !!(dev && D[dev]);
+  const key = known ? 'pf_' + dev : 'pf', max = known ? 20 : 40;
+  let bad = []; try { bad = JSON.parse(cache.get(key) || '[]'); } catch (e) {}
+  if (bad.length >= max) return false;
   const v = pins_()[pin];
-  if (!v) { cache.put('pinFails', String(fails + 1), 900); return null; }
+  if (!v) { if (bad.indexOf(pin) < 0) cache.put(key, JSON.stringify(bad.concat(pin)), 900); return null; }
+  if (dev && !known) {
+    D[dev] = Date.now(); const k = Object.keys(D).sort((a, b) => D[b] - D[a]).slice(0, 60), N = {}; k.forEach(x => { N[x] = D[x]; });
+    PropertiesService.getScriptProperties().setProperty('DEVS', JSON.stringify(N));
+  }
   return { name: pinName_(v), admin: pinIsAdmin_(v) };
 }
 
