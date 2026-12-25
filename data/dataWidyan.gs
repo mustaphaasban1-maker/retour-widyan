@@ -303,7 +303,7 @@ function daBlock_(cl, idx) {
 // ---------- SETUP ----------
 function daSetup() {
   const ss = SpreadsheetApp.getActive();
-  ss.setSpreadsheetLocale('fr_FR'); ss.setSpreadsheetTimeZone(DA.TZ);
+  if (ss.getSpreadsheetLocale() !== 'fr_FR') ss.setSpreadsheetLocale('fr_FR'); if (ss.getSpreadsheetTimeZone() !== DA.TZ) ss.setSpreadsheetTimeZone(DA.TZ);
   let cl = ss.getSheetByName(DA.CL);
   if (!cl) { cl = ss.getSheets()[0]; cl.setName(DA.CL); }
   [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.ST, DA.VI, DA.QU].forEach(n => { if (!ss.getSheetByName(n)) ss.insertSheet(n, ss.getSheets().length); });
