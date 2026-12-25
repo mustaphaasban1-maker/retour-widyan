@@ -149,7 +149,7 @@ nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px
 
 <script>
 const LOGIN = "https://script.google.com/macros/s/AKfycbz-GWxaCUO2MshbFVE9j4hduu_Bp-igtm8Ey9wa52scL3CU_wKMHMsn06hKkD6d6TxZQA/exec";
-const API = "__DATA_API__";
+const API = "https://script.google.com/macros/s/AKfycbxjfkAdqa48HA2pYhFvNAcjjKn2DO1bt9FknwzhQ5bGAzWxzfrBZVdv35Awwa0ZRf3L/exec";
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}, j(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}} };
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -314,7 +314,7 @@ function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '0';
+const APP_V = '20261225233912';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
