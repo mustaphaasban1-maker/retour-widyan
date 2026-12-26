@@ -127,6 +127,8 @@ nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px
 .f textarea{min-height:84px;resize:vertical;display:block}
 .f input:focus,.f textarea:focus{outline:none;border-color:var(--navy)}
 .f.er input,.f.er textarea{border-color:var(--bad)}
+.f.nc{padding:12px 14px;border-radius:14px;background:#FFF6E8}
+.f.nc small{display:block;margin:-2px 0 8px;color:#7A4300;font-size:14px}
 .err{margin:0 0 12px;color:var(--bad);font-weight:600;min-height:0}
 .ds{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
 .ds button{min-height:54px;border-radius:14px;background:var(--soft);text-align:center;font-weight:600}
@@ -216,7 +218,7 @@ $('#lf').onsubmit=async e=>{ e.preventDefault(); const v=$('#pin').value.trim();
 const keep=()=>{ store.set('dw_out',JSON.stringify(OUT)); store.set('dw_rows',JSON.stringify(ROWS)); store.set('dw_cur',CUR); store.set('dw_day',JSON.stringify(DAY)); store.set('dw_cmds',JSON.stringify(CMDS)); };
 const cur=()=>ROWS.find(r=>r.p===CUR)||ROWS[0];
 let UN=null, FT=0;
-function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()};
+function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()}; if(k==='ok') o.cmt=f.cmt||'';
   OUT=OUT.filter(q=>q.p!==x.p||q.busy); OUT.push(o);
   if(i>=0){ ROWS.splice(i,1); CUR=(ROWS[i]||ROWS[0]||{}).p||''; if(k!=='wa') DAY.n++; if(k==='ok') DAY.ok++; UN={o,x,i,k}; }
   else UN=null;
@@ -227,13 +229,13 @@ $('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; 
 let sending=false;
 async function flush(ka){ UN=null; $('#undo').hidden=true; if(sending||!OUT.length||!PIN) return; sending=true;
   while(OUT.length){ const o=OUT[0]; o.busy=1;
-    try{ const r=await api(Object.assign({action:'save'},o),ka);
-      if(r.ok){ OUT=OUT.filter(q=>q!==o); (r.next||[]).forEach(n=>{ if(!ROWS.some(z=>z.p===n.p)&&!OUT.some(z=>z.p===n.p)) ROWS.push(n); }); if(o.nat===N.ok) loadSoon(); }
-      else if(r.err==='bad'||r.err==='na9sa'){ OUT=OUT.filter(q=>q!==o); toast(o.name+': ma tsejjlatch, 3awdi dkhliha'); }
+    try{ const r=await api(o.new?{action:'new',p:o.p,f:o.f}:Object.assign({action:'save'},o),ka); if(r.cmds) CMDS=r.cmds;
+      if(r.ok){ OUT=OUT.filter(q=>q!==o); (r.next||[]).forEach(n=>{ if(!ROWS.some(z=>z.p===n.p)&&!OUT.some(z=>z.p===n.p)) ROWS.push(n); }); if(o.nat===N.ok&&!o.new) loadSoon(); }
+      else if(r.err==='bad'||r.err==='na9sa'||r.err==='dup'){ OUT=OUT.filter(q=>q!==o); if(o.new) DAY.ok--; toast(o.name+(r.err==='dup'?': 3ndha deja commande mazal ma tsiftat':': ma tsejjlatch, 3awdi dkhliha')); }
       else { delete o.busy; break; } }
     catch(e){ delete o.busy; break; }
     keep(); }
-  sending=false; keep(); offl(); if(OUT.length){ clearTimeout(FT); FT=setTimeout(flush,8000); } if(V==='a'&&!$('main input:focus')) draw(); nav(); }
+  sending=false; keep(); offl(); if(OUT.length){ clearTimeout(FT); FT=setTimeout(flush,8000); } if((V==='a'||V==='c')&&!$('main input:focus')) draw(); nav(); }
 function offl(){ $('#off').hidden=!OUT.length||!!UN; $('#off').textContent=OUT.length+(OUT.length>1?' natijat mazal ma wslouch':' natija mazal ma wslatch')+' l sheet. Kan3awed bo7di.'; }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(OUT.length) flush(true); } else { load(); flush(); checkUpdate(); } });
 addEventListener('pagehide',()=>{ keep(); }); addEventListener('online',()=>flush());
@@ -242,7 +244,7 @@ addEventListener('pagehide',()=>{ keep(); }); addEventListener('online',()=>flus
 let busy=false;
 function loadSoon(){ clearTimeout(loadSoon.t); loadSoon.t=setTimeout(load,600); }
 async function load(){ if(ADM()){ if(PIN) stats(); return; } if(!PIN||busy) return; busy=true;
-  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); const now=cur(), at=ROWS.indexOf(now); ROWS=r.rows.filter(x=>!p.has(x.p)); if(LOADED&&now&&!p.has(now.p)){ const n=ROWS.find(x=>x.p===now.p); if(n) n.g=now.g; else { ROWS.splice(Math.min(at,ROWS.length),0,now); } } CMDS=r.cmds; DAY={n:r.day.n+OUT.filter(o=>o.nat!==N.wa).length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
+  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); const now=cur(), at=ROWS.indexOf(now); ROWS=r.rows.filter(x=>!p.has(x.p)); if(LOADED&&now&&!p.has(now.p)){ const n=ROWS.find(x=>x.p===now.p); if(n) n.g=now.g; else { ROWS.splice(Math.min(at,ROWS.length),0,now); } } CMDS=r.cmds; DAY={n:r.day.n+OUT.filter(o=>o.nat!==N.wa&&!o.new).length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
       if(!ROWS.some(x=>x.p===CUR)) CUR=(ROWS[0]||{}).p||''; const first=!LOADED; LOADED=true; ERR=''; keep(); if(first) setTimeout(check,50); if(!document.querySelector('main input:focus')) draw(); }
     else if(r.err!=='busy') ERR='Ma tcharjatch. Kan3awed.'; }
   catch(e){ ERR='Ma kaynch internet.'; }
@@ -301,7 +303,7 @@ function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client'
   <div class="tel"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
   ${x.w?'<p class="num">💬 WhatsApp tsift ✅</p>':''}
   ${h.length?`<div class="old">${h.map(l=>`<p>🕘 <bdi>${esc(l)}</bdi></p>`).join('')}</div>`:''}
-  <h2>👇 Natija</h2><input class="nt" id="nt" placeholder="✍️ Note" value="${esc(NOTE)}" enterkeyhint="done" autocomplete="off" aria-label="Note">
+  <h2>👇 Natija</h2><input class="nt" id="nt" placeholder="📞 Note dyal l'appel (kat-b9a 3ndna)" value="${esc(NOTE)}" enterkeyhint="done" autocomplete="off" aria-label="Note dyal l'appel">
   ${resB()}
   <div class="mv"><button data-m="-1">⬅️ Back</button><button data-m="l">📋 Lista (${ROWS.length})</button><button data-m="1">Next ➡️</button></div>`; }
 $('#v').addEventListener('input',e=>{ if(e.target.id==='nt') NOTE=e.target.value; });
@@ -331,14 +333,15 @@ const fld=(id,l,v,a)=>`<label class="f"><span>${l}</span><input id="${id}" value
 function cityHelp(){ const i=$('#fc'), s=$('#sg'), nm=z=>z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); i.oninput=()=>{ const q=nm(i.value.trim()); s.innerHTML=q.length<2?'':VIL.filter(v=>nm(v).indexOf(q)===0).concat(VIL.filter(v=>nm(v).indexOf(q)>0)).slice(0,4).map(v=>`<button type="button">${esc(v)}</button>`).join(''); }; s.onclick=e=>{ const b=e.target.closest('button'); if(b){ i.value=b.textContent; s.innerHTML=''; } }; }
 const need=ids=>{ let ok=true; ids.forEach(([id,t])=>{ const e=$('#'+id), g=t?t(e.value):e.value.trim(); e.closest('.f').classList.toggle('er',!g); if(!g&&ok){ ok=false; e.focus(); } }); return ok; };
 const priceOk=v=>+String(v).replace(',','.')>0, price=v=>String(+String(v).replace(',','.'));
-function order(x,note,old){ old=old||{}; open_('Commande: '+`<bdi>${esc(x.n)}</bdi>`,`<form id="of">
-  ${fld('fp','Produit',old.prod)}${fld('fr','Prix (DH)',old.prix,'inputmode="decimal" placeholder="550"')}${fld('fc','Mdina',x.c)}<div id="sg"></div>
-  <label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(x.a||'')}</textarea></label>${fld('fn','Note',note)}
+const NC=v=>`<label class="f nc"><span>📦 Note dyal commande</span><small>Katmchi m3a commande l Orders: "livraison sbah", "AUTRE 06..."</small><input id="fn" value="${esc(v||'')}" autocomplete="off" dir="auto"></label>`;
+function order(x,note,old){ const cc=old&&CMDS.find(c=>c.p===x.p&&!sent(c)), cm=cc?cc.m:''; old=old||{}; open_('Commande: '+`<bdi>${esc(x.n)}</bdi>`,`<form id="of">
+  ${fld('fp','Produit',old.prod)}${fld('fr','Prix (DH)',old.prix,'inputmode="decimal"')}${fld('fc','Mdina',x.c)}<div id="sg"></div>
+  <label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(x.a||'')}</textarea></label>${NC(cm)}
   <button class="btn g">✅ Sejjel commande</button></form>`); cityHelp();
-  $('#of').onsubmit=e=>{ e.preventDefault(); if(!need([['fp'],['fr',priceOk],['fc']])) return toast('Kemmli li b l7mer'); const a=$('#fa').value.trim(); save(x,'ok',{prod:$('#fp').value.trim(),prix:price($('#fr').value),city:$('#fc').value.trim(),adr2:a!==String(x.a||'').trim()?a:'',note:$('#fn').value}); }; }
+  $('#of').onsubmit=e=>{ e.preventDefault(); if(!need([['fp'],['fr',priceOk],['fc']])) return toast('Kemmli li b l7mer'); const a=$('#fa').value.trim(); save(x,'ok',{prod:$('#fp').value.trim(),prix:price($('#fr').value),city:$('#fc').value.trim(),adr2:a!==String(x.a||'').trim()?a:'',note:note,cmt:$('#fn').value.trim()}); }; }
 const iso=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2), plus=n=>{ const d=new Date(); d.setDate(d.getDate()+n); return iso(d); };
 function recall(x,note){ open_('Rappel: '+`<bdi>${esc(x.n)}</bdi>`,`<p class="sub">Imta n3awdo n3ayyto lih?</p><div class="ds">${[[1,'☀️ Ghedda'],[2,'📅 B3d ghedda'],[7,'🗓️ Mor simana'],[30,'🌙 Mor chher']].map(d=>`<button type="button" data-n="${d[0]}">${d[1]}</button>`).join('')}</div>
-  ${fld('fd','Wla khtari nhar','',`type="date" min="${plus(1)}"`)}${fld('fn','Note',note)}<button class="btn" id="rs">🔁 Sejjel rappel</button>`);
+  ${fld('fd','Wla khtari nhar','',`type="date" min="${plus(1)}"`)}${fld('fn','📞 Note dyal l\'appel',note)}<button class="btn" id="rs">🔁 Sejjel rappel</button>`);
   $('.ds').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; $('#fd').value=plus(+b.dataset.n); document.querySelectorAll('.ds button').forEach(z=>z.setAttribute('aria-pressed',z===b)); };
   $('#fd').onchange=()=>document.querySelectorAll('.ds button').forEach(z=>z.setAttribute('aria-pressed',false));
   $('#rs').onclick=()=>{ if(!need([['fd',v=>v>=plus(1)]])) return toast('Khtari nhar mn ghedda l fo9'); save(x,'rap',{rap:$('#fd').value,note:$('#fn').value}); }; }
@@ -350,29 +353,29 @@ function list(){ open_('Clients',`<input class="nt" id="q" type="search" placeho
 
 /* commandes */
 const sent=c=>c.e.indexOf('✅')===0;
-function cmds(){ const u=CMDS.filter(c=>!sent(c)), s=CMDS.filter(sent), wait=OUT.filter(o=>o.nat===N.ok).length;
+function cmds(){ const u=CMDS.filter(c=>!sent(c)), s=CMDS.filter(sent), W=OUT.filter(o=>o.nat===N.ok&&!CMDS.some(c=>c.p===o.p&&!sent(c))), wait=W.length, T=u.length+wait;
   const li=c=>`<button class="li" data-c="${CMDS.indexOf(c)}"><span><b dir="auto">${esc(c.n)}</b><small><bdi>${esc(c.c)}</bdi>, <bdi>${esc(c.x)}</bdi></small>${sent(c)?`<i class="${/Livr/.test(c.s)?'cok':/❌/.test(c.s)?'cbad':''}">${esc((c.s||'F Orders').replace(/[^\p{L}\p{N}\s(),.'’-]/gu,'').trim())}</i>`:c.e?`<i class="cw">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</i>`:''}</span><span class="pr" style="flex:none">${esc(c.r)}${c.r?' DH':''}</span></button>`;
-  return `<h1 class="ttl">📦 Commandes</h1><p class="sub">${u.length?`${u.length} mazal ma mchaw l Orders`:'Kolchi mcha l Orders'}${wait?`, ${wait} kaytsejjlo`:''}</p>
+  return `<h1 class="ttl">📦 Commandes</h1><p class="sub">${T?`${T} mazal ma ${T>1?'mchaw':'mchat'} l Orders`:'Kolchi mcha l Orders'}</p>
   <button class="btn s" id="nw" style="margin-bottom:10px">➕ Commande jdida (manual)</button>
-  ${u.length?`<button class="btn g" id="env">📤 Envoyer ${u.length} l Orders</button><div style="margin-top:8px">${u.map(li).join('')}</div>`:''}
-  ${s.length?`<h2>Mchaw, had 14 yom</h2>${s.map(li).join('')}`:''}${!CMDS.length?empty('Mazal 7ta commande','Mlli tkhtari "Commande", kattle3 hna.'):''}`; }
-async function sendC(){ const b=$('#env'); if(OUT.some(o=>o.nat===N.ok)){ toast('Tsennay, kaytsejjlo commandes'); flush(); return; } b.disabled=true; b.textContent='Kaytsifto';
+  ${T?`<button class="btn g" id="env">📤 Envoyer ${T} l Orders</button><div style="margin-top:8px">${W.map(o=>{ const f=o.f||{c:o.city,x:o.prod,r:o.prix}; return `<div class="li"><span><b dir="auto">${esc(o.name)}</b><small><bdi>${esc(f.c)}</bdi>, <bdi>${esc(f.x)}</bdi></small><i style="color:var(--ink2)">⏳ Kaytsejjel</i></span><span class="pr" style="flex:none">${esc(f.r)} DH</span></div>`; }).join('')}${u.map(li).join('')}</div>`:''}
+  ${s.length?`<h2>Mchaw, had 14 yom</h2>${s.map(li).join('')}`:''}${!CMDS.length&&!wait?empty('Mazal 7ta commande','Mlli tkhtari "Commande", kattle3 hna.'):''}`; }
+async function sendC(){ const b=$('#env'); b.disabled=true; b.textContent='⏳ Kaytsifto...';
+  if(OUT.some(o=>o.nat===N.ok)){ clearTimeout(FT); if(!sending) flush(); for(let i=0;i<60&&OUT.some(o=>o.nat===N.ok);i++){ await new Promise(r=>setTimeout(r,250)); const z=$('#env'); if(z){ z.disabled=true; z.textContent='⏳ Kaytsifto...'; } } if(OUT.some(o=>o.nat===N.ok)){ toast('Chi commande mazal ma tsejjlat. Chofi internet.'); draw(); return; } }
   try{ const r=await api({action:'send'}); if(r.ok){ CMDS=r.cmds; keep(); const w=CMDS.filter(c=>!sent(c)).length; toast(w?w+' ma mchawch. Chofi sbab ta7t smiya.':'Mchaw kamlin l Orders'); } else toast('Ma mchawch. 3awdi.'); }
   catch(e){ toast('Ma kaynch internet. 3awdi.'); } draw(); }
 // ➕ client sonna wla ktab f WhatsApp: ila nmra kayna f data, smiya w mdina kayt3ammro bo7dhom
 const ph9=v=>{ const d=String(v).replace(/\D/g,'').replace(/^00/,'').replace(/^212/,'').replace(/^0+/,''); return /^[5-8]\d{8}$/.test(d)?d:''; };
-function newC(){ open_('➕ Commande jdida',`<form id="nf">${fld('fh','Nmra','','inputmode="tel" placeholder="06..."')}<p class="err" id="fi" style="margin-top:-6px;font-weight:500"></p>${fld('fm','Smiya','')}${fld('fp','Produit','')}${fld('fr','Prix (DH)','','inputmode="decimal" placeholder="550"')}${fld('fc','Mdina','')}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto"></textarea></label>${fld('fn','Note','')}<button class="btn g">✅ Sejjel commande</button></form>`); cityHelp();
+function newC(){ open_('➕ Commande jdida',`<form id="nf">${fld('fh','Nmra','','inputmode="tel" placeholder="06..."')}<p class="err" id="fi" style="margin-top:-6px;font-weight:500"></p>${fld('fm','Smiya','')}${fld('fp','Produit','')}${fld('fr','Prix (DH)','','inputmode="decimal"')}${fld('fc','Mdina','')}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto"></textarea></label>${NC('')}<button class="btn g">✅ Sejjel commande</button></form>`); cityHelp();
   let last=''; const info=(t,c)=>{ $('#fi').textContent=t; $('#fi').style.color=c||'var(--ink2)'; };
   $('#fh').oninput=async()=>{ const p=ph9($('#fh').value); if(p===last) return; last=p; if(!p) return info(''); info('⏳ Kan9elleb...'); try{ const r=await api({action:'find',p}); if(last!==p||!$('#fh')) return; if(!r.ok) return info('');
       if(r.c) [['#fm',r.c.n],['#fc',r.c.c],['#fa',r.c.a]].forEach(z=>{ if(!$(z[0]).value.trim()&&z[1]){ $(z[0]).value=z[1]; $(z[0]).closest('.f').classList.remove('er'); } });
       info(r.busy?`⚠️ Had nmra 3ndha deja commande f ${r.busy}`:r.c?`⭐ Client 9dim${r.c.k?`, chra ${r.c.k} ${r.c.k>1?'marrat':'mrra'}`:''}`:'🆕 Client jdid',r.busy?'var(--warn)':''); }catch(e){ info(''); } };
-  $('#nf').onsubmit=async e=>{ e.preventDefault(); if(!need([['fh',ph9],['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer'); const b=$('#nf .btn'); b.disabled=true; b.textContent='Kaytsejjel';
-    try{ const p=ph9($('#fh').value), r=await api({action:'new',p,f:{n:$('#fm').value,x:$('#fp').value,r:price($('#fr').value),c:$('#fc').value,a:$('#fa').value,m:$('#fn').value}}); if(r.cmds) CMDS=r.cmds;
-      if(r.ok){ ROWS=ROWS.filter(x=>x.p!==p); DAY.ok++; TODAY=null; keep(); close_(); V='c'; draw(); toast('✅ Tsejjlat. Brki Envoyer bach tmchi l Orders.'); loadSoon(); return; }
-      toast(r.err==='dup'?'Had nmra 3ndha deja commande mazal ma tsiftat':'Ma tsejjlatch. 3awdi.'); }
-    catch(x){ toast('Ma kaynch internet. 3awdi.'); } b.disabled=false; b.textContent='✅ Sejjel commande'; }; }
-function editC(c){ if(!c) return; if(sent(c)) return open_(`<bdi>${esc(c.n)}</bdi>`,`<div class="tel" style="margin:4px 0 14px"><a class="c" href="tel:0${c.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${c.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>${[['Statut',c.s||'F Orders'],['Envoyée',c.e.replace('✅','').trim()],['Produit',c.x],['Prix',c.r+' DH'],['Mdina',c.c],['Adresse',c.a],['Note',c.m]].filter(z=>z[1]).map(z=>`<div class="ln"><span>${z[0]}</span><b style="white-space:normal;text-align:right;overflow-wrap:anywhere"><bdi>${esc(z[1])}</bdi></b></div>`).join('')}`);
-  const dup=/Deja f/.test(c.e); open_('Sli7 commande',`${c.e?`<p class="err" style="color:var(--warn)">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</p>`:''}<form id="cf">${fld('fm','Smiya',c.n)}${fld('fp','Produit',c.x)}${fld('fr','Prix (DH)',c.r,'inputmode="decimal"')}${fld('fc','Mdina',c.c)}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(c.a)}</textarea></label>${fld('fn','Note',c.m)}<button class="btn">Sejjel</button>${dup?'<button type="button" class="btn s" id="fz" style="margin-top:10px">Commande jdida b s7, khalliha tmchi</button>':''}</form>`); cityHelp();
+  $('#nf').onsubmit=e=>{ e.preventDefault(); if(!need([['fh',ph9],['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer');
+    const p=ph9($('#fh').value), f={n:$('#fm').value.trim(),x:$('#fp').value.trim(),r:price($('#fr').value),c:$('#fc').value.trim(),a:$('#fa').value.trim(),m:$('#fn').value.trim()};
+    if(CMDS.some(c=>c.p===p&&!sent(c))||OUT.some(o=>o.p===p&&o.nat===N.ok)) return toast('Had nmra 3ndha deja commande mazal ma tsiftat');
+    if(UN) flush(); OUT.push({new:1,p,f,name:f.n,nat:N.ok,at:Date.now()}); ROWS=ROWS.filter(x=>x.p!==p); DAY.ok++; TODAY=null; keep(); close_(); V='c'; draw(); scrollTo(0,0); toast('✅ Tsejjlat'); clearTimeout(FT); FT=setTimeout(flush,50); }; }
+function editC(c){ if(!c) return; if(sent(c)) return open_(`<bdi>${esc(c.n)}</bdi>`,`<div class="tel" style="margin:4px 0 14px"><a class="c" href="tel:0${c.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${c.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>${[['Statut',c.s||'F Orders'],['Envoyée',c.e.replace('✅','').trim()],['Produit',c.x],['Prix',c.r+' DH'],['Mdina',c.c],['Adresse',c.a],['📦 Note dyal commande',c.m]].filter(z=>z[1]).map(z=>`<div class="ln"><span>${z[0]}</span><b style="white-space:normal;text-align:right;overflow-wrap:anywhere"><bdi>${esc(z[1])}</bdi></b></div>`).join('')}`);
+  const dup=/Deja f/.test(c.e); open_('Sli7 commande',`${c.e?`<p class="err" style="color:var(--warn)">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</p>`:''}<form id="cf">${fld('fm','Smiya',c.n)}${fld('fp','Produit',c.x)}${fld('fr','Prix (DH)',c.r,'inputmode="decimal"')}${fld('fc','Mdina',c.c)}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(c.a)}</textarea></label>${NC(c.m)}<button class="btn">Sejjel</button>${dup?'<button type="button" class="btn s" id="fz" style="margin-top:10px">Commande jdida b s7, khalliha tmchi</button>':''}</form>`); cityHelp();
   const go=async force=>{ if(!need([['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer'); document.querySelectorAll('#cf .btn').forEach(b=>b.disabled=true);
     try{ const r=await api({action:'cmd',p:c.p,d:c.d,force:force?1:0,f:{m:$('#fn').value,n:$('#fm').value,x:$('#fp').value,r:price($('#fr').value),c:$('#fc').value,a:$('#fa').value}}); if(r.cmds) CMDS=r.cmds; keep(); if(r.ok){ close_(); draw(); toast(force?'Wakha. Brki Envoyer.':'Tsejjlat'); return; } toast(r.err==='mchat'?'Had commande deja mchat':'Ma tsejjlatch. 3awdi.'); }
     catch(e){ toast('Ma kaynch internet. 3awdi.'); } document.querySelectorAll('#cf .btn').forEach(b=>b.disabled=false); };
@@ -386,7 +389,7 @@ function today(){ if(!TODAY) return `<h1 class="ttl">📊 Lyoum</h1>${empty('Kay
   ${I.length?`<h2>Li 3ayytti lihom</h2><p class="sub" style="margin-bottom:2px">Brki 3la client bach tbeddli natija.</p>${I.map((x,i)=>`<button class="li" data-d="${i}"><span><b dir="auto">${esc(x.n||'0'+x.p)}</b><small><bdi>${esc(x.c)}</bdi>${x.note?`, <bdi>${esc(x.note)}</bdi>`:''}</small><i class="${kOf(x.nat)==='ok'?'cok':''}">${LE(kOf(x.nat))}${x.prix?', '+esc(x.prix)+' DH':''}</i></span></button>`).join('')}`:''}
   ${days.length?`<h2>L iyam li fato</h2>${days.map(d=>`<div class="ln"><span>${d.d.split('-').reverse().join('/')}</span><b>${d.ok} mn ${d.n}</b></div>`).join('')}`:''}`; }
 function fix(x){ if(!x) return; if(CMDS.some(c=>c.p===x.p&&sent(c)&&c.d===iso(new Date()).split('-').reverse().join('/'))) return toast('Commande deja mchat l Orders. Ila tbeddlat, goulha l Orders.');
-  open_(`<bdi>${esc(x.n||'0'+x.p)}</bdi>`,`<div class="tel" style="margin:4px 0 6px"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div><h2>Natija daba: ${LE(kOf(x.nat))}</h2><input class="nt" id="fn" placeholder="Note" value="${esc(x.note)}" aria-label="Note" autocomplete="off">${resB()}`);
+  open_(`<bdi>${esc(x.n||'0'+x.p)}</bdi>`,`<div class="tel" style="margin:4px 0 6px"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div><h2>Natija daba: ${LE(kOf(x.nat))}</h2><input class="nt" id="fn" placeholder="📞 Note dyal l'appel" value="${esc(x.note)}" aria-label="Note dyal l'appel" autocomplete="off">${resB()}`);
   $('#pg .res').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b) pick(x,b.dataset.r,$('#fn').value,x); }; }
 
 $('#me').onclick=()=>{ open_(`<bdi>${esc(store.get('dw_name')||'')}</bdi>`,`<p class="sub">Data, Widyan Ljanna</p><button class="btn s" id="out" style="color:var(--bad)">Khrej mn l compte</button>`); $('#out').onclick=()=>{ if(OUT.length) return toast('Tsennay: kaynin natijat mazal ma tsifto'); if(confirm('Bghiti tkhrji? Ghadi ykhassek PIN mrra khra.')) logout(); }; };
@@ -394,7 +397,7 @@ function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226002558';
+const APP_V = '20261226003536';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
