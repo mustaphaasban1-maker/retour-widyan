@@ -87,7 +87,7 @@ function daGet_(cl, p, row) {
  * Khedma kamla: 1) kan9raw kolchi, 2) mn b3d kanktbo (ila khelltna bin l9raya w l ktaba, Google kay3awed y7seb 14 000 ster w kayt3ettel).
  * keep0..keep1 = sters li lbnt khddama fihom daba (kan7fdohom, ma kaybeddlouch). drop = nmari li ma b9aw khasshom ykounou f Appels.
  */
-function daWork_(sh, keep0, keep1, natEdited, drop, over) {
+function daWork_(sh, keep0, keep1, natEdited, drop, over, known) {
   const cl = daSh_(DA.CL), cf = daSh_(DA.CF), t = daToday_(), here = new Set(), todo = [], save = [];
   const vals = sh.getRange(A0, 1, DA.N, AW).getValues();
   if (over) {                                     // app: client f l'100 -> ster dyalo; ma b9ach fihom (tsli7) -> ster zayed, ghir f Clients
@@ -102,7 +102,7 @@ function daWork_(sh, keep0, keep1, natEdited, drop, over) {
     if (daDone_(v) || (drop && drop.has(p) && !daS_(v[A.nat - 1]))) todo.push(i);
   });
   // --- 9raya
-  const cs = {}, take = i => { const v = vals[i], p = daPh_(v[A.ph - 1]); if (p && !cs[i]) cs[i] = daGet_(cl, p, Number(v[A.row - 1])); return cs[i]; };
+  const cs = {}, take = i => { const v = vals[i], p = daPh_(v[A.ph - 1]); if (p && !cs[i]) cs[i] = known && daPh_(known.v[K.ph - 1]) === p ? known : daGet_(cl, p, Number(v[A.row - 1])); return cs[i]; };
   save.forEach(take); todo.forEach(i => { if (daS_(vals[i][A.nat - 1])) take(i); });
   const next = todo.length ? daNext_(todo.length, here) : { list: [] };
   const last = cf.getLastRow(); CONF = last >= C0 ? cf.getRange(C0, 1, last - C0 + 1, 9).getValues() : [];
@@ -190,12 +190,13 @@ function daWrite_(sh, row, list) {
 
 // ---------- ✅ Confirmés ----------
 let NEXT = [];   // clients jdad li dkhlo l'100 (l'app kat7tajhom)
+let CMT = null;  // app: note dyal commande (Comment f Orders), machi nefs note dyal l'appel. Mn sheet: note wa7da l joj.
 let CONF = [];   // Confirmés f memoire (bach ma n3awdouch n9raw)
 function daSync_(sh, p, v, c, t) {
   const d = CONF, ok = daIs_(v[A.nat - 1], DA.OK), day = daF_(t); let found = 0;
   for (let i = 0; i < d.length; i++) if (daPh_(d[i][5]) === p && daF_(d[i][0]) === day) { if (daIs_(d[i][8], '✅')) return; found = C0 + i; break; }
   if (!ok) { if (found) { sh.deleteRow(found); d.splice(found - C0, 1); } return; }
-  const row = [t, daTxt_(v[A.note - 1]), daTxt_(c[K.name - 1]), daTxt_(v[A.prod - 1]), v[A.prix - 1], "'0" + p, daTxt_(c[K.city - 1]), daTxt_(c[K.adr2 - 1] || c[K.adr - 1])];
+  const row = [t, daTxt_(CMT === null ? v[A.note - 1] : CMT), daTxt_(c[K.name - 1]), daTxt_(v[A.prod - 1]), v[A.prix - 1], "'0" + p, daTxt_(c[K.city - 1]), daTxt_(c[K.adr2 - 1] || c[K.adr - 1])];
   if (!found) { sh.insertRowBefore(C0); found = C0; d.unshift(row.concat('')); }
   sh.getRange(found, 1, 1, 8).setValues([row]);
 }
@@ -387,7 +388,8 @@ function daAppSave_(p) {
     if (s(p.adr2)) v[A.adr2 - 1] = s(p.adr2); if (s(p.city, 60)) v[A.city - 1] = s(p.city, 60);
   };
   const chk = Array(AW).fill(''); chk[A.ph - 1] = ph; set(chk); if (!daDone_(chk)) return { ok: false, err: 'na9sa' };
-  daWork_(daSh_(DA.AP), 0, -1, false, null, { p: ph, set: set });
+  CMT = p.cmt === undefined ? null : s(p.cmt);
+  daWork_(daSh_(DA.AP), 0, -1, false, null, { p: ph, set: set }, p.o);
   return { ok: true, next: NEXT.map(daNew_) };
 }
 function daAppWa_(p) {
@@ -413,13 +415,18 @@ function daFind_(x) {
 function daAppNew_(p, u) {
   const ph = daPh_(p.p), f = p.f || {}, s = x => daS_(x).slice(0, 300), r = Number(f.r);
   if (!/^[5-8]/.test(ph) || !s(f.n) || !s(f.x) || !(r > 0) || !s(f.c) || !s(f.a)) return { ok: false, err: 'na9sa' };
-  const cf = daSh_(DA.CF), t = daF_(daToday_()), rows = () => cf.getLastRow() < C0 ? [] : cf.getRange(C0, 1, cf.getLastRow() - C0 + 1, 9).getValues();
-  if (rows().some(z => daPh_(z[5]) === ph && !daIs_(z[8], '✅'))) return { ok: false, err: 'dup', cmds: daCmds_() };
-  if (daGet_(daSh_(DA.CL), ph, 0)) daAppSave_({ p: ph, nat: Object.keys(DA.NAT)[0], prod: f.x, prix: r, note: f.m, city: f.c, adr2: f.a });
-  let i = rows().findIndex(z => daPh_(z[5]) === ph && daF_(z[0]) === t && !daIs_(z[8], '✅'));
-  if (i < 0) { cf.insertRowBefore(C0); i = 0; }
-  cf.getRange(C0 + i, 1, 1, 9).setValues([[daToday_(), daTxt_(s(f.m)), daTxt_(s(f.n)), daTxt_(s(f.x)), r, "'0" + ph, daTxt_(s(f.c)), daTxt_(s(f.a)), '']]);
-  daLog_(u, ph, 'Manual'); SpreadsheetApp.flush();
+  const cf = daSh_(DA.CF), t = daToday_(), day = daF_(t), l = cf.getLastRow(), d = l < C0 ? [] : cf.getRange(C0, 1, l - C0 + 1, 9).getValues();
+  const x = d.find(z => daPh_(z[5]) === ph && (!daIs_(z[8], '✅') || daF_(z[0]) === day));
+  if (x) return daS_(x[3]) === s(f.x) && Number(x[4]) === r && daF_(x[0]) === day ? { ok: true, cmds: daCmds_() } : daIs_(x[8], '✅') ? daAdd_(cf, ph, f, r, t, u, s) : { ok: false, err: 'dup', cmds: daCmds_() };
+  return daAdd_(cf, ph, f, r, t, u, s);
+}
+function daAdd_(cf, ph, f, r, t, u, s) {
+  const o = daGet_(daSh_(DA.CL), ph, 0);
+  if (o) daAppSave_({ p: ph, nat: Object.keys(DA.NAT)[0], prod: f.x, prix: r, note: '', cmt: f.m, city: f.c, adr2: f.a, o: o });
+  const i = o ? cf.getRange(C0, 6, Math.min(5, Math.max(1, cf.getLastRow() - C0 + 1)), 9 - 5).getValues().findIndex(z => daPh_(z[0]) === ph && !daIs_(z[3], '✅')) : -1;
+  if (i < 0) cf.insertRowBefore(C0);
+  cf.getRange(C0 + Math.max(0, i), 1, 1, 9).setValues([[t, daTxt_(s(f.m)), daTxt_(s(f.n)), daTxt_(s(f.x)), r, "'0" + ph, daTxt_(s(f.c)), daTxt_(s(f.a)), '']]);
+  daLog_(u, ph, 'Manual');
   return { ok: true, cmds: daCmds_() };
 }
 function daAppCmd_(p) {                           // sli7 / mse7 commande li mazal ma mchat
