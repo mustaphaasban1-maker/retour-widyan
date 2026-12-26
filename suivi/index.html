@@ -241,7 +241,7 @@ function detail(x){ if(!x) return; const g=grp(x.w), t=tel(x), f=(a,b)=>b?`<div>
   ${t?`<div class="act"><a href="tel:0${t}">${IC}3ayet</a><a href="https://wa.me/212${t}">WhatsApp</a></div>`:''}
   <dl>${f('NOTE',x.n)}${f('Akher action',x.l)}${f('Mo7awalat',x.m)}${f('Article',x.a)}${f('Prix',x.p)}${f('Tracking',x.k)}</dl>
   ${g<6?'<p class="tip">Mor l appel, beddli STATUS f sheet Digylog.</p>':''}`); }
-const AVA={zineb:'🧕🏻',sana:'👩🏻‍💻',mustapha:'🤵🏻‍♂️',mariam:'👩🏻‍💼',meriem:'👩🏻‍💼'}, ADM=()=>!!store.get('sv_adm'), ava=()=>AVA[String(store.get('sv_name')||'').trim().toLowerCase()]||'🙂';
+const AVA={zineb:'🧕🏻',sana:'👩🏻‍💻',mustapha:'🤵🏻‍♂️',mariam:'🧕🏼',meriem:'🧕🏼'}, ADM=()=>!!store.get('sv_adm'), ava=()=>AVA[String(store.get('sv_name')||'').trim().toLowerCase()]||'🙂';
 const online=()=>{ const o=navigator.onLine!==false; $('#me').classList.toggle('off',!o); $('#meS').textContent=o?(ADM()?'Connecté':'Connectée'):'Bla internet'; };
 addEventListener('online',online); addEventListener('offline',online);
 $('#me').onclick = () => { const R=D&&D.rows||[], n=f=>R.filter(x=>f(grp(x.w))).length;
@@ -283,7 +283,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261226121603';
+const APP_V = '20261226122103';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);

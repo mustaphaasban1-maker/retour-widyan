@@ -301,7 +301,7 @@ let ST=null, SD='', SF='', sb=0;
 const num=n=>String(Math.round(n||0)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'), pct=(a,b)=>b?(100*a/b).toFixed(1).replace('.0','').replace('.',',')+'%':a?'100%':'0%', dfr=d=>d.split('-').reverse().join('/');
 const JR=['L7ed','Tnin','Tlat','Larb3','Lkhmis','Jem3a','Sebt'], dn=d=>JR[new Date(d+'T12:00:00').getDay()], add=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return iso(x); };
 let WHO='Sana', SC={};   // l'analyse dyal men: Sana / Mariam / '' (bjouj)
-const seg=()=>`<div class="sg3" role="group" aria-label="Khedmat men">${[['Sana','👩🏻‍💻 Sana'],['Mariam','👩🏻‍💼 Mariam'],['','👭 Bjouj']].map(z=>`<button data-w="${z[0]}" aria-pressed="${WHO===z[0]}">${z[1]}</button>`).join('')}</div>`;
+const seg=()=>`<div class="sg3" role="group" aria-label="Khedmat men">${[['Sana','👩🏻‍💻 Sana'],['Mariam','🧕🏼 Mariam'],['','👭 Bjouj']].map(z=>`<button data-w="${z[0]}" aria-pressed="${WHO===z[0]}">${z[1]}</button>`).join('')}</div>`;
 async function stats(d){ const my=++sb; if(d!==undefined) SD=d; try{ const r=await api({action:'stats',d:SD,w:WHO}); if(my!==sb) return; if(r.ok){ ST=r; SC[WHO]=r; if(!SD&&WHO==='Sana') store.set('dw_st',JSON.stringify(r)); draw(); } else if(!ST) $('#v').innerHTML=seg()+empty('Ma tcharjatch','3awd mn b3d chwiya.'); } catch(e){ if(my===sb) ST?toast('Ma kaynch internet'):$('#v').innerHTML=seg()+empty('Ma kaynch internet','3awd mn b3d.'); } }
 const bar=(l,n,mx,of,attr)=>`<${attr?'button '+attr:'div'} class="br"><span>${l}</span><b>${num(n)}${of?`<small>${pct(n,of)}</small>`:''}</b><i><u style="width:${mx?100*n/mx:0}%"></u></i></${attr?'button':'div'}>`;
 const kinds=(k,n)=>{ const a=Object.keys(L).filter(x=>k[x]).sort((x,y)=>k[y]-k[x]), mx=Math.max(1,...a.map(x=>k[x])); n=a.reduce((t,x)=>t+k[x],0); return a.map(x=>bar(LE(x),k[x],mx,n)).join(''); };
@@ -434,7 +434,7 @@ function fix(x){ if(!x) return; if(CMDS.some(c=>c.p===x.p&&sent(c)&&c.d===iso(ne
   open_(`<bdi>${esc(x.n||'0'+x.p)}</bdi>`,`<div class="tel" style="margin:4px 0 6px"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div><h2>Natija daba: ${LE(kOf(x.nat))}</h2><input class="nt" id="fn" placeholder="📞 Note dyal l'appel" value="${esc(x.note)}" aria-label="Note dyal l'appel" autocomplete="off">${resB()}`);
   $('#pg .res').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b) pick(x,b.dataset.r,$('#fn').value,x); }; }
 
-const AVA={sana:'👩🏻‍💻',mustapha:'🤵🏻‍♂️',mariam:'👩🏻‍💼'}, ava=()=>AVA[String(store.get('dw_name')||'').trim().toLowerCase()]||'🙂';
+const AVA={sana:'👩🏻‍💻',mustapha:'🤵🏻‍♂️',mariam:'🧕🏼'}, ava=()=>AVA[String(store.get('dw_name')||'').trim().toLowerCase()]||'🙂';
 const online=()=>{ const o=navigator.onLine!==false; $('#me').classList.toggle('off',!o); $('#meS').textContent=o?(ADM()?'Connecté':'Connectée'):'Bla internet'; };
 addEventListener('online',online); addEventListener('offline',online);
 $('#me').onclick=()=>{ open_('👤 Compte',`<div class="pf"><span class="av"><span>${ava()}</span><i></i></span><h3><bdi>${esc(store.get('dw_name')||'')}</bdi></h3><p>${ADM()?'👑 Admin, analyse dyal Data':'📞 Relance dyal clients 9dam'}</p></div>${ADM()?'':`<div style="margin:12px 0 20px">${[['📞 Appels lyoum',DAY.n],['✅ Commandes lyoum',DAY.ok],['🎯 Taux',pct(DAY.ok,DAY.n)],['📦 Mazal ma mchaw l Orders',CMDS.filter(c=>!sent(c)).length]].map(z=>`<div class="ln"><span>${z[0]}</span><b>${z[1]}</b></div>`).join('')}</div>`}<button class="btn s" id="out" style="color:var(--bad)">🚪 Khrej mn l compte</button>`); $('#out').onclick=()=>{ if(OUT.length) return toast('Tsennay: kaynin natijat mazal ma tsifto'); if(confirm('Bghiti tkhrji? Ghadi ykhassek PIN mrra khra.')) logout(); }; };
@@ -442,7 +442,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226121603';
+const APP_V = '20261226122103';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
