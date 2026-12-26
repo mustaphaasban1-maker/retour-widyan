@@ -10,7 +10,7 @@ const DA = {
   NEW: '1RT2kmpfMj_6CFgKlU06SejwIzRq7JWNNK_lvSvhK3zk',
   DATAV: '1I1NL48BfSXOX-vuY7NrJrn0JefsH6oRZEB02k89T6mM',
   MARYAM: '1b0nH3-SiE-9qbQPCbsk6z_XMhHbWaHew3GhaEdHvBt4',
-  CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', ST: '📊 Stats', VI: 'villes', QU: '_Queue', NQ: 1000,
+  CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', VI: 'villes', QU: '_Queue', NQ: 1000,
   USERS: ['Sana', 'Mariam'], P: 100, N: 200, TZ: 'Africa/Casablanca', RECENT: 60,   // client li tlivrat lih f had 60 yom ma kaytl3ch f Appels. Appels: 100 sters lowlin = Sana, 100 li morahom = Mariam
   TEL: 'https://mustaphaasban1-maker.github.io/retour-widyan/appel/#',
   OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse', WA: 'WhatsApp', WAJ: 3,   // WhatsApp, ntsennaw jawab: kayrje3 mor 3 iyam
@@ -549,7 +549,7 @@ function daSetup() {
   if (ss.getSpreadsheetLocale() !== 'fr_FR') ss.setSpreadsheetLocale('fr_FR'); if (ss.getSpreadsheetTimeZone() !== DA.TZ) ss.setSpreadsheetTimeZone(DA.TZ);
   let cl = ss.getSheetByName(DA.CL);
   if (!cl) { cl = ss.getSheets()[0]; cl.setName(DA.CL); }
-  [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.ST, DA.VI, DA.QU].forEach(n => { if (!ss.getSheetByName(n)) ss.insertSheet(n, ss.getSheets().length); });
+  [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.VI, DA.QU].forEach(n => { if (!ss.getSheetByName(n)) ss.insertSheet(n, ss.getSheets().length); });
   const vi = ss.getSheetByName(DA.VI);
   if (vi.getLastRow() < 2) {
     const v = SpreadsheetApp.openById(DA.NEW).getRangeByName('ListeVilles').getValues().filter(r => daS_(r[0])).map(r => [r[0]]);
@@ -562,8 +562,8 @@ function daSetup() {
   daReset_(DA.AP, () => daS_(daSh_(DA.AP).getRange(A0 - 1, A.ph).getValue()) === '_tel');
   daReset_(DA.CF, () => daS_(daSh_(DA.CF).getRange(3, 1).getValue()) === 'Date' && daSh_(DA.CF).isRowHiddenByUser(4));
   if (PropertiesService.getDocumentProperties().getProperty('look') !== '2') { daLookClients_(cl); PropertiesService.getDocumentProperties().setProperty('look', '2'); SpreadsheetApp.flush(); }
-  daLookAppels_(); daLookConf_(); daLookTabs_(); daStats_();
-  [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.CL, DA.ST].forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
+  daLookAppels_(); daLookConf_(); daLookTabs_();
+  [DA.AP, DA.CF, DA.RA, DA.PR, DA.PI, DA.CL].forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
   ss.setActiveSheet(ss.getSheetByName(DA.AP));
   daSh_(DA.QU).hideSheet(); daQueue_(); SpreadsheetApp.flush();
   if (!daS_(daSh_(DA.AP).getRange(A0, A.ph).getValue())) daRefresh();
@@ -574,7 +574,7 @@ function daSetup() {
   Logger.log('Wajda. Clients: ' + (cl.getLastRow() - 1));
 }
 
-// dates bla sa3a (31/07 00:00), bach TODAY() w Stats y7esbo s7i7
+// dates bla sa3a (31/07 00:00), bach TODAY() y7seb s7i7
 function daFixDates_(cl) {
   const n = cl.getLastRow() - 1;
   [K.lastDate, K.date, K.rap].forEach(c => { const g = cl.getRange(2, c, n, 1); g.setValues(g.getValues().map(r => [r[0] instanceof Date ? daDay_(r[0]) : r[0]])); });
@@ -692,14 +692,13 @@ function daMaj() {
   try {
     if (daS_(sh.getRange(3, 3).getValue()) === 'Appel') { sh.deleteColumn(3); sh.setColumnWidth(2, 132); sh.getRange(3, 2).setValue('📞 Nmra'); }
     daLigne_(sh); daKey_();
-    // natija jdida: listes, lwan, Rappels, Stats
+    // natija jdida: listes, lwan, Rappels
     const cl = daSh_(DA.CL), n = cl.getLastRow() - 1;
     sh.getRange(A0, A.nat, DA.N, 1).setDataValidation(daNatVal_());
     cl.getRange(2, K.nat, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(DA.NAT), true).setAllowInvalid(true).build());
     cl.setConditionalFormatRules(daNatRules_('I', 2, cl.getRange(2, K.nat, n, 1)));
     if (!sh.getConditionalFormatRules().some(r => r.getBooleanCondition() && String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('"WhatsApp"') > 0)) sh.setConditionalFormatRules(sh.getConditionalFormatRules().concat(daNatRules_('C', A0, sh.getRange(A0, 1, DA.N, AW)).filter(r => String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('"WhatsApp"') > 0)));
     const ra = daSh_(DA.RA).getRange('A3'), f = ra.getFormula(); if (f && f.indexOf("'WhatsApp'") < 0) ra.setFormula(f.replace("I starts with 'À rappeler'", "I starts with 'À rappeler' or I starts with 'WhatsApp'"));
-    daSh_(DA.ST).getRange('A5:B40').clear(); daStats_();
   } finally { lock.releaseLock(); }
   Logger.log('ok ' + (daKey_() ? 'key' : ''));
 }
@@ -741,21 +740,4 @@ function daLookTabs_() {
     [140, 110, 120, 100, 100, 190, 230, 200].forEach((x, i) => sh.setColumnWidth(i + 1, x)); sh.setTabColor(c);
     if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) sh.protect().setDescription('Formule, ghir l chouf').setWarningOnly(true);
   });
-}
-function daStats_() {
-  const st = daSh_(DA.ST), J = 'Clients!J:J', I = 'Clients!I:I', R = J + ',">="&$B$1,' + J + ',"<="&$B$2';
-  st.getRange('A1:A2').setValues([['Mn (nhar)'], ['7tta (nhar)']]);
-  if (st.getRange('B1').isBlank()) st.getRange('B1:B2').setFormulas([['=TODAY()'], ['=TODAY()']]);
-  st.getRange('B1:B2').setNumberFormat('dd/MM/yyyy').setBackground('#fff2cc').setDataValidation(daDateVal_());
-  const L = [['F HAD LIYAM', ''], ['3ayytat', '=COUNTIFS(' + R + ')']];
-  Object.keys(DA.NAT).forEach(k => L.push([k, '=COUNTIFS(' + R + ',' + I + ',"' + k.replace(/ [^A-Za-zÀ-ÿ)]+$/, '') + '*")']));
-  L.push(['Taux (Commande / 3ayytat)', '=IFERROR(B7/B6,0)'], ['Ch7al dkhel (DH)', '=SUMIFS(Clients!L:L,' + R + ',' + I + ',"Commande*")'], ['', ''], ['LIVRAISON', '']);
-  const c = "'" + DA.CF + "'!", D = c + 'A:A,">="&$B$1,' + c + 'A:A,"<="&$B$2,' + c;
-  const r = 5 + L.length;
-  L.push(['Livrée ✅', '=COUNTIFS(' + D + 'J:J,"Livr*")'], ['Retour / Annulée ❌', '=COUNTIFS(' + D + 'J:J,"*❌*")'], ['F triq 🚚', '=COUNTIFS(' + D + 'J:J,"*🚚*")'], ['Taux livraison (li salaw)', '=IFERROR(B' + r + '/(B' + r + '+B' + (r + 1) + '),0)'],
-    ['', ''], ['Mazal ma 3ayytna lihom', '=COUNTIFS(Clients!A:A,"0*",' + I + ',"")']);
-  L.forEach((x, i) => { const n = 5 + i; st.getRange(n, 1).setValue(x[0]); if (x[1]) st.getRange(n, 2).setFormula(fx_(x[1])).setNumberFormat(x[0].startsWith('Taux') ? '0.0%' : '0'); });
-  st.setHiddenGridlines(true); const al = st.getRange(1, 1, 4 + L.length, 2); al.setFontFamily(T.font).setFontSize(12).setFontColor(T.navy).setFontWeight('bold').setVerticalAlignment('middle');
-  L.forEach((x, i) => { const g = st.getRange(5 + i, 1, 1, 2); if (x[0] && !x[1]) daHead_(g); else if (x[0]) g.setBackground(i % 2 ? '#ffffff' : T.cream); });
-  st.getRange(1, 2, 4 + L.length, 1).setHorizontalAlignment('center'); st.setRowHeights(1, 4 + L.length, 30); st.setColumnWidth(1, 270); st.setColumnWidth(2, 130); st.setTabColor(T.orange);
 }
