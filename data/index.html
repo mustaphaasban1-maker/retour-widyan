@@ -232,7 +232,7 @@ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.stand
 function showLogin(){ const i=isIOS&&!alone; $('#lf').hidden=i; $('#ins').hidden=!i; $('#login').classList.add('on'); }
 $('#insX').onclick=()=>{ $('#ins').hidden=true; $('#lf').hidden=false; };
 try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
-function logout(){ ['pin','tok','rows','cur','cmds','day','name','adm','st'].forEach(k=>store.del('dw_'+k)); PIN=TOK=CUR=''; ROWS=[]; CMDS=[]; ST=null; SD=SF=''; V='a'; LOADED=false; close_(); showLogin(); }   // OUT (li mazal ma tsejjel) kayb9a
+function logout(){ ['pin','tok','rows','cur','cmds','day','name','adm','st','call'].forEach(k=>store.del('dw_'+k)); PIN=TOK=CUR=''; ROWS=[]; CMDS=[]; ST=null; SD=SF=CALL=''; V='a'; LOADED=false; close_(); showLogin(); }   // OUT (li mazal ma tsejjel) kayb9a
 $('#lf').onsubmit=async e=>{ e.preventDefault(); const v=$('#pin').value.trim(); if(v.length<4) return; $('#lb').disabled=true; $('#lerr').textContent='';
   try{ const r=await login(v); if(r.ok){ PIN=v; store.set('dw_pin',v); store.set('dw_name',r.name); store.set('dw_adm',r.admin?'1':''); $('#pin').value=''; $('#pin').blur(); $('#login').classList.remove('on'); start(); }
     else { $('#pin').value=''; $('#lerr').textContent=r.err==='pin'?'PIN ghalat. 3awdi.':r.err==='locked'?'Bzaf dyal lmo7awalat. Tsennay 15 d9i9a.':r.err==='noaccess'?'Had PIN ma 3ndouch l7e9 f Data.':'Chi mochkil. 3awdi mn b3d chwiya.'; } }
@@ -241,16 +241,18 @@ $('#lf').onsubmit=async e=>{ e.preventDefault(); const v=$('#pin').value.trim();
 
 /* natija: kat-tsejjel f telephone lowel, w kat-tsift l sheet mn b3d 5 s (bach "Rje3" ykhdem). Bla internet: kat3awed bo7dha. */
 const keep=()=>{ store.set('dw_out',JSON.stringify(OUT)); store.set('dw_rows',JSON.stringify(ROWS)); store.set('dw_cur',CUR); store.set('dw_day',JSON.stringify(DAY)); store.set('dw_cmds',JSON.stringify(CMDS)); };
+let CALL=store.get('dw_call')||''; const setCall=p=>{ CALL=p; p?store.set('dw_call',p):store.del('dw_call'); };   // nmra li brkat 3liha "Appeler" w mazal bla natija
 const cur=()=>ROWS.find(r=>r.p===CUR)||ROWS[0];
 let UN=null, FT=0;
 function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()}; if(k==='ok') o.cmt=f.cmt||'';
   OUT=OUT.filter(q=>q.p!==x.p||q.busy); OUT.push(o);
   if(i>=0){ ROWS.splice(i,1); CUR=(ROWS[i]||ROWS[0]||{}).p||''; if(k!=='wa') DAY.n++; if(k==='ok') DAY.ok++; UN={o,x,i,k}; }
   else UN=null;
+  if(CALL===x.p){ if(UN) UN.cl=1; setCall(''); }
   NOTE=''; TODAY=null; keep(); close_(); draw(); scrollTo(0,0);
   if(UN){ $('#undo span').textContent=x.n+': '+(k==='wa'?'💬 kayrje3 mor 3 iyam':LE(k)); $('#undo').hidden=false; } else toast('Tsejjlat');
   clearTimeout(FT); FT=setTimeout(()=>flush(),UN?5000:50); }
-$('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; $('#undo').hidden=true; clearTimeout(FT); OUT=OUT.filter(q=>q!==u.o); ROWS.splice(Math.min(u.i,ROWS.length),0,u.x); CUR=u.x.p; NOTE=u.o.note; if(u.k!=='wa') DAY.n--; if(u.k==='ok') DAY.ok--; V='a'; keep(); draw(); if(OUT.length) FT=setTimeout(flush,500); };
+$('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; $('#undo').hidden=true; clearTimeout(FT); OUT=OUT.filter(q=>q!==u.o); ROWS.splice(Math.min(u.i,ROWS.length),0,u.x); CUR=u.x.p; NOTE=u.o.note; if(u.cl) setCall(u.x.p); if(u.k!=='wa') DAY.n--; if(u.k==='ok') DAY.ok--; V='a'; keep(); draw(); if(OUT.length) FT=setTimeout(flush,500); };
 let sending=false;
 async function flush(ka){ UN=null; $('#undo').hidden=true; if(sending||!OUT.length||!PIN) return; sending=true;
   while(OUT.length){ const o=OUT[0]; o.busy=1;
@@ -325,7 +327,7 @@ function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client'
   CUR=x.p; const i=ROWS.indexOf(x), h=x.h?x.h.split('\n').slice(0,3):[];
   return `${x.g?`<div class="gone" role="alert"><b>🛑 3ndo commande daba</b>Deja f ${esc(x.g)}. Ma t3ayytich lih.<button class="btn" data-m="1">Next ➡️</button></div>`:''}<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>📍 ${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
   <div class="buy"><b>${x.k>=3?'⭐':'🛍️'} ${esc(bought(x))}${x.ld?`, akher mrra ${esc(x.ld)}`:''}</b>${x.lp?`<span>🍯 <bdi>${esc(x.lp)}</bdi></span>`:''}${x.a?`<span>🏠 <bdi>${esc(x.a)}</bdi></span>`:''}</div>
-  <div class="tel"><a class="c" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
+  <div class="tel"><a class="c" id="cl" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
   ${x.w?'<p class="num">💬 WhatsApp tsift ✅</p>':''}
   ${h.length?`<div class="old">${h.map(l=>`<p>🕘 <bdi>${esc(l)}</bdi></p>`).join('')}</div>`:''}
   <input class="nt" id="nt" style="margin-top:14px" placeholder="📞 Note dyal l'appel (kat-b9a 3ndna)" value="${esc(NOTE)}" enterkeyhint="done" autocomplete="off" aria-label="Note dyal l'appel">
@@ -337,14 +339,20 @@ $('#v').addEventListener('change',e=>{ if(e.target.id==='dt'&&e.target.value&&e.
 function goDay(d){ V='n'; SF=''; SD=d===ST.today?'':d; draw(); scrollTo(0,0); stats(); }
 $('#v').addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!b) return;
   if(b.dataset.dd) return goDay(add(SD||ST.today,+b.dataset.dd)); if(b.dataset.go) return goDay(b.dataset.go); if(b.dataset.f!==undefined){ SF=b.dataset.f; const y=scrollY; draw(); scrollTo(0,y); return; }
+  if(b.id==='cl'){ setCall(cur().p); return; }
   if(b.id==='wa'){ const x=cur(); x.w=1; keep(); api({action:'wa',p:x.p},true).catch(()=>{}); return; }
   if(b.dataset.r) return pick(cur(),b.dataset.r,NOTE);
   if(b.dataset.m==='l') return list();
-  if(b.dataset.m){ const i=ROWS.indexOf(cur()); const y=ROWS[i], z=ROWS[(i+ +b.dataset.m+ROWS.length)%ROWS.length]; if(y.g&&z!==y) ROWS.splice(i,1); CUR=z.p; NOTE=''; keep(); draw(); scrollTo(0,0); return; }
+  if(b.dataset.m){ const st=+b.dataset.m; return leave(()=>{ const i=ROWS.indexOf(cur()); const y=ROWS[i], z=ROWS[(i+st+ROWS.length)%ROWS.length]; if(y.g&&z!==y) ROWS.splice(i,1); CUR=z.p; NOTE=''; keep(); draw(); scrollTo(0,0); }); }
   if(b.dataset.c) return editC(CMDS[+b.dataset.c]);
   if(b.id==='env') return sendC(); if(b.id==='nw') return newC();
   if(b.dataset.d) return fix(TODAY.items[+b.dataset.d]); });
 
+/* 3aytat w bghat tkhrej bla natija: kaysewwelha lowel */
+function leave(go){ const x=cur(); if(!x||x.g||CALL!==x.p) return go();
+  open_('Khtari natija lowel',`<p class="sub">📞 3aytti l <b><bdi>${esc(x.n)}</bdi></b>. Chno kan?</p>${fld('fn','📞 Note dyal l\'appel',NOTE)}${resB()}<button class="btn s" id="nocl" style="margin-top:18px">Ma 3aytch lih, douz ➡️</button>`);
+  $('#fn').oninput=e=>{ NOTE=e.target.value; }; $('#pg .res').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b) pick(x,b.dataset.r,$('#fn').value); };
+  $('#nocl').onclick=()=>{ setCall(''); close_(); go(); }; }
 /* natija li khassha ma3loumat */
 function pick(x,k,note,old){ if(k==='ok') return order(x,note,old); if(k==='rap') return recall(x,note);
   if(k==='aut'&&!String(note||'').trim()){ const n=document.querySelector(document.documentElement.classList.contains('pg')?'#fn':'#nt'); toast('Ktbi sbab f note'); n&&n.focus(); return; }
@@ -374,7 +382,7 @@ function recall(x,note){ open_('Rappel: '+`<bdi>${esc(x.n)}</bdi>`,`<p class="su
 /* lista dyal 100 */
 function list(){ open_('Clients',`<input class="nt" id="q" type="search" placeholder="Smiya, mdina wla nmra" autocomplete="off" aria-label="9elleb"><div id="ls"></div>`);
   const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${x.k>=3?'⭐ ':''}${esc(bought(x))}${x.w?' 💬':''}</small>${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
-  $('#q').oninput=f; f(); $('#ls').onclick=e=>{ const b=e.target.closest('[data-p]'); if(b){ CUR=b.dataset.p; NOTE=''; V='a'; keep(); close_(); draw(); scrollTo(0,0); } }; }
+  $('#q').oninput=f; f(); $('#ls').onclick=e=>{ const b=e.target.closest('[data-p]'); if(b){ const go=()=>{ CUR=b.dataset.p; NOTE=''; V='a'; keep(); close_(); draw(); scrollTo(0,0); }; b.dataset.p===CUR?go():leave(go); } }; }
 
 /* commandes */
 const sent=c=>c.e.indexOf('✅')===0;
@@ -425,7 +433,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226004903';
+const APP_V = '20261226005636';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
