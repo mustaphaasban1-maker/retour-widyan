@@ -13,8 +13,9 @@ const DA = {
   CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', ST: '📊 Stats', VI: 'villes', QU: '_Queue', NQ: 1000,
   N: 100, TZ: 'Africa/Casablanca', RECENT: 60,   // client li tlivrat lih f had 60 yom ma kaytl3ch f Appels
   TEL: 'https://mustaphaasban1-maker.github.io/retour-widyan/appel/#',
-  OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse',
-  NAT: { 'Commande ✅': '#b6d7a8', 'Pas de réponse 📵': '#ffe599', 'À rappeler 🔁': '#cfe2f3', 'Satisfait - pas maintenant': '#f9cb9c',
+  OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse', WA: 'WhatsApp', WAJ: 3,   // WhatsApp, ntsennaw jawab: kayrje3 mor 3 iyam
+ 
+  NAT: { 'Commande ✅': '#b6d7a8', 'Pas de réponse 📵': '#ffe599', 'À rappeler 🔁': '#cfe2f3', 'WhatsApp 💬': '#d5f0e3', 'Satisfait - pas maintenant': '#f9cb9c',
     'Pas intéressé ❌': '#ea9999', 'Numéro erroné ⚠️': '#f4cccc', 'Ne plus appeler 🚫': '#e6b8af', 'Autre (voir note) 📝': '#ead1dc' },
   AGADIR: ['agadir', 'ait melloul', 'dcheira el jihadia', 'biougra', 'inezgane', 'tikiouine', 'anza', 'taddart anza', 'sidi bibi', 'lqliâa', 'temsia', 'tarrast', 'bensergao', 'drargua', 'azrou ait melloul', 'kasbah el taher ait melloul', 'al mazar ait melloul'],
 };
@@ -114,7 +115,7 @@ function daWork_(sh, keep0, keep1, natEdited, drop, over) {
     if (daS_(v[A.adr2 - 1])) c[K.adr2 - 1] = v[A.adr2 - 1];
     if (i < DA.N) c[K.wa - 1] = v[A.wa - 1] === true ? '✅' : '';
     // natija tms7at: nms7ouha ghir ila tktbat lyoum (machi natija l9dima dyal client jdid)
-    if (nat || (natEdited && daF_(c[K.date - 1]) === daF_(t))) { c[K.nat - 1] = v[A.nat - 1]; c[K.date - 1] = nat ? t : ''; c[K.prod - 1] = v[A.prod - 1]; c[K.prix - 1] = v[A.prix - 1]; c[K.note - 1] = v[A.note - 1]; c[K.rap - 1] = v[A.rap - 1]; }
+    if (nat || (natEdited && daF_(c[K.date - 1]) === daF_(t))) { c[K.nat - 1] = v[A.nat - 1]; c[K.date - 1] = nat ? t : ''; c[K.prod - 1] = v[A.prod - 1]; c[K.prix - 1] = v[A.prix - 1]; c[K.note - 1] = v[A.note - 1]; c[K.rap - 1] = daIs_(nat, DA.WA) ? daDay_(new Date(t.getTime() + (DA.WAJ * 24 + 12) * 36e5)) : v[A.rap - 1]; }
     if (gone || i >= DA.N) {                       // 7fed l'appel f "Appels 9dam" (tsli7 f nefs nhar kaybeddel nefs ster)
       const line = daF_(t) + ' ' + nat + (daS_(v[A.note - 1]) ? ': ' + daS_(v[A.note - 1]).replace(/\n/g, ' ') : ''), old = daS_(c[K.hist - 1]).split('\n').filter(x => x.indexOf(daF_(t)) !== 0).join('\n');
       c[K.hist - 1] = (line + (old ? '\n' + old : '')).slice(0, 900);
@@ -159,7 +160,7 @@ function daQueue_() {
     const p = daPh_(v[0]); if (!p || here.has(p) || daS_(v[K.busy - 1])) return;
     const nat = daS_(v[K.nat - 1]), rap = v[K.rap - 1], dt = v[K.date - 1];
     if (!nat) q[1].push(i);
-    else if (daIs_(nat, DA.RAP)) { if (!(rap instanceof Date) || rap <= t) q[0].push(i); }
+    else if (daIs_(nat, DA.RAP) || daIs_(nat, DA.WA)) { if (!(rap instanceof Date) || rap <= t) q[0].push(i); }
     else if (daIs_(nat, DA.PDR) && (!(dt instanceof Date) || dt < t)) q[2].push(i);
   });
   const tm = i => d[i][K.date - 1] instanceof Date ? d[i][K.date - 1].getTime() : 0;
@@ -368,7 +369,7 @@ function daRows_() {
 function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅'); }
 function daCount_() {
   const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0 };
-  cl.getRange(2, K.nat, cl.getLastRow() - 1, 2).getValues().forEach(r => { if (r[1] instanceof Date && daF_(r[1]) === t) { o.n++; if (daIs_(r[0], DA.OK)) o.ok++; } });
+  cl.getRange(2, K.nat, cl.getLastRow() - 1, 2).getValues().forEach(r => { if (r[1] instanceof Date && daF_(r[1]) === t && ['wa', 'snd'].indexOf(daKind_(r[0])) < 0) { o.n++; if (daIs_(r[0], DA.OK)) o.ok++; } });
   return o;
 }
 function daAppSave_(p) {
@@ -413,7 +414,7 @@ function daDayList_() {
   const lim = Date.now() - 7 * 864e5;
   v.forEach(r => {
     const d = r[K.date - 1]; if (!(d instanceof Date) || d.getTime() < lim) return;
-    const k = daF_(d, 'yyyy-MM-dd'), x = D[k] = D[k] || { n: 0, ok: 0 }; x.n++; if (daIs_(r[K.nat - 1], DA.OK)) x.ok++;
+    const k = daF_(d, 'yyyy-MM-dd'), x = D[k] = D[k] || { n: 0, ok: 0 }; if (daKind_(r[K.nat - 1]) !== 'wa') x.n++; if (daIs_(r[K.nat - 1], DA.OK)) x.ok++;
     if (daF_(d) === t) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), nat: daS_(r[K.nat - 1]), prod: daS_(r[K.prod - 1]), prix: r[K.prix - 1], note: daS_(r[K.note - 1]), rap: r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1], 'yyyy-MM-dd') : '' });
   });
   return { items: items, days: Object.keys(D).sort().reverse().map(k => ({ d: k, n: D[k].n, ok: D[k].ok })) };
@@ -429,7 +430,7 @@ function daLog_(u, p, what) {
     sh.appendRow([new Date(), u.name, "'0" + daPh_(p), what]);
   } catch (x) { console.error(x); }
 }
-function daKind_(n) { const k = [['ok', 'Commande'], ['pdr', 'Pas de réponse'], ['rap', 'À rappeler'], ['sat', 'Satisfait'], ['non', 'Pas intéressé'], ['err', 'Numéro erroné'], ['stop', 'Ne plus appeler']].find(x => daIs_(n, x[1])); return k ? k[0] : 'aut'; }
+function daKind_(n) { const k = [['ok', 'Commande'], ['pdr', 'Pas de réponse'], ['rap', 'À rappeler'], ['sat', 'Satisfait'], ['non', 'Pas intéressé'], ['err', 'Numéro erroné'], ['stop', 'Ne plus appeler'], ['wa', DA.WA], ['snd', 'Sender']].find(x => daIs_(n, x[1])); return k ? k[0] : 'aut'; }
 // livraison dyal commandes Data: DATA V (Khrjat + Commandes) w Confirmés
 function daLiv_() {
   const L = [], add = (sh, r0) => { if (!sh || sh.getLastRow() < r0) return; sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 10).getValues().forEach(r => { const p = daPh_(r[5]), m = daS_(r[0]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/), d = r[0] instanceof Date ? daF_(r[0], 'yyyy-MM-dd') : m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; if (p) L.push({ p: p, d: d, r: Number(r[4]) || 0, s: daS_(r[9]) }); }); };
@@ -440,31 +441,31 @@ function daLiv_() {
 function daStatsApp_(day) {
   const today = daF_(daToday_(), 'yyyy-MM-dd'); day = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : today;
   const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, K.hist).getValues(), D = {}, items = [], all = { n: 0, ok: 0, dh: 0, k: {} }, S = {}, left = { new_: 0, rap: 0, pdr: 0, busy: 0, all: v.length };
-  const t0 = daToday_();
+  const t0 = daToday_(), okP = {}, lg = daSh_(LOG), LG = lg && lg.getLastRow() > 1 ? lg.getRange(2, 1, lg.getLastRow() - 1, 4).getValues() : [], other = {};
+  LG.forEach(r => { if (r[0] instanceof Date && r[3] !== 'WhatsApp') { const k = daPh_(r[2]) + daF_(r[0], 'yyyy-MM-dd'); if (/^sana$/i.test(daS_(r[1]))) delete other[k]; else other[k] = 1; } });   // khedma dyal wa7da khra (Mariam...) ma kat-t7sebch
   v.forEach(r => {
     const nat = daS_(r[K.nat - 1]), dt = r[K.date - 1], cur = dt instanceof Date ? daF_(dt, 'yyyy-MM-dd') : '', src = /Coliix/.test(r[K.src - 1]) ? 'Coliix' : daS_(r[K.src - 1]) || 'DATA V';
-    const x = S[src] = S[src] || { a: 0, n: 0, ok: 0 }; x.a++; if (nat) { x.n++; if (daKind_(nat) === 'ok') x.ok++; }
+    const x = S[src] = S[src] || { a: 0, n: 0, ok: 0 }; x.a++; if (nat && ['wa', 'snd'].indexOf(daKind_(nat)) < 0) { x.n++; if (daKind_(nat) === 'ok') x.ok++; }
     if (daS_(r[K.busy - 1])) left.busy++; else if (!nat) left.new_++; else if (daIs_(nat, DA.PDR)) left.pdr++;
-    if (daIs_(nat, DA.RAP) && (!(r[K.rap - 1] instanceof Date) || r[K.rap - 1] <= t0)) left.rap++;
+    if ((daIs_(nat, DA.RAP) || daIs_(nat, DA.WA)) && (!(r[K.rap - 1] instanceof Date) || r[K.rap - 1] <= t0)) left.rap++;
     const seen = {};
     const call = (d, n, note, isCur) => {
-      if (seen[d]) return; seen[d] = 1; const k = daKind_(n), dh = isCur && k === 'ok' ? Number(r[K.prix - 1]) || 0 : 0;
-      all.n++; all.k[k] = (all.k[k] || 0) + 1; if (k === 'ok') { all.ok++; all.dh += dh; }
-      if (!d) return; const y = D[d] = D[d] || { n: 0, ok: 0, dh: 0, k: {} }; y.n++; y.k[k] = (y.k[k] || 0) + 1; if (k === 'ok') { y.ok++; y.dh += dh; }
-      if (d === day) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), k: k, note: note, x: isCur ? daS_(r[K.prod - 1]) : '', r: dh || '', rap: isCur && k === 'rap' && r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1]) : '' });
+      if (seen[d]) return; seen[d] = 1; const k = daKind_(n); if (k === 'snd' || other[daPh_(r[0]) + d]) return; if (k === 'ok') okP[daPh_(r[0])] = 1; const c1 = k === 'wa' ? 0 : 1, dh = isCur && k === 'ok' ? Number(r[K.prix - 1]) || 0 : 0;
+      all.n += c1; all.k[k] = (all.k[k] || 0) + 1; if (k === 'ok') { all.ok++; all.dh += dh; }
+      if (!d) return; const y = D[d] = D[d] || { n: 0, ok: 0, dh: 0, k: {} }; y.n += c1; y.k[k] = (y.k[k] || 0) + 1; if (k === 'ok') { y.ok++; y.dh += dh; }
+      if (d === day) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), k: k, note: note, x: isCur ? daS_(r[K.prod - 1]) : '', r: dh || '', rap: isCur && (k === 'rap' || k === 'wa') && r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1]) : '' });
     };
     if (nat) call(cur, nat, daS_(r[K.note - 1]), true);
     daS_(r[K.hist - 1]).split('\n').forEach(l => { const m = l.match(/^(\d\d)\/(\d\d)\/(\d{4}) (.+)$/); if (m) { const i = m[4].indexOf(': '); call(m[3] + '-' + m[2] + '-' + m[1], i < 0 ? m[4] : m[4].slice(0, i), i < 0 ? '' : m[4].slice(i + 2), false); } });
   });
   // sa3a + chkoun + WhatsApp dyal dak nhar
-  const H = {}, U = {}, seen = {}; let wa = 0, waAll = {}; const lg = daSh_(LOG);
-  if (lg && lg.getLastRow() > 1) { const n = Math.min(lg.getLastRow() - 1, 6000);
-    lg.getRange(lg.getLastRow() - n + 1, 1, n, 4).getValues().forEach(r => {
-      if (!(r[0] instanceof Date) || daF_(r[0], 'yyyy-MM-dd') !== day) return; const p = daPh_(r[2]), h = daF_(r[0], 'HH:mm'), u = daS_(r[1]);
-      if (r[3] === 'WhatsApp') { if (!waAll[p]) { waAll[p] = 1; wa++; } return; }
-      const z = U[u] = U[u] || { n: 0, ok: 0, a: h, b: h, P: {} }; z.b = h; if (!z.P[p]) { z.P[p] = 1; z.n++; } seen[p] = [h, u];
-    }); }
-  const L = daLiv_(), st = x => /^Livr/.test(x) ? 'l' : /❌/.test(x) ? 'r' : /🚚/.test(x) ? 't' : 'w';
+  const H = {}, U = {}, seen = {}, waAll = {}; let wa = 0;
+  LG.forEach(r => {
+    const u = daS_(r[1]); if (!(r[0] instanceof Date) || !/^sana$/i.test(u) || daF_(r[0], 'yyyy-MM-dd') !== day) return; const p = daPh_(r[2]), h = daF_(r[0], 'HH:mm');
+    if (r[3] === 'WhatsApp') { if (!waAll[p]) { waAll[p] = 1; wa++; } return; }
+    const z = U[u] = U[u] || { n: 0, ok: 0, a: h, b: h, P: {} }; z.b = h; if (!z.P[p]) { z.P[p] = 1; if (daKind_(r[3]) !== 'wa') z.n++; } seen[p] = [h, u];
+  });
+  const L = daLiv_().filter(x => okP[x.p]), st = x => /^Livr/.test(x) ? 'l' : /❌/.test(x) ? 'r' : /🚚/.test(x) ? 't' : 'w';
   items.forEach(x => { const q = seen[x.p]; if (q) { x.t = q[0]; x.u = q[1]; H[q[0].slice(0, 2)] = (H[q[0].slice(0, 2)] || 0) + 1; if (x.k === 'ok') U[q[1]].ok++; } if (waAll[x.p]) x.w = 1; if (x.k === 'ok') { const l = L.find(z => z.p === x.p && z.d >= day); if (l) x.l = l.s; } });
   items.sort((a, b) => (b.t || '') < (a.t || '') ? -1 : 1);
   Object.keys(U).forEach(u => delete U[u].P);
@@ -621,6 +622,14 @@ function daMaj() {
   try {
     if (daS_(sh.getRange(3, 3).getValue()) === 'Appel') { sh.deleteColumn(3); sh.setColumnWidth(2, 132); sh.getRange(3, 2).setValue('📞 Nmra'); }
     daLigne_(sh); daKey_();
+    // natija jdida: listes, lwan, Rappels, Stats
+    const cl = daSh_(DA.CL), n = cl.getLastRow() - 1;
+    sh.getRange(A0, A.nat, DA.N, 1).setDataValidation(daNatVal_());
+    cl.getRange(2, K.nat, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(DA.NAT), true).setAllowInvalid(true).build());
+    cl.setConditionalFormatRules(daNatRules_('I', 2, cl.getRange(2, K.nat, n, 1)));
+    if (!sh.getConditionalFormatRules().some(r => r.getBooleanCondition() && String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('"WhatsApp"') > 0)) sh.setConditionalFormatRules(sh.getConditionalFormatRules().concat(daNatRules_('C', A0, sh.getRange(A0, 1, DA.N, AW)).filter(r => String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('"WhatsApp"') > 0)));
+    const ra = daSh_(DA.RA).getRange('A3'), f = ra.getFormula(); if (f && f.indexOf("'WhatsApp'") < 0) ra.setFormula(f.replace("I starts with 'À rappeler'", "I starts with 'À rappeler' or I starts with 'WhatsApp'"));
+    daSh_(DA.ST).getRange('A5:B40').clear(); daStats_();
   } finally { lock.releaseLock(); }
   Logger.log('ok ' + (daKey_() ? 'key' : ''));
 }
@@ -640,7 +649,7 @@ function daLookConf_() {
 }
 function daLookTabs_() {
   const H = ['Client', 'Nmra', 'Mdina', 'Rappel', 'Date appel', 'Natija', 'Note', 'Akher produit'], q = 'select B,A,C,N,J,I,M,E where ';
-  [[DA.RA, q + "I starts with 'À rappeler' order by N", T.gold], [DA.PR, q + "I starts with 'Pas de réponse' order by J desc", T.navy],
+  [[DA.RA, q + "I starts with 'À rappeler' or I starts with 'WhatsApp' order by N", T.gold], [DA.PR, q + "I starts with 'Pas de réponse' order by J desc", T.navy],
     [DA.PI, q + "I starts with 'Pas intéressé' or I starts with 'Satisfait' or I starts with 'Ne plus' or I starts with 'Numéro' or I starts with 'Autre' order by J desc", '#cc0000']].forEach(([n, f, c]) => {
     const sh = daSh_(n); sh.setFrozenColumns(0); if (daS_(sh.getRange('A1').getValue()) === 'Client') sh.clear(); daTop_(sh, n, 8, false);
     sh.getRange(2, 1, 1, 8).setValues([H]); daHead_(sh.getRange(2, 1, 1, 8)); sh.setFrozenRows(2); daBody_(sh.getRange(3, 1, sh.getMaxRows() - 2, 8), 11);
