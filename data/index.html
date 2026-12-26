@@ -426,7 +426,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226004211';
+const APP_V = '20261226004502';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);

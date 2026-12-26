@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#15181C">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Suivi WL">
 <title>Suivi · Widyan Ljanna</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap">
 <style>
 :root{--ink:#0F2740;--ink2:#64758A;--line:#E6EAEF;--bg:#fff;--soft:#F3F5F8;--navy:#0D2A49;--gold:#E0912B;
   --s1:#D0342C;--s2:#2467C4;--s3:#D0700F;--s4:#A98200;--s5:#3F4A57;--s6:#8492A3;--s7:#7C6F5B;
@@ -19,20 +21,40 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#15181C;z-index:11}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--f);overscroll-behavior-y:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .in{max-width:620px;margin:0 auto}
 
-header{padding:calc(env(safe-area-inset-top) + 14px) 20px 14px}
-.top{display:flex;align-items:flex-start;gap:12px}
-.top>div{flex:1;min-width:0}
+/* lfoug: nefs style dyal app Commandes */
+.topbar{--app1:#E08A2E;--app2:#B45C0C;--appglow:rgba(224,138,46,.24);position:relative;overflow:hidden;background:#15181C;color:#ECEEF1;padding:calc(env(safe-area-inset-top) + 12px) 0 11px;margin-bottom:6px}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(233,207,146,.55),transparent)}
+.topbar::before{content:"";position:absolute;inset:-40% -10% auto;height:180%;background:radial-gradient(60% 50% at 18% 40%,var(--appglow),transparent 70%);pointer-events:none}
+.topbar .in{position:relative;padding:0 18px;display:flex;align-items:center;gap:12px}
+.logo{position:relative;width:48px;height:48px;flex:none;border-radius:50%;padding:2px;background:conic-gradient(from 210deg,#7d6232,#f3dea6,#b38b45,#f7e7b8,#7d6232);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.45),0 0 22px var(--appglow)}
+.logo img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover;background:#F3E9DA}
+.brand{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:16px;letter-spacing:.6px;line-height:1.1;white-space:nowrap}
+.brand .nm{background:linear-gradient(100deg,#b8913f 0%,#f6e3ad 28%,#c99d4e 46%,#fff1c9 58%,#b8913f 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:foil 6s ease-in-out 1s 1}
+@keyframes foil{from{background-position:100% 0}to{background-position:0 0}}
+.brand small{display:flex!important;width:max-content;align-items:center;gap:5px;margin-top:6px;font-family:var(--f);font-weight:600;font-size:11px;letter-spacing:1.6px;color:#fff!important;background:linear-gradient(180deg,var(--app1),var(--app2));padding:3px 9px 3px 7px;border-radius:999px;box-shadow:0 2px 8px var(--appglow)}
+.usr{margin-left:auto;min-width:0;display:flex;align-items:center;gap:9px;min-height:48px;text-align:left}
+.usr .wn{min-width:0}.usr .wn b{display:block;font-size:14px;font-weight:600;line-height:1.2;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usr .wn small{display:block;font-size:11.5px;color:#7FC79A}
+.av{position:relative;width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:25px;line-height:1;background:radial-gradient(circle at 35% 30%,#2b3038,#181b20);box-shadow:0 0 0 1.5px rgba(233,207,146,.55)}
+.av i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#3CC77A;box-shadow:0 0 0 2px #15181c;animation:onl 2.4s ease-in-out infinite}
+.usr.off .av i{background:#E0912B;animation:none}.usr.off .wn small{color:#E9B26A}
+@keyframes onl{0%,100%{box-shadow:0 0 0 2px #15181c,0 0 0 0 rgba(60,199,122,.55)}50%{box-shadow:0 0 0 2px #15181c,0 0 0 5px rgba(60,199,122,0)}}
+@media (prefers-reduced-motion:reduce){.brand .nm,.av i{animation:none}}
+.day{flex-wrap:wrap;margin-top:11px!important;gap:2px 14px!important;justify-content:space-between;align-items:baseline!important}
 h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
-#st{margin:5px 0 0;color:var(--ink2);font-size:14px}
-#me{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);font-weight:700;text-align:center}
-
-.seg{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(env(safe-area-inset-top)*0 + 6px) 20px 10px}
+.day h1{font-size:18px;letter-spacing:-.01em}.day h1::before{content:"📦 "}.day h1.ok::before{content:"✅ "}
+#st{margin:0;color:#A4ABB5;font-size:13.5px}
+.pf{text-align:center;padding:10px 0 6px}
+.pf .av{width:104px;height:104px;font-size:62px;margin:0 auto 12px}.pf .av i{width:20px;height:20px;right:4px;bottom:4px}
+.pf h3{margin:0;font-size:26px;letter-spacing:-.02em}.pf p{margin:3px 0 0;color:var(--ink2)}
+.seg{position:sticky;top:env(safe-area-inset-top);z-index:3;background:var(--bg);padding:calc(env(safe-area-inset-top)*0 + 6px) 20px 10px}
 .seg .in{display:flex;background:var(--soft);border-radius:11px;padding:3px}
 .seg button{flex:1;min-height:42px;border-radius:9px;text-align:center;font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,39,64,.16)}
@@ -41,7 +63,7 @@ h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02e
 main{padding:0 0 calc(env(safe-area-inset-bottom) + 40px)}
 h2{margin:0}
 section{padding-bottom:10px}
-section h2{position:sticky;top:63px;z-index:2;background:var(--bg);padding:14px 20px 9px;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--c)}
+section h2{position:sticky;top:calc(env(safe-area-inset-top) + 58px);z-index:2;background:var(--bg);padding:14px 20px 9px;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--c)}
 section h2 span{flex:1;color:var(--c)}
 section h2 em{font-style:normal;font-size:15px;min-width:30px;padding:3px 9px;border-radius:15px;background:var(--c);color:#fff;text-align:center;letter-spacing:0}
 .row{display:flex;align-items:center;padding-left:20px;border-bottom:1px solid var(--line)}
@@ -83,6 +105,7 @@ dl div{display:flex;gap:18px;justify-content:space-between;padding:11px 0;border
 dt{color:var(--ink2);flex:none}
 dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:500}
 .tip{margin:14px 0 0;color:var(--ink2);font-size:14px}
+#sh:has(.pf) .x{position:absolute;right:20px;top:10px;z-index:1}
 .li{width:100%;min-height:54px;border-top:1px solid var(--line);font-size:17px;display:block}
 .li.r{color:var(--s1)}
 
@@ -135,7 +158,11 @@ OneSignalDeferred.push(async OS => {
   <ol><li>Brki 3la <b>Partager</b></li><li>Khtari <b>Sur l’écran d’accueil</b></li><li>7elli l app mn l <b>icône</b></li></ol>
   <button id="insX">Kemmel f Safari</button></div></div>
 
-<header><div class="in top"><div><h1 id="tot">Suivi</h1><p id="st">Kaytcharja</p></div><button id="me" aria-label="Compte"></button></div></header>
+<header class="topbar"><div class="in">
+  <div class="logo"><img src="../logo.png" alt=""></div>
+  <div class="brand"><span class="nm">Widyan Ljanna</span><small><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="1.8" fill="currentColor"/><circle cx="17.5" cy="18" r="1.8" fill="currentColor"/></svg>SUIVI</small></div>
+  <button class="usr" id="me" aria-label="Compte"><span class="av"><span id="avE">🙂</span><i></i></span><span class="wn"><b id="meN"></b><small id="meS">Connectée</small></span></button>
+</div><div class="in day"><h1 id="tot">Suivi</h1><p id="st">Kaytcharja</p></div></header>
 <div class="seg"><div class="in" id="seg"></div></div>
 <main class="in">
   <div id="ntf" hidden><div><b id="ntT"></b><p id="ntP"></p></div><button class="btn" id="ntB"></button></div>
@@ -191,7 +218,7 @@ const row = x => { const g=grp(x.w), t=tel(x), i=D.rows.indexOf(x);
 function groups(R){ const m={}; R.forEach(x=>{ (m[stn(x)]=m[stn(x)]||[]).push(x); });
   return Object.keys(m).sort((a,b)=>so(a)-so(b)||m[b].length-m[a].length).map(n=>{ const c=(SO[so(n)]||[0,5])[1]; return `<section><h2 style="--c:var(--s${c})"><span>${esc(n)}</span><em>${m[n].length}</em></h2>${m[n].sort((a,b)=>wk(b)-wk(a)).map(row).join('')}</section>`; }).join(''); }
 function draw(){ if(!D) return; const R=D.rows||[], by=g=>R.filter(x=>grp(x.w)===g), N=R.filter(x=>grp(x.w)<=5).length, W=by(6).length, B=by(7).length;
-  $('#tot').textContent = N ? N+' commande khasshom khedma' : 'Kolchi tdar';
+  $('#tot').textContent = N ? N+' commande khasshom khedma' : 'Kolchi tdar'; $('#tot').classList.toggle('ok',!N);
   $('#st').textContent = 'Tjeddat f '+(D.at||'?');
   if(V==='c'&&!D.ctl) V='k';
   $('#seg').innerHTML = [['k','Khedma',N],['t','Tsenna',W],['r','Retour',B]].concat(D.ctl?[['c','Contrôle','']]:[]).map(a=>`<button data-v="${a[0]}" aria-pressed="${V===a[0]}">${a[1]}${a[2]!==''&&!D.ctl?`<em>${a[2]}</em>`:''}</button>`).join('');
@@ -215,7 +242,11 @@ function detail(x){ if(!x) return; const g=grp(x.w), t=tel(x), f=(a,b)=>b?`<div>
   ${t?`<div class="act"><a href="tel:0${t}">${IC}3ayet</a><a href="https://wa.me/212${t}">WhatsApp</a></div>`:''}
   <dl>${f('NOTE',x.n)}${f('Akher action',x.l)}${f('Mo7awalat',x.m)}${f('Article',x.a)}${f('Prix',x.p)}${f('Tracking',x.k)}</dl>
   ${g<6?'<p class="tip">Mor l appel, beddli STATUS f sheet Digylog.</p>':''}`); }
-$('#me').onclick = () => { open_(`<h3>${esc(store.get('sv_name')||'')}</h3><p class="pl" style="margin-bottom:18px">Suivi, Widyan Ljanna</p><button class="li" id="tst">Jerreb notification</button><button class="li r" id="out">Khrej mn l compte</button>`); };
+const AVA={zineb:'🧕🏻',sana:'👩🏻‍💻',mustapha:'🤵🏻‍♂️',mariam:'👩🏻‍💼',meriem:'👩🏻‍💼'}, ADM=()=>!!store.get('sv_adm'), ava=()=>AVA[String(store.get('sv_name')||'').trim().toLowerCase()]||'🙂';
+const online=()=>{ const o=navigator.onLine!==false; $('#me').classList.toggle('off',!o); $('#meS').textContent=o?(ADM()?'Connecté':'Connectée'):'Bla internet'; };
+addEventListener('online',online); addEventListener('offline',online);
+$('#me').onclick = () => { const R=D&&D.rows||[], n=f=>R.filter(x=>f(grp(x.w))).length;
+  open_(`<div class="pf"><span class="av"><span>${ava()}</span><i></i></span><h3><bdi>${esc(store.get('sv_name')||'')}</bdi></h3><p>${ADM()?'👑 Admin':'🚚 Suivi dyal les commandes'}</p></div>${D?`<div class="ct" style="padding:0;margin:12px 0 -1px">${[['📦 Khasshom khedma',n(g=>g<=5)],['⏳ Tsenna',n(g=>g===6)],['↩️ Retour',n(g=>g===7)]].map(z=>`<div class="ln"><span>${z[0]}</span><b>${z[1]}</b></div>`).join('')}</div>`:''}<button class="li" id="tst">🔔 Jerreb notification</button><button class="li r" id="out">🚪 Khrej mn l compte</button>`); };
 $('#bk').onclick = close_;
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') close_(); });
 $('#sh').onclick = e => { if(e.target.closest('[data-x]')) close_(); else if(e.target.id==='out'){ if(confirm('Bghiti tkhrej? Ghadi ykhassek PIN mrra khra.')) logout(); } else if(e.target.id==='tst') tstN(e.target); };
@@ -247,13 +278,13 @@ $('#ntB').onclick = async () => { $('#ntB').disabled=true;
 window.osGo = () => { if(PIN && 'Notification' in window && Notification.permission==='granted') subscribe().catch(()=>{}); };
 async function tstN(b){ b.disabled=true; try{ if(window.OS_READY && 'Notification' in window && Notification.permission==='granted') await subscribe(); const r=await api({action:'svTest'}); toast(r.ok?'Tsiftat. Tsenna chi tawani.':'Chghel notifications lowel.'); }catch(x){ toast('Ma kaynch internet'); } b.disabled=false; }
 
-function start(name,adm){ store.set('sv_name',name); store.set('sv_adm',adm?'1':''); $('#me').textContent=String(name||'?').trim().charAt(0).toUpperCase(); close_();
+function start(name,adm){ store.set('sv_name',name); store.set('sv_adm',adm?'1':''); $('#avE').textContent=ava(); $('#meN').textContent=name||''; online(); close_();
   ntf(); if(window.OS_READY) osGo(); load(); clearInterval(start.i); start.i=setInterval(()=>{ if(!document.hidden) load(); },30000); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load(); checkUpdate(); } });
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261226004211';
+const APP_V = '20261226004502';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
