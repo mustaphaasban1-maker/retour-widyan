@@ -372,7 +372,9 @@ function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name 
 function daCount_() {
   const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0 }, man = {}, lg = daSh_(LOG), l = lg ? lg.getLastRow() : 0;
   if (l > 1) { const n = Math.min(l - 1, 600); lg.getRange(l - n + 1, 1, n, 4).getValues().forEach(r => { if (r[3] === 'Manual' && r[0] instanceof Date && daF_(r[0]) === t) man[daPh_(r[2])] = 1; }); }
-  cl.getRange(2, 1, cl.getLastRow() - 1, K.date).getValues().forEach(r => { const d = r[K.date - 1], k = r[K.nat - 1]; if (d instanceof Date && daF_(d) === t && !man[daPh_(r[0])] && ['wa', 'snd'].indexOf(daKind_(k)) < 0) { o.n++; if (daIs_(k, DA.OK)) o.ok++; } });
+  const N = cl.getLastRow() - 1, hit = []; cl.getRange(2, K.nat, N, 2).getValues().forEach((r, i) => { if (r[1] instanceof Date && daF_(r[1]) === t && ['wa', 'snd'].indexOf(daKind_(r[0])) < 0) hit.push([i, daIs_(r[0], DA.OK)]); });
+  const ph = hit.length && Object.keys(man).length ? cl.getRange(2, K.ph, N, 1).getValues() : null;
+  hit.forEach(h => { if (ph && man[daPh_(ph[h[0]][0])]) return; o.n++; if (h[1]) o.ok++; });
   o.ok += Object.keys(man).length; return o;   // manual = commande, machi appel
 }
 function daAppSave_(p) {
