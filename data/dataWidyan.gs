@@ -338,8 +338,9 @@ function daApi_(p) {
   const lk = fn => { const l = LockService.getScriptLock(); if (!l.tryLock(25000)) return { ok: false, err: 'busy' }; try { return fn(); } finally { l.releaseLock(); } };
   if (p.action === 'list') return Object.assign({ ok: true, name: u.name, admin: u.admin, rows: daRows_(), cmds: daCmds_(), day: daCount_() }, p.v ? { villes: daSh_(DA.VI).getRange(1, 1, Math.max(1, daSh_(DA.VI).getLastRow()), 1).getValues().map(r => daS_(r[0])).filter(Boolean) } : {});
   if (p.action === 'chk') return daCheck_(p.ps, lk);
-  if (p.action === 'save') return lk(() => daAppSave_(p));
-  if (p.action === 'wa') return lk(() => daAppWa_(daPh_(p.p)));
+  if (p.action === 'stats') return u.admin ? daStatsApp_(p.d) : { ok: false, err: 'admin' };
+  if (p.action === 'save') return lk(() => { const r = daAppSave_(p); if (r.ok) daLog_(u, p.p, p.nat); return r; });
+  if (p.action === 'wa') return lk(() => { const r = daAppWa_(daPh_(p.p)); if (r.ok) daLog_(u, p.p, 'WhatsApp'); return r; });
   if (p.action === 'day') return Object.assign({ ok: true }, daDayList_());
   if (p.action === 'cmd') return lk(() => daAppCmd_(p));
   if (p.action === 'send') { daEnvoyer(); return { ok: true, cmds: daCmds_() }; }
@@ -416,6 +417,60 @@ function daDayList_() {
     if (daF_(d) === t) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), nat: daS_(r[K.nat - 1]), prod: daS_(r[K.prod - 1]), prix: r[K.prix - 1], note: daS_(r[K.note - 1]), rap: r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1], 'yyyy-MM-dd') : '' });
   });
   return { items: items, days: Object.keys(D).sort().reverse().map(k => ({ d: k, n: D[k].n, ok: D[k].ok })) };
+}
+
+// ---------- Analyse (admin) ----------
+// _Log: chkoun, imta (sa3a). Clients fih ghir nhar, donc sa3a kattban ghir l khedma mn l app.
+const LOG = '_Log';
+function daLog_(u, p, what) {
+  try {
+    const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(LOG);
+    if (!sh) { sh = ss.insertSheet(LOG, ss.getSheets().length); sh.appendRow(['Imta', 'Chkoun', 'Nmra', 'Chno']); sh.hideSheet(); }
+    sh.appendRow([new Date(), u.name, "'0" + daPh_(p), what]);
+  } catch (x) { console.error(x); }
+}
+function daKind_(n) { const k = [['ok', 'Commande'], ['pdr', 'Pas de réponse'], ['rap', 'À rappeler'], ['sat', 'Satisfait'], ['non', 'Pas intéressé'], ['err', 'Numéro erroné'], ['stop', 'Ne plus appeler']].find(x => daIs_(n, x[1])); return k ? k[0] : 'aut'; }
+// livraison dyal commandes Data: DATA V (Khrjat + Commandes) w Confirmés
+function daLiv_() {
+  const L = [], add = (sh, r0) => { if (!sh || sh.getLastRow() < r0) return; sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 10).getValues().forEach(r => { const p = daPh_(r[5]); if (p && r[0] instanceof Date) L.push({ p: p, d: daF_(r[0], 'yyyy-MM-dd'), r: Number(r[4]) || 0, s: daS_(r[9]) }); }); };
+  add(daSh_(DA.CF), C0);
+  try { const o = SpreadsheetApp.openById(DA.DATAV); add(o.getSheetByName('Khrjat'), 2); add(o.getSheetByName('Commandes'), 2); } catch (x) { console.error(x); }
+  return L;
+}
+function daStatsApp_(day) {
+  const today = daF_(daToday_(), 'yyyy-MM-dd'); day = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : today;
+  const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, K.hist).getValues(), D = {}, items = [], all = { n: 0, ok: 0, dh: 0, k: {} }, S = {}, left = { new_: 0, rap: 0, pdr: 0, busy: 0, all: v.length };
+  const t0 = daToday_();
+  v.forEach(r => {
+    const nat = daS_(r[K.nat - 1]), dt = r[K.date - 1], cur = dt instanceof Date ? daF_(dt, 'yyyy-MM-dd') : '', src = /Coliix/.test(r[K.src - 1]) ? 'Coliix' : daS_(r[K.src - 1]) || 'DATA V';
+    const x = S[src] = S[src] || { a: 0, n: 0, ok: 0 }; x.a++; if (nat) { x.n++; if (daKind_(nat) === 'ok') x.ok++; }
+    if (daS_(r[K.busy - 1])) left.busy++; else if (!nat) left.new_++; else if (daIs_(nat, DA.PDR)) left.pdr++;
+    if (daIs_(nat, DA.RAP) && (!(r[K.rap - 1] instanceof Date) || r[K.rap - 1] <= t0)) left.rap++;
+    const seen = {};
+    const call = (d, n, note, isCur) => {
+      if (seen[d]) return; seen[d] = 1; const k = daKind_(n), dh = isCur && k === 'ok' ? Number(r[K.prix - 1]) || 0 : 0;
+      all.n++; all.k[k] = (all.k[k] || 0) + 1; if (k === 'ok') { all.ok++; all.dh += dh; }
+      if (!d) return; const y = D[d] = D[d] || { n: 0, ok: 0, dh: 0, k: {} }; y.n++; y.k[k] = (y.k[k] || 0) + 1; if (k === 'ok') { y.ok++; y.dh += dh; }
+      if (d === day) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), k: k, note: note, x: isCur ? daS_(r[K.prod - 1]) : '', r: dh || '', rap: isCur && k === 'rap' && r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1]) : '' });
+    };
+    if (nat) call(cur, nat, daS_(r[K.note - 1]), true);
+    daS_(r[K.hist - 1]).split('\n').forEach(l => { const m = l.match(/^(\d\d)\/(\d\d)\/(\d{4}) (.+)$/); if (m) { const i = m[4].indexOf(': '); call(m[3] + '-' + m[2] + '-' + m[1], i < 0 ? m[4] : m[4].slice(0, i), i < 0 ? '' : m[4].slice(i + 2), false); } });
+  });
+  // sa3a + chkoun + WhatsApp dyal dak nhar
+  const H = {}, U = {}, seen = {}; let wa = 0, waAll = {}; const lg = daSh_(LOG);
+  if (lg && lg.getLastRow() > 1) { const n = Math.min(lg.getLastRow() - 1, 6000);
+    lg.getRange(lg.getLastRow() - n + 1, 1, n, 4).getValues().forEach(r => {
+      if (!(r[0] instanceof Date) || daF_(r[0], 'yyyy-MM-dd') !== day) return; const p = daPh_(r[2]), h = daF_(r[0], 'HH:mm'), u = daS_(r[1]);
+      if (r[3] === 'WhatsApp') { if (!waAll[p]) { waAll[p] = 1; wa++; } return; }
+      const z = U[u] = U[u] || { n: 0, ok: 0, a: h, b: h, P: {} }; z.b = h; if (!z.P[p]) { z.P[p] = 1; z.n++; } seen[p] = [h, u];
+    }); }
+  const L = daLiv_(), st = x => /^Livr/.test(x) ? 'l' : /❌/.test(x) ? 'r' : /🚚/.test(x) ? 't' : 'w';
+  items.forEach(x => { const q = seen[x.p]; if (q) { x.t = q[0]; x.u = q[1]; H[q[0].slice(0, 2)] = (H[q[0].slice(0, 2)] || 0) + 1; if (x.k === 'ok') U[q[1]].ok++; } if (waAll[x.p]) x.w = 1; if (x.k === 'ok') { const l = L.find(z => z.p === x.p && z.d >= day); if (l) x.l = l.s; } });
+  items.sort((a, b) => (b.t || '') < (a.t || '') ? -1 : 1);
+  Object.keys(U).forEach(u => delete U[u].P);
+  const liv = L.reduce((o, x) => { const k = st(x.s); o[k]++; if (k === 'l') o.dh += x.r; return o; }, { l: 0, r: 0, t: 0, w: 0, dh: 0 });
+  const days = Object.keys(D).sort().reverse().slice(0, 45).map(k => Object.assign({ d: k }, D[k]));
+  return { ok: true, today: today, d: day, items: items, day: D[day] || { n: 0, ok: 0, dh: 0, k: {} }, hours: H, users: U, wa: wa, days: days, all: all, src: S, left: left, liv: liv, at: Utilities.formatDate(new Date(), DA.TZ, 'HH:mm') };
 }
 
 // ---------- SETUP ----------
