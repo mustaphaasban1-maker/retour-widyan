@@ -20,13 +20,13 @@ const DA = {
   AGADIR: ['agadir', 'ait melloul', 'dcheira el jihadia', 'biougra', 'inezgane', 'tikiouine', 'anza', 'taddart anza', 'sidi bibi', 'lqliâa', 'temsia', 'tarrast', 'bensergao', 'drargua', 'azrou ait melloul', 'kasbah el taher ait melloul', 'al mazar ait melloul'],
 };
 // Clients (1-based)
-const K = { ph: 1, name: 2, city: 3, adr: 4, lastProd: 5, n: 6, lastDate: 7, type: 8, nat: 9, date: 10, prod: 11, prix: 12, note: 13, rap: 14, adr2: 15, busy: 16, wa: 17, src: 18, hist: 19, who: 20 };
-const KW = 20;
-const K_HEAD = ['Téléphone', 'Smiya', 'Mdina', 'Adresse', 'Akher produit', 'Commandes 9bel', 'Akher commande', 'Type', 'Natija', 'Date akher appel', 'Produit', 'Prix', 'Note', 'Rappel', 'Adresse jdida', 'Commande daba', 'WhatsApp', 'Jat mn', 'Appels 9dam', 'Chkoun'];
+const K = { ph: 1, name: 2, city: 3, adr: 4, lastProd: 5, n: 6, lastDate: 7, type: 8, nat: 9, date: 10, prod: 11, prix: 12, note: 13, rap: 14, adr2: 15, busy: 16, wa: 17, src: 18, hist: 19, who: 20, ret: 21 };
+const KW = 21;
+const K_HEAD = ['Téléphone', 'Smiya', 'Mdina', 'Adresse', 'Akher produit', 'Commandes 9bel', 'Akher commande', 'Type', 'Natija', 'Date akher appel', 'Produit', 'Prix', 'Note', 'Rappel', 'Adresse jdida', 'Commande daba', 'WhatsApp', 'Jat mn', 'Appels 9dam', 'Chkoun', 'Retour'];
 // 📞 Appels (1-based)
-const A = { who: 1, tel: 2, nat: 3, prod: 4, prix: 5, note: 6, rap: 7, adr2: 8, city: 9, type: 10, lastProd: 11, n: 12, lastDate: 13, adr: 14, hist: 15, waL: 16, wa: 17, ph: 18, row: 19 };
-const A_HEAD = ['Client', '📞 Nmra', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row'];
-const A0 = 4, AW = 19;
+const A = { who: 1, tel: 2, nat: 3, prod: 4, prix: 5, note: 6, rap: 7, adr2: 8, city: 9, type: 10, lastProd: 11, n: 12, lastDate: 13, adr: 14, hist: 15, waL: 16, wa: 17, ph: 18, row: 19, ret: 20 };
+const A_HEAD = ['Client', '📞 Nmra', 'Natija', 'Produit', 'Prix', 'Note', 'Rappel (nhar)', 'Adresse jdida', 'Mdina', 'Type', 'Akher produit', 'Ch7al chra', 'Akher commande', 'Adresse', 'Appels 9dam', 'WhatsApp', 'Siftna WhatsApp', '_tel', '_row', 'Retour'];
+const A0 = 4, AW = 20;
 // ✅ Confirmés: A..H b nefs tartib dyal Orders
 const C_HEAD = ['Date', 'Comment', 'Name', 'Product', 'Price', 'Phone', 'City', 'Address', 'Envoyée', 'Statut livraison', 'Update', 'Data'];
 const C0 = 5;   // ster 4 mkhebbi: bach les lignes jdad yakhdo nefs design
@@ -148,7 +148,7 @@ function daDone_(v) {
   return true;
 }
 
-// l jayin mn _Queue (A1 = ster li jay l Sana, B1 = l Mariam; A..T = client, U = ster dyalo f Clients, V = mol rappel)
+// l jayin mn _Queue (A1 = ster li jay l Sana, B1 = l Mariam; A..U = client, V = ster dyalo f Clients, W = mol rappel)
 // own = smiyat li khasshom client. Rappel w WhatsApp kayrj3o ghir l li 3aytat lihom, lba9i l lowla li wsel liha dor.
 function daNext_(own, here) {
   const q = daSh_(DA.QU), end = q.getLastRow(), out = own.map(() => null), used = [], ptr = []; let B = {}; try { B = JSON.parse(CacheService.getScriptCache().get('busyL') || '{}'); } catch (x) {}
@@ -194,7 +194,7 @@ function daWrite_(sh, row, list) {
     a[A.who - 1] = daTxt_((daS_(v[K.name - 1]) || 'Bla smiya') + (daS_(v[K.city - 1]) ? '\n' + daS_(v[K.city - 1]) : ''));
     a[A.city - 1] = daTxt_(v[K.city - 1]); a[A.type - 1] = v[K.type - 1]; a[A.lastProd - 1] = daTxt_(v[K.lastProd - 1]);
     a[A.n - 1] = v[K.n - 1]; a[A.lastDate - 1] = v[K.lastDate - 1]; a[A.adr - 1] = daTxt_(v[K.adr2 - 1] || v[K.adr - 1]);
-    a[A.hist - 1] = daTxt_(v[K.hist - 1]); a[A.wa - 1] = v[K.wa - 1] === '✅'; a[A.ph - 1] = "'0" + p; a[A.row - 1] = o.r;
+    a[A.hist - 1] = daTxt_(v[K.hist - 1]); a[A.wa - 1] = v[K.wa - 1] === '✅'; a[A.ph - 1] = "'0" + p; a[A.row - 1] = o.r; a[A.ret - 1] = v[K.ret - 1];
     return a;
   });
   sh.getRange(row, 1, vals.length, AW).setValues(vals);
@@ -270,7 +270,10 @@ function daBusy_(ns) {
 }
 
 // ---------- kol sa3tayn: statut livraison + chkoun 3ndo commande daba ----------
+// client ma khdach l colis: Retour, wla "Change" (l colis tdowwez l client akhor). RET[nmra] = { d: [iyam], u: ch7al bla date }
+let RET = {};
 function daIndex_() {
+  RET = {}; const ret = (p, d) => { const x = RET[p] = RET[p] || { d: [], u: 0 }; if (d) x.d.push(d); else x.u++; };
   const ns = SpreadsheetApp.openById(DA.NEW), idx = {};
   const add = (p, day, rank, label) => (idx[p] = idx[p] || []).push({ day: day, rank: rank, label: label });
   const fin = k => { const s = k.toLowerCase();
@@ -289,7 +292,7 @@ function daIndex_() {
     });
   };
   scan('Livrée', 5, 1, (p, d) => (idx[p] = idx[p] || []).push({ day: d, rank: 9, label: 'Livrée ✅', liv: 1 }));
-  scan('Etat finale', 5, 'k', (p, d, k) => { if (k) { const f = fin(k); add(p, d, f[0], f[1]); } });
+  scan('Etat finale', 5, 'k', (p, d, k) => { if (k) { const f = fin(k); add(p, d, f[0], f[1]); if (f[0] === 8) ret(p, d); } });
   scan('Retournée', 5, 1, (p, d) => add(p, d, 8, 'Retournée ❌'));
   scan('Annulée Digylog', 5, 1, (p, d) => add(p, d, 8, 'Annulée ❌'));
   scan('Annulé', 6, 1, (p, d) => add(p, d, 5, '⛔ Annulé (ma khrjatch)'));
@@ -298,7 +301,12 @@ function daIndex_() {
   scan('Digylog', 5, 0, (p, d, k) => { const f = fin(k); add(p, '', f[0], f[1]); });
   scan('Send', 6, 0, p => add(p, '', 4, '📤 F Send'));
   scan('Orders', 6, 0, p => add(p, '', 3, '📥 F Orders'));
+  ['Retournée', 'Annulée Digylog'].forEach(n => { const s = ns.getSheetByName(n); if (s && s.getLastRow() > 1) s.getRange(2, 5, s.getLastRow() - 1, 1).getValues().forEach(r => { const p = daPh_(r[0]); if (p) ret(p, ''); }); });   // had joj ma fihomch dates
   return idx;
+}
+function daRet_(p, last) {
+  const x = RET[p]; if (!x) return ''; const n = Math.max(x.d.length, x.u), d = x.d.sort()[x.d.length - 1] || '', t = n > 1 ? 'Ma khdach ' + n + ' commandes' : 'Ma khdach commande';
+  return d && (!last || d > last) ? t + (n > 1 ? ', akher wa7da f ' : ' f ') + d.split('-').reverse().join('/') : t + ' 9bel';
 }
 function daStatut() {
   const idx = daIndex_(), lock = LockService.getScriptLock(); lock.waitLock(25000);
@@ -319,16 +327,16 @@ function daStatut() {
 function daBlock_(cl, idx) {
   const last = cl.getLastRow(), out = new Set(); if (last < 2) return out;
   const lim = Utilities.formatDate(new Date(Date.now() - DA.RECENT * 864e5), DA.TZ, 'yyyy-MM-dd');
-  const rg = cl.getRange(2, K.n, last - 1, 3), info = rg.getValues(), busy = [];
+  const rg = cl.getRange(2, K.n, last - 1, 3), info = rg.getValues(), busy = [], rt = [];
   cl.getRange(2, K.ph, last - 1, 1).getValues().forEach((r, i) => {
     const p = daPh_(r[0]), h = idx[p] || [], a = h.find(x => x.day === '' && x.rank < 8);
     const days = Array.from(new Set(h.filter(x => x.rank === 9 && x.day).map(x => x.day))).sort(), l = days[days.length - 1] || '', now = h.some(x => x.rank === 9 && x.day === '');
     if (l) { const d = Utilities.parseDate(l, DA.TZ, 'yyyy-MM-dd'); if (!(info[i][1] instanceof Date) || info[i][1] < d) info[i][1] = d; }
     const n = h.filter(x => x.liv).length; if (n > (Number(info[i][0]) || 0)) { info[i][0] = n; info[i][2] = daType_(n); }
     const b = a ? a.label : now ? 'Tlivrat had liyam' : l && l >= lim ? 'Tlivrat ' + l.split('-').reverse().join('/') : '';
-    if (b) out.add(p); busy.push([b]);
+    if (b) out.add(p); busy.push([b]); rt.push([daRet_(p, daF_(info[i][1], 'yyyy-MM-dd'))]);
   });
-  rg.setValues(info); cl.getRange(2, K.busy, last - 1, 1).setValues(busy);
+  rg.setValues(info); cl.getRange(2, K.busy, last - 1, 1).setValues(busy); cl.getRange(2, K.ret, last - 1, 1).setValues(rt);
   return out;
 }
 
@@ -379,12 +387,12 @@ function daCheck_(ps, lk, me) {
   if (drop.length) { const r = lk(() => { daWork_(sh, 0, -1, false, new Set(drop)); return { n: NEXT.filter(o => o.own === me).map(daNew_) }; }); next = r.n || []; }
   return { ok: true, gone: gone, next: next };
 }
-function daItem_(p, name, city, type, lp, n, ld, adr, hist, wa) { return { p: p, n: daS_(name), c: daS_(city), ty: daS_(type), lp: daS_(lp), k: Number(n) || 0, ld: daF_(ld), a: daS_(adr), h: daS_(hist), w: wa ? 1 : 0 }; }
+function daItem_(p, name, city, type, lp, n, ld, adr, hist, wa, ret) { return { p: p, n: daS_(name), c: daS_(city), ty: daS_(type), lp: daS_(lp), k: Number(n) || 0, ld: daF_(ld), a: daS_(adr), h: daS_(hist), w: wa ? 1 : 0, rt: daS_(ret) }; }
 function daRows_(me) {
   return daSh_(DA.AP).getRange(A0 + DA.USERS.indexOf(me) * DA.P, 1, DA.P, AW).getValues().filter(v => daPh_(v[A.ph - 1]) && !daS_(v[A.nat - 1]))
-    .map(v => daItem_(daPh_(v[A.ph - 1]), daS_(v[A.who - 1]).split('\n')[0], v[A.city - 1], v[A.type - 1], v[A.lastProd - 1], v[A.n - 1], v[A.lastDate - 1], v[A.adr - 1], v[A.hist - 1], v[A.wa - 1] === true));
+    .map(v => daItem_(daPh_(v[A.ph - 1]), daS_(v[A.who - 1]).split('\n')[0], v[A.city - 1], v[A.type - 1], v[A.lastProd - 1], v[A.n - 1], v[A.lastDate - 1], v[A.adr - 1], v[A.hist - 1], v[A.wa - 1] === true, v[A.ret - 1]));
 }
-function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅'); }
+function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅', v[K.ret - 1]); }
 function daCount_(me) {
   const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0 }, man = {}, mine = {}, lg = daSh_(LOG), l = lg ? lg.getLastRow() : 0;
   if (l > 1) { const n = Math.min(l - 1, 900); lg.getRange(l - n + 1, 1, n, 4).getValues().forEach(r => { if (r[3] === 'Manual' && r[0] instanceof Date && daF_(r[0]) === t) { man[daPh_(r[2])] = 1; if (daMe_(r[1]) === me) mine[daPh_(r[2])] = 1; } }); }
@@ -635,6 +643,7 @@ function daLookAppels_() {
   const sh = daSh_(DA.AP), n = DA.N;
   if (sh.getMaxRows() > A0 + n - 1) sh.deleteRows(A0 + n, sh.getMaxRows() - (A0 + n - 1));
   if (sh.getMaxRows() < A0 + n - 1) sh.insertRowsAfter(sh.getMaxRows(), A0 + n - 1 - sh.getMaxRows());
+  if (sh.getMaxColumns() < AW) sh.insertColumnsAfter(sh.getMaxColumns(), AW - sh.getMaxColumns());
   if (sh.getMaxColumns() > AW) sh.deleteColumns(AW + 1, sh.getMaxColumns() - AW);
   daTop_(sh, '📞 Appels', AW, true); daBar_(sh.getRange(2, 1, 1, AW));
   sh.getRange('B2').insertCheckboxes().setFontSize(20).setFontColor(T.orange); sh.getRange('C2').setValue('⬅️ REFRESH');
@@ -649,8 +658,8 @@ function daLookAppels_() {
   sh.getRange(A0, A.nat, n, 1).setDataValidation(daNatVal_()); sh.getRange(A0, A.rap, n, 1).setDataValidation(daDateVal_());
   sh.getRange(A0, A.prod, n, 1).clearDataValidations();   // Produit: ktaba 7orra, bla dropdown
   sh.getRange(A0, A.city, n, 1).setDataValidation(daVilles_()); sh.getRange(A0, A.wa, n, 1).insertCheckboxes();
-  [125, 132, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60].forEach((x, i) => sh.setColumnWidth(i + 1, x));
-  sh.hideColumns(A.ph, 2); sh.setTabColor(T.gold);
+  [125, 132, 175, 190, 70, 180, 115, 180, 130, 125, 190, 75, 110, 190, 240, 115, 90, 90, 60, 230].forEach((x, i) => sh.setColumnWidth(i + 1, x));
+  sh.hideColumns(A.ph, 2); sh.showColumns(A.ret); sh.getRange(A0, A.ret, n, 1).setFontColor('#c2332b').setFontWeight('bold').setFontSize(11); sh.setTabColor(T.gold);
   const need = (f, c) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground('#ff6d01').setRanges([sh.getRange(A0, c, n, 1)]).build();
   sh.setConditionalFormatRules([
     need('=AND(LEFT($C4,8)="Commande",$D4="")', A.prod), need('=AND(LEFT($C4,8)="Commande",$E4="")', A.prix),
@@ -684,17 +693,17 @@ function daMaj() {
   } finally { lock.releaseLock(); }
   Logger.log('ok ' + (daKey_() ? 'key' : ''));
 }
-// 26/12: Mariam m3a Sana. Kola wa7da b 100 dyalha (Appels), "Chkoun" f Clients, "Data" f Confirmés. Run mrra wa7da.
-function daJoj() {
+// 26/12: colonne "Retour" (client ma khdach l colis). Run mrra wa7da.
+function daRetour() {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    const cl = daSh_(DA.CL), n = cl.getLastRow(), cf = daSh_(DA.CF);
-    if (daS_(cl.getRange(1, K.who).getValue()) !== 'Chkoun') { cl.getRange(1, K.hist, n, 1).copyTo(cl.getRange(1, K.who, n, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); cl.getRange(1, K.who).setValue('Chkoun'); cl.setColumnWidth(K.who, 100); }
-    daLookAppels_(); daLookConf_();
-    const l = cf.getLastRow(); if (l >= C0) { const g = cf.getRange(C0, 12, l - C0 + 1, 1), v = cf.getRange(C0, 1, l - C0 + 1, 12).getValues(); g.setValues(v.map(r => [daS_(r[11]) || (daPh_(r[5]) ? 'Data ' + DA.USERS[0] : '')])); }
-    SpreadsheetApp.flush(); daQueue_(); daWork_(daSh_(DA.AP), 0, -1, false);
+    const cl = daSh_(DA.CL), n = cl.getLastRow(), ap = daSh_(DA.AP);
+    if (daS_(cl.getRange(1, K.ret).getValue()) !== 'Retour') { cl.getRange(1, K.hist, n, 1).copyTo(cl.getRange(1, K.ret, n, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); cl.getRange(1, K.ret).setValue('Retour'); cl.setColumnWidth(K.ret, 260); }
+    daBlock_(cl, daIndex_()); daLookAppels_(); SpreadsheetApp.flush();
+    const m = {}; cl.getRange(2, 1, n - 1, KW).getValues().forEach(r => { if (r[K.ret - 1]) m[daPh_(r[0])] = r[K.ret - 1]; });
+    const v = ap.getRange(A0, A.ph, DA.N, 1).getValues().map(r => [m[daPh_(r[0])] || '']); ap.getRange(A0, A.ret, DA.N, 1).setValues(v); daQueue_();
+    Logger.log('Clients: ' + Object.keys(m).length + ', f Appels: ' + v.filter(r => r[0]).length);
   } finally { lock.releaseLock(); }
-  Logger.log(DA.USERS.map(u => u + ': ' + daRows_(u).length).join(', '));
 }
 function daLookConf_() {
   const sh = daSh_(DA.CF);

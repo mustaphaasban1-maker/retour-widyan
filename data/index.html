@@ -129,6 +129,8 @@ nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px
 .hr{display:flex;align-items:flex-end;gap:2px;height:92px;margin-top:6px}
 .hr div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--ink2)}
 .hr u{display:block;width:100%;max-width:24px;background:#2E6BB0;border-radius:4px 4px 0 0;text-decoration:none}
+.rt{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#FDECEA;color:#A3241D;font-weight:600}
+.li i.rl{color:#A3241D}
 .sg3{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--soft)}
 .sg3 button{flex:1;min-height:44px;border-radius:11px;text-align:center;font-weight:600;font-size:15px;color:var(--ink2);white-space:nowrap}
 .sg3 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,39,64,.18)}
@@ -331,6 +333,7 @@ const resB=()=>`<div class="res"><button class="ok" data-r="ok">${LE('ok')}</but
 function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client','Ghadi yjiw clients jdad mn b3d chwiya.'):empty(ERR||'Kaytcharja','Tsennay chi tawani.');
   CUR=x.p; const i=ROWS.indexOf(x), h=x.h?x.h.split('\n').slice(0,3):[];
   return `${x.g?`<div class="gone" role="alert"><b>🛑 3ndo commande daba</b>Deja f ${esc(x.g)}. Ma t3ayytich lih.<button class="btn" data-m="1">Next ➡️</button></div>`:''}<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>📍 ${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
+  ${x.rt?`<p class="rt">↩️ ${esc(x.rt)}</p>`:''}
   <div class="buy"><b>${x.k>=3?'⭐':'🛍️'} ${esc(bought(x))}${x.ld?`, akher mrra ${esc(x.ld)}`:''}</b>${x.lp?`<span>🍯 <bdi>${esc(x.lp)}</bdi></span>`:''}${x.a?`<span>🏠 <bdi>${esc(x.a)}</bdi></span>`:''}</div>
   <div class="tel"><a class="c" id="cl" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
   ${x.w?'<p class="num">💬 WhatsApp tsift ✅</p>':''}
@@ -387,7 +390,7 @@ function recall(x,note){ open_('Rappel: '+`<bdi>${esc(x.n)}</bdi>`,`<p class="su
 
 /* lista dyal 100 */
 function list(){ open_('Clients',`<input class="nt" id="q" type="search" placeholder="Smiya, mdina wla nmra" autocomplete="off" aria-label="9elleb"><div id="ls"></div>`);
-  const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${x.k>=3?'⭐ ':''}${esc(bought(x))}${x.w?' 💬':''}</small>${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
+  const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${x.k>=3?'⭐ ':''}${esc(bought(x))}${x.w?' 💬':''}</small>${x.rt?`<i class="rl">↩️ ${esc(x.rt)}</i>`:''}${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
   $('#q').oninput=f; f(); $('#ls').onclick=e=>{ const b=e.target.closest('[data-p]'); if(b){ const go=()=>{ CUR=b.dataset.p; NOTE=''; V='a'; keep(); close_(); draw(); scrollTo(0,0); }; b.dataset.p===CUR?go():leave(go); } }; }
 
 /* commandes */
@@ -439,7 +442,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226120453';
+const APP_V = '20261226121603';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
