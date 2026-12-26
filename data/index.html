@@ -130,7 +130,8 @@ nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px
 .hr div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--ink2)}
 .hr u{display:block;width:100%;max-width:24px;background:#2E6BB0;border-radius:4px 4px 0 0;text-decoration:none}
 .rt{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#FDECEA;color:#A3241D;font-weight:600}
-.li i.rl{color:#A3241D}
+.rt.wd{background:#E3F4EA;color:#0E5A38}
+.li i.rl{color:#A3241D}.li i.wl{color:#0E6B43}
 .sg3{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--soft)}
 .sg3 button{flex:1;min-height:44px;border-radius:11px;text-align:center;font-weight:600;font-size:15px;color:var(--ink2);white-space:nowrap}
 .sg3 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,39,64,.18)}
@@ -250,15 +251,15 @@ let CALL=store.get('dw_call')||''; const setCall=p=>{ CALL=p; p?store.set('dw_ca
 const tx=()=>pct(DAY.ok-(DAY.m||0),DAY.n);   // taux: ghir commandes li jaw mn appel, bla manual
 const cur=()=>ROWS.find(r=>r.p===CUR)||ROWS[0];
 let UN=null, FT=0;
-function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()}; if(k==='ok') o.cmt=f.cmt||''; const cl=CALL===x.p; if(cl) o.cl=1;   // WhatsApp mor appel = appel
+function save(x,k,f){ f=f||{}; const i=ROWS.findIndex(r=>r.p===x.p), o={p:x.p,name:x.n,nat:N[k],note:(f.note||'').trim(),prod:f.prod||'',prix:f.prix||'',city:f.city||'',adr2:f.adr2||'',rap:f.rap||'',at:Date.now()}; if(k==='ok') o.cmt=f.cmt||'';
   OUT=OUT.filter(q=>q.p!==x.p||q.busy); OUT.push(o);
-  if(i>=0){ ROWS.splice(i,1); CUR=(ROWS[i]||ROWS[0]||{}).p||''; if(k!=='wa'||cl) DAY.n++; if(k==='ok') DAY.ok++; UN={o,x,i,k}; }
+  if(i>=0){ ROWS.splice(i,1); CUR=(ROWS[i]||ROWS[0]||{}).p||''; DAY.n++; if(k==='ok') DAY.ok++; UN={o,x,i,k}; }
   else UN=null;
   if(CALL===x.p){ if(UN) UN.cl=1; setCall(''); }
   NOTE=''; TODAY=null; keep(); close_(); draw(); scrollTo(0,0);
   if(UN){ $('#undo span').textContent=x.n+': '+(k==='wa'?'💬 kayrje3 mor 3 iyam':LE(k)); $('#undo').hidden=false; } else toast('Tsejjlat');
   clearTimeout(FT); FT=setTimeout(()=>flush(),UN?5000:50); }
-$('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; $('#undo').hidden=true; clearTimeout(FT); OUT=OUT.filter(q=>q!==u.o); ROWS.splice(Math.min(u.i,ROWS.length),0,u.x); CUR=u.x.p; NOTE=u.o.note; if(u.cl) setCall(u.x.p); if(u.k!=='wa'||u.cl) DAY.n--; if(u.k==='ok') DAY.ok--; V='a'; keep(); draw(); if(OUT.length) FT=setTimeout(flush,500); };
+$('#undo button').onclick=()=>{ if(!UN||UN.o.busy) return; const u=UN; UN=null; $('#undo').hidden=true; clearTimeout(FT); OUT=OUT.filter(q=>q!==u.o); ROWS.splice(Math.min(u.i,ROWS.length),0,u.x); CUR=u.x.p; NOTE=u.o.note; if(u.cl) setCall(u.x.p); DAY.n--; if(u.k==='ok') DAY.ok--; V='a'; keep(); draw(); if(OUT.length) FT=setTimeout(flush,500); };
 let sending=false;
 async function flush(ka){ UN=null; $('#undo').hidden=true; if(sending||!OUT.length||!PIN) return; sending=true;
   while(OUT.length){ const o=OUT[0]; o.busy=1;
@@ -277,7 +278,7 @@ addEventListener('pagehide',()=>{ keep(); }); addEventListener('online',()=>flus
 let busy=false;
 function loadSoon(){ clearTimeout(loadSoon.t); loadSoon.t=setTimeout(load,600); }
 async function load(){ if(ADM()){ if(PIN) stats(); return; } if(!PIN||busy) return; busy=true;
-  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); const now=cur(), at=ROWS.indexOf(now); ROWS=r.rows.filter(x=>!p.has(x.p)); if(LOADED&&now&&!p.has(now.p)){ const n=ROWS.find(x=>x.p===now.p); if(n) n.g=now.g; else { ROWS.splice(Math.min(at,ROWS.length),0,now); } } CMDS=r.cmds; DAY={n:r.day.n+OUT.filter(o=>(o.nat!==N.wa||o.cl)&&!o.new).length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length,m:(r.day.m||0)+OUT.filter(o=>o.new).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
+  try{ const r=await api({action:'list',v:VIL.length?0:1}); if(r.ok){ const p=new Set(OUT.map(o=>o.p)); const now=cur(), at=ROWS.indexOf(now); ROWS=r.rows.filter(x=>!p.has(x.p)); if(LOADED&&now&&!p.has(now.p)){ const n=ROWS.find(x=>x.p===now.p); if(n) n.g=now.g; else { ROWS.splice(Math.min(at,ROWS.length),0,now); } } CMDS=r.cmds; DAY={n:r.day.n+OUT.filter(o=>!o.new).length,ok:r.day.ok+OUT.filter(o=>o.nat===N.ok).length,m:(r.day.m||0)+OUT.filter(o=>o.new).length}; if(r.villes){ VIL=r.villes; store.set('dw_vil',JSON.stringify(VIL)); }
       if(!ROWS.some(x=>x.p===CUR)) CUR=(ROWS[0]||{}).p||''; const first=!LOADED; LOADED=true; ERR=''; keep(); if(first) setTimeout(check,50); if(!document.querySelector('main input:focus')) draw(); }
     else if(r.err!=='busy') ERR='Ma tcharjatch. Kan3awed.'; }
   catch(e){ ERR='Ma kaynch internet.'; }
@@ -331,13 +332,16 @@ let SEEN=''; function draw(){ if(V==='a'&&CUR!==SEEN){ SEEN=CUR; setTimeout(chec
 const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 const bought=x=>x.k?`Chra ${x.k} ${x.k>1?'marrat':'mrra'}`:(x.ty||'Client 9dim');
 const resB=()=>`<div class="res"><button class="ok" data-r="ok">${LE('ok')}</button>${['pdr','rap','wa','sat','non','err','stop','aut'].map(k=>`<button data-r="${k}"${k==='err'||k==='stop'?' class="no"':''}>${k==='aut'?'📝 Autre (b note)':LE(k)}</button>`).join('')}</div>`;
+/* deja siftna lih WhatsApp: date mn "Appels 9dam" */
+function waD(x){ const m=(x.h||'').split('\n').map(l=>l.match(/^(\d\d)\/(\d\d)\/(\d{4}) WhatsApp/)).find(Boolean); if(!m) return x.w?'Deja siftna lih WhatsApp':'';
+  const n=Math.round((new Date(iso(new Date())+'T12:00')-new Date(`${m[3]}-${m[2]}-${m[1]}T12:00`))/864e5); return `Deja siftna lih WhatsApp f ${m[1]}/${m[2]}${n>0?` (${n===1?'lbare7':'9bel '+n+' yom'})`:''}`; }
 function client(){ const x=cur(); if(!x) return LOADED?empty('Ma b9a 7ta client','Ghadi yjiw clients jdad mn b3d chwiya.'):empty(ERR||'Kaytcharja','Tsennay chi tawani.');
   CUR=x.p; const i=ROWS.indexOf(x), h=x.h?x.h.split('\n').slice(0,3):[];
   return `${x.g?`<div class="gone" role="alert"><b>🛑 3ndo commande daba</b>Deja f ${esc(x.g)}. Ma t3ayytich lih.<button class="btn" data-m="1">Next ➡️</button></div>`:''}<div class="who"><h1><bdi>${esc(x.n)}</bdi></h1><p class="ct"><bdi>📍 ${esc(x.c||'Bla mdina')}</bdi><span>0${x.p.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1 $2 $3 $4 $5')}</span></p></div>
   ${x.rt?`<p class="rt">↩️ ${esc(x.rt)}</p>`:''}
+  ${waD(x)?`<p class="rt wd">💬 ${waD(x)}</p>`:''}
   <div class="buy"><b>${x.k>=3?'⭐':'🛍️'} ${esc(bought(x))}${x.ld?`, akher mrra ${esc(x.ld)}`:''}</b>${x.lp?`<span>🍯 <bdi>${esc(x.lp)}</bdi></span>`:''}${x.a?`<span>🏠 <bdi>${esc(x.a)}</bdi></span>`:''}</div>
   <div class="tel"><a class="c" id="cl" href="tel:0${x.p}">${IC.tel}Appeler</a><a class="w" id="wa" href="https://wa.me/212${x.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>
-  ${x.w?'<p class="num">💬 WhatsApp tsift ✅</p>':''}
   ${h.length?`<div class="old">${h.map(l=>`<p>🕘 <bdi>${esc(l)}</bdi></p>`).join('')}</div>`:''}
   <input class="nt" id="nt" style="margin-top:14px" placeholder="📞 Note dyal l'appel (kat-b9a 3ndna)" value="${esc(NOTE)}" enterkeyhint="done" autocomplete="off" aria-label="Note dyal l'appel">
   ${resB()}
@@ -391,7 +395,7 @@ function recall(x,note){ open_('Rappel: '+`<bdi>${esc(x.n)}</bdi>`,`<p class="su
 
 /* lista dyal 100 */
 function list(){ open_('Clients',`<input class="nt" id="q" type="search" placeholder="Smiya, mdina wla nmra" autocomplete="off" aria-label="9elleb"><div id="ls"></div>`);
-  const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${x.k>=3?'⭐ ':''}${esc(bought(x))}${x.w?' 💬':''}</small>${x.rt?`<i class="rl">↩️ ${esc(x.rt)}</i>`:''}${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
+  const f=()=>{ const q=$('#q').value.trim().toLowerCase().replace(/^0/,''); $('#ls').innerHTML=ROWS.filter(x=>!q||(x.n+' '+x.c+' '+x.p).toLowerCase().includes(q)).map(x=>`<button class="li" data-p="${x.p}"><span><b dir="auto">${esc(x.n)}</b><small><bdi>${esc(x.c||'Bla mdina')}</bdi>, ${x.k>=3?'⭐ ':''}${esc(bought(x))}</small>${waD(x)?`<i class="rl wl">💬 ${waD(x)}</i>`:''}${x.rt?`<i class="rl">↩️ ${esc(x.rt)}</i>`:''}${x.h?`<i class="cw" dir="auto">${esc(x.h.split('\n')[0])}</i>`:''}</span></button>`).join('')||empty('Ma l9ina walo','Jerrbi smiya wla mdina khra.'); };
   $('#q').oninput=f; f(); $('#ls').onclick=e=>{ const b=e.target.closest('[data-p]'); if(b){ const go=()=>{ CUR=b.dataset.p; NOTE=''; V='a'; keep(); close_(); draw(); scrollTo(0,0); }; b.dataset.p===CUR?go():leave(go); } }; }
 
 /* commandes */
@@ -443,7 +447,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226151520';
+const APP_V = '20261226162045';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);

@@ -364,7 +364,7 @@ function daApi_(p) {
   if (p.action === 'list') return Object.assign({ ok: true, name: u.name, admin: u.admin, rows: daRows_(me), cmds: daCmds_(me), day: daCount_(me) }, p.v ? { villes: daSh_(DA.VI).getRange(1, 1, Math.max(1, daSh_(DA.VI).getLastRow()), 1).getValues().map(r => daS_(r[0])).filter(Boolean) } : {});
   if (p.action === 'chk') return daCheck_(p.ps, lk, me);
   if (p.action === 'stats') return u.admin ? daStatsApp_(p.d, p.w) : { ok: false, err: 'admin' };
-  if (p.action === 'save') return lk(() => { const r = daAppSave_(p, me); if (r.ok) daLog_(u, p.p, p.nat + (p.cl && daIs_(p.nat, DA.WA) ? ' 📞' : '')); return r; });
+  if (p.action === 'save') return lk(() => { const r = daAppSave_(p, me); if (r.ok) daLog_(u, p.p, p.nat); return r; });
   if (p.action === 'wa') return lk(() => { const r = daAppWa_(daPh_(p.p)); if (r.ok) daLog_(u, p.p, 'WhatsApp'); return r; });
   if (p.action === 'day') return Object.assign({ ok: true }, daDayList_(me));
   if (p.action === 'find') return daFind_(p.p);
@@ -393,15 +393,14 @@ function daRows_(me) {
     .map(v => daItem_(daPh_(v[A.ph - 1]), daS_(v[A.who - 1]).split('\n')[0], v[A.city - 1], v[A.type - 1], v[A.lastProd - 1], v[A.n - 1], v[A.lastDate - 1], v[A.adr - 1], v[A.hist - 1], v[A.wa - 1] === true, v[A.ret - 1]));
 }
 function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅', v[K.ret - 1]); }
-// WhatsApp mor appel (l app katzid 📞 f _Log) = appel. WhatsApp bla appel ma kayt7sebch.
-function daCalled_(rows, iso) { const o = {}; rows.forEach(r => { if (r[0] instanceof Date && daS_(r[3]).indexOf('📞') > 0) o[daPh_(r[2]) + daF_(r[0], iso ? 'yyyy-MM-dd' : '')] = 1; }); return o; }
+// Natija "WhatsApp, ntsenna jawab" = appel (b7al ay natija). Bouton WhatsApp bo7do machi appel.
 function daLogRows_(max) { const lg = daSh_(LOG), l = lg ? lg.getLastRow() : 0; if (l < 2) return []; const n = max ? Math.min(l - 1, max) : l - 1; return lg.getRange(l - n + 1, 1, n, 4).getValues(); }
 function daCount_(me) {                            // n = appels, ok = ga3 l commandes, m = manual (mn ok). Taux = (ok - m) / n
-  const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0, m: 0 }, man = {}, mine = {}, LG = daLogRows_(900), wc = daCalled_(LG);
+  const cl = daSh_(DA.CL), t = daF_(daToday_()), o = { n: 0, ok: 0, m: 0 }, man = {}, mine = {}, LG = daLogRows_(900);
   LG.forEach(r => { if (r[3] === 'Manual' && r[0] instanceof Date && daF_(r[0]) === t) { man[daPh_(r[2])] = 1; if (daMe_(r[1]) === me) mine[daPh_(r[2])] = 1; } });
   const N = cl.getLastRow() - 1, hit = [], t0 = daToday_().getTime(); cl.getRange(2, K.nat, N, 2).getValues().forEach((r, i) => { const k = daKind_(r[0]); if (r[1] instanceof Date && r[1].getTime() >= t0 && k !== 'snd') hit.push([i, k]); });
   const who = hit.length ? cl.getRange(2, K.who, N, 1).getValues() : null, ph = hit.length ? cl.getRange(2, K.ph, N, 1).getValues() : null;
-  hit.forEach(h => { const p = daPh_(ph[h[0]][0]); if (daMe_(who[h[0]][0]) !== me || man[p] || (h[1] === 'wa' && !wc[p + t])) return; o.n++; if (h[1] === 'ok') o.ok++; });
+  hit.forEach(h => { const p = daPh_(ph[h[0]][0]); if (daMe_(who[h[0]][0]) !== me || man[p]) return; o.n++; if (h[1] === 'ok') o.ok++; });
   o.m = Object.keys(mine).length; o.ok += o.m; return o;
 }
 function daAppSave_(p, me) {
@@ -468,12 +467,12 @@ function daAppCmd_(p, me) {                           // sli7 / mse7 commande li
 }
 // Lyoum: ga3 l'appels dyal lyoum + had 7 iyam
 function daDayList_(me) {
-  const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, KW).getValues(), t = daF_(daToday_()), D = {}, items = [], LG = daLogRows_(3000), wc = daCalled_(LG, 1), man = {};
+  const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, KW).getValues(), t = daF_(daToday_()), D = {}, items = [], LG = daLogRows_(3000), man = {};
   LG.forEach(r => { if (r[3] === 'Manual' && r[0] instanceof Date) man[daPh_(r[2]) + daF_(r[0], 'yyyy-MM-dd')] = 1; });
   const lim = Date.now() - 7 * 864e5;
   v.forEach(r => {
     const d = r[K.date - 1]; if (!(d instanceof Date) || d.getTime() < lim || daMe_(r[K.who - 1]) !== me) return;
-    const k = daF_(d, 'yyyy-MM-dd'), x = D[k] = D[k] || { n: 0, ok: 0 }; const pk = daPh_(r[0]) + k, m = man[pk] ? 1 : 0; if (!m && (daKind_(r[K.nat - 1]) !== 'wa' || wc[pk])) x.n++; if (!m && daIs_(r[K.nat - 1], DA.OK)) x.ok++;
+    const k = daF_(d, 'yyyy-MM-dd'), x = D[k] = D[k] || { n: 0, ok: 0 }; const pk = daPh_(r[0]) + k, m = man[pk] ? 1 : 0; if (!m) x.n++; if (!m && daIs_(r[K.nat - 1], DA.OK)) x.ok++;
     if (daF_(d) === t) items.push({ m: m, p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), nat: daS_(r[K.nat - 1]), prod: daS_(r[K.prod - 1]), prix: r[K.prix - 1], note: daS_(r[K.note - 1]), rap: r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1], 'yyyy-MM-dd') : '' });
   });
   // manual: mn _Log (y9der l client ma ykounch f Clients)
@@ -508,17 +507,17 @@ function daStatsApp_(day, w) {                    // w: Sana / Mariam / khawi = 
   const who = DA.USERS.find(x => x === w) || '', is = n => !who || daMe_(n) === who;
   const today = daF_(daToday_(), 'yyyy-MM-dd'); day = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : today;
   const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, KW).getValues(), D = {}, items = [], all = { n: 0, ok: 0, dh: 0, k: {} }, S = {}, left = { new_: 0, rap: 0, pdr: 0, busy: 0, all: v.length };
-  const t0 = daToday_(), okP = {}, lg = daSh_(LOG), LG = lg && lg.getLastRow() > 1 ? lg.getRange(2, 1, lg.getLastRow() - 1, 4).getValues() : [], by = {}, man = {}, notS = {}, wc = daCalled_(LG, 1);
+  const t0 = daToday_(), okP = {}, lg = daSh_(LOG), LG = lg && lg.getLastRow() > 1 ? lg.getRange(2, 1, lg.getLastRow() - 1, 4).getValues() : [], by = {}, man = {}, notS = {};
   LG.forEach(r => { if (r[3] === 'Manual' && r[0] instanceof Date) (is(r[1]) ? man : notS)[daPh_(r[2]) + daF_(r[0], 'yyyy-MM-dd')] = 1; });
   LG.forEach(r => { if (r[0] instanceof Date && r[3] !== 'WhatsApp' && r[3] !== 'Manual') by[daPh_(r[2]) + daF_(r[0], 'yyyy-MM-dd')] = r[1]; });   // chkoun 3ayyet (li ma kaynch f _Log = khedma l9dima dyal Sana)
   v.forEach(r => {
     const nat = daS_(r[K.nat - 1]), dt = r[K.date - 1], cur = dt instanceof Date ? daF_(dt, 'yyyy-MM-dd') : '', src = /Coliix/.test(r[K.src - 1]) ? 'Coliix' : daS_(r[K.src - 1]) || 'DATA V';
-    const x = S[src] = S[src] || { a: 0, n: 0, ok: 0 }; x.a++; if (nat && is(r[K.who - 1]) && daKind_(nat) !== 'snd' && (daKind_(nat) !== 'wa' || wc[daPh_(r[0]) + cur])) { x.n++; if (daKind_(nat) === 'ok') x.ok++; }
+    const x = S[src] = S[src] || { a: 0, n: 0, ok: 0 }; x.a++; if (nat && is(r[K.who - 1]) && daKind_(nat) !== 'snd') { x.n++; if (daKind_(nat) === 'ok') x.ok++; }
     if (daS_(r[K.busy - 1])) left.busy++; else if (!nat) left.new_++; else if (daIs_(nat, DA.PDR)) left.pdr++;
     if (is(r[K.who - 1]) && (daIs_(nat, DA.RAP) || daIs_(nat, DA.WA)) && (!(r[K.rap - 1] instanceof Date) || r[K.rap - 1] <= t0)) left.rap++;
     const seen = {};
     const call = (d, n, note, isCur) => {
-      if (seen[d]) return; seen[d] = 1; const k = daKind_(n); if (k === 'snd' || !is(by[daPh_(r[0]) + d] || (isCur && r[K.who - 1]) || DA.USERS[0]) || man[daPh_(r[0]) + d] || notS[daPh_(r[0]) + d]) return; if (k === 'ok') okP[daPh_(r[0])] = 1; const c1 = k === 'wa' && !wc[daPh_(r[0]) + d] ? 0 : 1, dh = isCur && k === 'ok' ? Number(r[K.prix - 1]) || 0 : 0;
+      if (seen[d]) return; seen[d] = 1; const k = daKind_(n); if (k === 'snd' || !is(by[daPh_(r[0]) + d] || (isCur && r[K.who - 1]) || DA.USERS[0]) || man[daPh_(r[0]) + d] || notS[daPh_(r[0]) + d]) return; if (k === 'ok') okP[daPh_(r[0])] = 1; const c1 = 1, dh = isCur && k === 'ok' ? Number(r[K.prix - 1]) || 0 : 0;
       all.n += c1; all.k[k] = (all.k[k] || 0) + 1; if (k === 'ok') { all.ok++; all.dh += dh; }
       if (!d) return; const y = D[d] = D[d] || { n: 0, ok: 0, dh: 0, k: {} }; y.n += c1; y.k[k] = (y.k[k] || 0) + 1; if (k === 'ok') { y.ok++; y.dh += dh; }
       if (d === day) items.push({ p: daPh_(r[0]), n: daS_(r[1]), c: daS_(r[2]), k: k, note: note, x: isCur ? daS_(r[K.prod - 1]) : '', r: dh || '', rap: isCur && (k === 'rap' || k === 'wa') && r[K.rap - 1] instanceof Date ? daF_(r[K.rap - 1]) : '' });
@@ -532,7 +531,7 @@ function daStatsApp_(day, w) {                    // w: Sana / Mariam / khawi = 
     const u = daS_(r[1]); if (!(r[0] instanceof Date) || !is(u) || daF_(r[0], 'yyyy-MM-dd') !== day) return; const p = daPh_(r[2]), h = daF_(r[0], 'HH:mm');
     if (r[3] === 'Manual') return;
     if (r[3] === 'WhatsApp') { if (!waAll[p]) { waAll[p] = 1; wa++; } return; }
-    const z = U[u] = U[u] || { n: 0, ok: 0, a: h, b: h, P: {} }; z.b = h; if (!z.P[p] && (daKind_(r[3]) !== 'wa' || wc[p + day])) { z.P[p] = 1; z.n++; } seen[p] = [h, u];
+    const z = U[u] = U[u] || { n: 0, ok: 0, a: h, b: h, P: {} }; z.b = h; if (!z.P[p]) { z.P[p] = 1; z.n++; } seen[p] = [h, u];
   });
   const L = daLiv_().filter(x => is(x.o) && !notS[x.p + x.d]), M = L.filter(x => !okP[x.p] || man[x.p + x.d]), st = x => /^Livr/.test(x) ? 'l' : /❌/.test(x) ? 'r' : /🚚/.test(x) ? 't' : 'w';
   items.forEach(x => { const q = seen[x.p]; if (q) { x.t = q[0]; x.u = q[1]; H[q[0].slice(0, 2)] = (H[q[0].slice(0, 2)] || 0) + 1; if (x.k === 'ok') U[q[1]].ok++; } if (waAll[x.p]) x.w = 1; if (x.k === 'ok') { const l = L.find(z => z.p === x.p && z.d >= day); if (l) x.l = l.s; } });
