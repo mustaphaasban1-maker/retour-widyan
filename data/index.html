@@ -129,6 +129,9 @@ nav em{position:absolute;top:7px;left:calc(50% + 8px);min-width:20px;height:20px
 .hr{display:flex;align-items:flex-end;gap:2px;height:92px;margin-top:6px}
 .hr div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--ink2)}
 .hr u{display:block;width:100%;max-width:24px;background:#2E6BB0;border-radius:4px 4px 0 0;text-decoration:none}
+.sg3{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--soft)}
+.sg3 button{flex:1;min-height:44px;border-radius:11px;text-align:center;font-weight:600;font-size:15px;color:var(--ink2);white-space:nowrap}
+.sg3 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,39,64,.18)}
 .fl{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 4px;padding:2px 20px 6px;scrollbar-width:none}
 .fl button{flex:none;min-height:42px;padding:0 14px;border-radius:21px;background:var(--soft);font-size:14.5px;font-weight:600;white-space:nowrap}
 .fl button[aria-pressed=true]{background:var(--navy);color:#fff}
@@ -232,7 +235,7 @@ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), alone=navigator.stand
 function showLogin(){ const i=isIOS&&!alone; $('#lf').hidden=i; $('#ins').hidden=!i; $('#login').classList.add('on'); }
 $('#insX').onclick=()=>{ $('#ins').hidden=true; $('#lf').hidden=false; };
 try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
-function logout(){ ['pin','tok','rows','cur','cmds','day','name','adm','st','call'].forEach(k=>store.del('dw_'+k)); PIN=TOK=CUR=''; ROWS=[]; CMDS=[]; ST=null; SD=SF=CALL=''; V='a'; LOADED=false; close_(); showLogin(); }   // OUT (li mazal ma tsejjel) kayb9a
+function logout(){ ['pin','tok','rows','cur','cmds','day','name','adm','st','call'].forEach(k=>store.del('dw_'+k)); PIN=TOK=CUR=''; ROWS=[]; CMDS=[]; ST=null; SC={}; WHO='Sana'; SD=SF=CALL=''; V='a'; LOADED=false; close_(); showLogin(); }   // OUT (li mazal ma tsejjel) kayb9a
 $('#lf').onsubmit=async e=>{ e.preventDefault(); const v=$('#pin').value.trim(); if(v.length<4) return; $('#lb').disabled=true; $('#lerr').textContent='';
   try{ const r=await login(v); if(r.ok){ PIN=v; store.set('dw_pin',v); store.set('dw_name',r.name); store.set('dw_adm',r.admin?'1':''); $('#pin').value=''; $('#pin').blur(); $('#login').classList.remove('on'); start(); }
     else { $('#pin').value=''; $('#lerr').textContent=r.err==='pin'?'PIN ghalat. 3awdi.':r.err==='locked'?'Bzaf dyal lmo7awalat. Tsennay 15 d9i9a.':r.err==='noaccess'?'Had PIN ma 3ndouch l7e9 f Data.':'Chi mochkil. 3awdi mn b3d chwiya.'; } }
@@ -286,7 +289,7 @@ async function check(){ if(ADM()||!PIN||ck||!LOADED||!ROWS.length||Date.now()-CK
 
 /* chacha */
 const ADM=()=>store.get('dw_adm')==='1';
-function nav(){ if(ADM()){ $('#nav').innerHTML=[['n','Nhar',IC.tel],['g','Kolchi',IC.day]].map(t=>`<button data-v="${t[0]}" aria-current="${V===t[0]}">${t[2]}${t[1]}</button>`).join(''); $('#day').innerHTML='<span>👩🏻‍💻 <b>Khedmat Sana</b></span>'+(ST?'<span>🕐 '+ST.at+'</span>':''); return; }
+function nav(){ if(ADM()){ $('#nav').innerHTML=[['n','Nhar',IC.tel],['g','Kolchi',IC.day]].map(t=>`<button data-v="${t[0]}" aria-current="${V===t[0]}">${t[2]}${t[1]}</button>`).join(''); $('#day').innerHTML=`<span>${WHO?AVA[WHO.toLowerCase()]:'👭'} <b>${WHO?'Khedmat '+WHO:'Sana w Mariam'}</b></span>`+(ST?'<span>🕐 '+ST.at+'</span>':''); return; }
   const un=CMDS.filter(c=>c.e.indexOf('✅')!==0).length;
   $('#nav').innerHTML=[['a','Appels',IC.tel,0],['c','Commandes',IC.cmd,un],['d','Lyoum',IC.day,0]].map(t=>`<button data-v="${t[0]}" aria-current="${V===t[0]}">${t[2]}${t[1]}${t[3]?`<em>${t[3]}</em>`:''}</button>`).join('');
   $('#day').innerHTML=`<span>📞 <b>${DAY.n}</b> appels</span><span>✅ <b>${DAY.ok}</b> ${DAY.ok>1?'commandes':'commande'}</span>${DAY.n?`<span>🎯 <b>${pct(DAY.ok,DAY.n)}</b></span>`:''}`; }
@@ -295,7 +298,9 @@ $('#nav').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; V=b.da
 let ST=null, SD='', SF='', sb=0;
 const num=n=>String(Math.round(n||0)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'), pct=(a,b)=>b?(100*a/b).toFixed(1).replace('.0','').replace('.',',')+'%':a?'100%':'0%', dfr=d=>d.split('-').reverse().join('/');
 const JR=['L7ed','Tnin','Tlat','Larb3','Lkhmis','Jem3a','Sebt'], dn=d=>JR[new Date(d+'T12:00:00').getDay()], add=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return iso(x); };
-async function stats(d){ const my=++sb; if(d!==undefined) SD=d; try{ const r=await api({action:'stats',d:SD}); if(my!==sb) return; if(r.ok){ ST=r; if(!SD) store.set('dw_st',JSON.stringify(r)); draw(); } else if(!ST) $('#v').innerHTML=empty('Ma tcharjatch','3awd mn b3d chwiya.'); } catch(e){ if(my===sb) ST?toast('Ma kaynch internet'):$('#v').innerHTML=empty('Ma kaynch internet','3awd mn b3d.'); } }
+let WHO='Sana', SC={};   // l'analyse dyal men: Sana / Mariam / '' (bjouj)
+const seg=()=>`<div class="sg3" role="group" aria-label="Khedmat men">${[['Sana','👩🏻‍💻 Sana'],['Mariam','👩🏻‍💼 Mariam'],['','👭 Bjouj']].map(z=>`<button data-w="${z[0]}" aria-pressed="${WHO===z[0]}">${z[1]}</button>`).join('')}</div>`;
+async function stats(d){ const my=++sb; if(d!==undefined) SD=d; try{ const r=await api({action:'stats',d:SD,w:WHO}); if(my!==sb) return; if(r.ok){ ST=r; SC[WHO]=r; if(!SD&&WHO==='Sana') store.set('dw_st',JSON.stringify(r)); draw(); } else if(!ST) $('#v').innerHTML=seg()+empty('Ma tcharjatch','3awd mn b3d chwiya.'); } catch(e){ if(my===sb) ST?toast('Ma kaynch internet'):$('#v').innerHTML=seg()+empty('Ma kaynch internet','3awd mn b3d.'); } }
 const bar=(l,n,mx,of,attr)=>`<${attr?'button '+attr:'div'} class="br"><span>${l}</span><b>${num(n)}${of?`<small>${pct(n,of)}</small>`:''}</b><i><u style="width:${mx?100*n/mx:0}%"></u></i></${attr?'button':'div'}>`;
 const kinds=(k,n)=>{ const a=Object.keys(L).filter(x=>k[x]).sort((x,y)=>k[y]-k[x]), mx=Math.max(1,...a.map(x=>k[x])); n=a.reduce((t,x)=>t+k[x],0); return a.map(x=>bar(LE(x),k[x],mx,n)).join(''); };
 const kp=a=>`<div class="kp">${a.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span>${x[2]?`<small>${x[2]}</small>`:''}</div>`).join('')}</div>`;
@@ -315,11 +320,11 @@ function kolchi(){ if(!ST) return empty('⏳ Kaytcharja','Tsenna chi tawani.'); 
   return `<h1 class="ttl">📈 Mn lbdya</h1>`+kp([['📞 '+num(a.n),'appels'],['✅ '+num(a.ok+s.man.n),'commandes',`📞 ${num(a.ok)} f l'appel, ➕ ${num(s.man.n)} manual`],['🎯 '+pct(a.ok+s.man.n,a.n),'taux'],['💰 '+num(a.dh+s.man.dh),'DH dyal commandes']])
   +`<h2>📅 Had lwe9t</h2>${[['7 iyam',s7],['30 yom',s30]].map(z=>`<div class="ln"><span>${z[0]}<br><small style="color:var(--ink2)">${num(z[1].n)} appels, taux ${pct(z[1].ok+z[1].m,z[1].n)}</small></span><b>${num(z[1].ok+z[1].m)} ✅, ${num(z[1].dh)} DH</b></div>`).join('')}`
   +`<h2>📊 Nhar b nhar</h2><p class="sub" style="margin:0">Appels. Brek 3la nhar bach tchouf tafassil.</p>${D.map(d=>bar(`${dn(d.d)} ${dfr(d.d).slice(0,5)} &nbsp; ✅ ${d.ok+(d.m||0)}`,d.n,mx,0,`data-go="${d.d}"`)).join('')}`
-  +`<h2>🚚 Livraison dyal commandes Sana</h2>${[['✅ Livrée',l.l],['❌ Retour w annulée',l.r],['🚚 F tri9',l.t],['⏳ Mazal ma khrjat',l.w]].map(z=>`<div class="ln"><span>${z[0]}</span><b>${num(z[1])}</b></div>`).join('')}<div class="ln"><span>🎯 Taux livraison</span><b>${pct(l.l,f)}</b></div><div class="ln"><span>💰 Flous li tlivraw</span><b>${num(l.dh)} DH</b></div>`
+  +`<h2>🚚 Livraison dyal commandes${WHO?' '+WHO:''}</h2>${[['✅ Livrée',l.l],['❌ Retour w annulée',l.r],['🚚 F tri9',l.t],['⏳ Mazal ma khrjat',l.w]].map(z=>`<div class="ln"><span>${z[0]}</span><b>${num(z[1])}</b></div>`).join('')}<div class="ln"><span>🎯 Taux livraison</span><b>${pct(l.l,f)}</b></div><div class="ln"><span>💰 Flous li tlivraw</span><b>${num(l.dh)} DH</b></div>`
   +`<h2>📋 Natija dyal ga3 l'appels</h2>${kinds(a.k,a.n)}`
   +`<h2>🗂️ Achmn data kat3ti commandes</h2>${sk.map(k=>`<div class="ln"><span>${esc(k)}<br><small style="color:var(--ink2)">${num(s.src[k].n)} t3ayytat lihom mn ${num(s.src[k].a)}</small></span><b>${num(s.src[k].ok)} ✅, ${pct(s.src[k].ok,s.src[k].n)}</b></div>`).join('')}`
   +`<h2>⏭️ Ch7al b9a</h2><div class="ln"><span>🆕 Mazal ma 3ayytna lihom</span><b>${num(s.left.new_)}</b></div><div class="ln"><span>🔁 Rappels w WhatsApp wsel nharhom</span><b>${num(s.left.rap)}</b></div><div class="ln"><span>📵 Pas de réponse</span><b>${num(s.left.pdr)}</b></div><div class="ln"><span>⛔ M7boussin (commande wla yallah tlivrat)</span><b>${num(s.left.busy)}</b></div>${avg?`<p class="sub" style="margin-top:12px">B ${Math.round(avg)} appel f nhar, li mazal ma 3ayytna lihom yekfiw chi ${Math.ceil(s.left.new_/avg)} yom khedma.</p>`:''}`; }
-let SEEN=''; function draw(){ if(V==='a'&&CUR!==SEEN){ SEEN=CUR; setTimeout(check,50); } nav(); offl(); $('#v').innerHTML = V==='n'?nhar():V==='g'?kolchi():V==='a'?client():V==='c'?cmds():today(); }
+let SEEN=''; function draw(){ if(V==='a'&&CUR!==SEEN){ SEEN=CUR; setTimeout(check,50); } nav(); offl(); $('#v').innerHTML = V==='n'?seg()+nhar():V==='g'?seg()+kolchi():V==='a'?client():V==='c'?cmds():today(); }
 const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 const bought=x=>x.k?`Chra ${x.k} ${x.k>1?'marrat':'mrra'}`:(x.ty||'Client 9dim');
 const resB=()=>`<div class="res"><button class="ok" data-r="ok">${LE('ok')}</button>${['pdr','rap','wa','sat','non','err','stop','aut'].map(k=>`<button data-r="${k}"${k==='err'||k==='stop'?' class="no"':''}>${k==='aut'?'📝 Autre (b note)':LE(k)}</button>`).join('')}</div>`;
@@ -338,6 +343,7 @@ $('#v').addEventListener('keydown',e=>{ if(e.target.id==='nt'&&e.key==='Enter') 
 $('#v').addEventListener('change',e=>{ if(e.target.id==='dt'&&e.target.value&&e.target.value<=ST.today) goDay(e.target.value); });
 function goDay(d){ V='n'; SF=''; SD=d===ST.today?'':d; draw(); scrollTo(0,0); stats(); }
 $('#v').addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!b) return;
+  if(b.dataset.w!==undefined){ if(WHO===b.dataset.w) return; WHO=b.dataset.w; SF=''; ST=SC[WHO]||null; draw(); scrollTo(0,0); stats(); return; }
   if(b.dataset.dd) return goDay(add(SD||ST.today,+b.dataset.dd)); if(b.dataset.go) return goDay(b.dataset.go); if(b.dataset.f!==undefined){ SF=b.dataset.f; const y=scrollY; draw(); scrollTo(0,y); return; }
   if(b.id==='cl'){ setCall(cur().p); return; }
   if(b.id==='wa'){ const x=cur(); x.w=1; keep(); api({action:'wa',p:x.p},true).catch(()=>{}); return; }
@@ -433,7 +439,7 @@ function start(){ $('#avE').textContent=ava(); $('#meN').textContent=store.get('
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226005636';
+const APP_V = '20261226120453';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
