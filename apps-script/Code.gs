@@ -372,8 +372,21 @@ function findRow_(sheet, col, code) {
   return 0;
 }
 
+// Echange (l'colis l'9dim li rejje3 l client): Digylog katktbo "EC-S……". Ma 3ndouch commande f NEW SHEET -> kaytsejjel ghir f Scans.
+const EC_RX = /(?:^|[^A-Z0-9])EC[\s_-]*(S[A-Z0-9]{8})(?![A-Z0-9])/;
+function ecCode_(raw) { const m = String(raw || '').toUpperCase().match(EC_RX); return m ? 'EC-' + m[1] : ''; }
+function ecScan_(log, code, who, note) {
+  const info = { code: code, c: 'Échange' };
+  // Ila deja tsejjel "Ma kaynach" f nfs l'bon: nbeddlo dak str (bla ma nzido wa7ed akhor)
+  const pr = findRow_(log, 2, code.slice(3));
+  if (pr && String(log.getRange(pr, 7).getValue()).indexOf('❌') === 0 && String(log.getRange(pr, 11).getValue()) === CUR_BON) {
+    log.getRange(pr, 1, 1, 11).setValues([[new Date(), code, 'Échange', '', '', '', '✅ Échange reçu', who, '', note || '', CUR_BON]]);
+  } else logScan_(log, info, '✅ Échange reçu', who, '', note || '');
+  return { ok: true, res: 'ech', code: code, c: 'Échange', msg: 'Échange reçu' };
+}
+
 function scan_(raw, who, force, pick) {
-  const code = parseCode_(raw);
+  const ec = ecCode_(raw), code = ec || parseCode_(raw);
   if (!code) return { ok: true, res: 'bad', msg: 'Code ma t9rach — 3awd scan' };
 
   const lock = LockService.getScriptLock();
@@ -383,13 +396,14 @@ function scan_(raw, who, force, pick) {
     const log = ss.getSheetByName(SCAN_TAB);
 
     // Deja tscanat (b ✅)?
-    const prev = findRow_(log, 2, code);
+    const prev = findRow_(log, 2, code) || (ec ? 0 : findRow_(log, 2, 'EC-' + code));
     if (prev && String(log.getRange(prev, 7).getValue()).indexOf('✅') === 0) {
       const pr = log.getRange(prev, 1, 1, 8).getValues()[0];
       return { ok: true, res: 'dup', code: code, c: String(pr[2]), v: String(pr[3]),
         msg: 'Deja tscanat ' + Utilities.formatDate(pr[0], 'Africa/Casablanca', 'dd/MM HH:mm') + ' — ' + pr[7] };
     }
 
+    if (ec) return ecScan_(log, ec, who, '');
     if (isCx_(code)) return cxScan_(code, pick, who, log);
 
     const nss = SpreadsheetApp.openById(NEW_ID);
@@ -442,8 +456,9 @@ function scan_(raw, who, force, pick) {
       return Object.assign({ ok: true, res: 'ok', msg: 'Retour reçu ✔', forced: !!force }, info);
     }
 
+    if (pick === 'ech') return ecScan_(log, 'EC-' + code, who, 'T2akked b yeddo');
     logScan_(log, { code: code, c: '', v: '', a: '', p: '' }, '❌ Ma kaynach', who, '', String(raw).slice(0, 80));
-    return { ok: true, res: 'nf', code: code, msg: 'Had code ma kaynch f NEW SHEET' };
+    return { ok: true, res: 'nf', code: code, canEch: true, msg: 'Had code ma kaynch f NEW SHEET' };
   } finally {
     lock.releaseLock();
   }

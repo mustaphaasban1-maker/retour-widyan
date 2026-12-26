@@ -523,6 +523,7 @@ $('#q').oninput = renderList;
 /* ---------- parse ---------- */
 function parseCode(raw){
   const s = String(raw||'').toUpperCase().replace(/\s+/g,' ').trim(); if(!s) return '';
+  const ec = s.match(/(?:^|[^A-Z0-9])EC[\s_-]*(S[A-Z0-9]{8})(?![A-Z0-9])/); if(ec) return 'EC-'+ec[1]; // échange
   const cx = s.match(/(?:^|[^A-Z0-9])((?!TK)[A-Z]{2,5}\d{9,13}[A-Z]{1,3})(?![A-Z0-9])/); if(cx) return cx[1]; // COLIIX
   const m = s.match(/(?:^|[^A-Z0-9])(S[A-Z0-9]{8})(?![A-Z0-9])/g);
   if(m) return m[m.length-1].replace(/^[^A-Z0-9]/,'');
@@ -533,6 +534,7 @@ function parseCode(raw){
 /* ---------- result sheet ---------- */
 const LOOK = {
   ok:  {c:'var(--ok)',  i:'✓', h:'Retour reçu'},
+  ech: {c:'var(--ok)',  i:'✓', h:'Échange reçu'},
   dup: {c:'var(--dup)', i:'↺', h:'Deja tscanat'},
   warn:{c:'var(--warn)',i:'!', h:'Machi retour'},
   nf:  {c:'var(--bad)', i:'✕', h:'Ma kaynach'},
@@ -553,7 +555,7 @@ function showRes(kind, d, opts={}){
   if(kind!=='warn' && kind!=='pend'){
     const L = LOOK[kind]||LOOK.err; const sub = d ? [d.c, d.v].filter(Boolean).map(noEmo).join(' · ') || (d.code||'') : '';
     $('#res').classList.remove('on'); busy=false;
-    showFx(kind==='ok', L.h, kind==='ok' ? sub : (d&&d.msg ? noEmo(d.msg) : sub), kind==='ok' ? 950 : 1900);
+    const g = kind==='ok'||kind==='ech'; showFx(g, L.h, kind==='ech' ? (d.code||'') : g ? sub : (d&&d.msg ? noEmo(d.msg) : sub), g ? 950 : 1900);
     return;
   }
   const L = LOOK[kind]||LOOK.err;
@@ -611,6 +613,16 @@ function pickCx(raw, code, list){
     $('#cxB').onclick = ()=>pickCx(raw, code, list);
     $('#cxY').onclick = ()=>doScan(raw, false, x.k); });
 }
+/* Code ma kaynch: y9der ykoun échange (EC) -> nsowlo staff */
+function askEch(raw, code){
+  beep('warn'); busy = true;
+  const sh = $('#sheet'); sh.className='sheet'; sh.style.setProperty('--c','var(--warn)');
+  sheetOpen(`<h3>Wach hada échange?</h3><div class="msg">Had code ma kaynch f commandes. Chof l bon: ila mktoub 9bel l code "EC", rah échange.</div>
+    <div class="det"><div><span>Code</span><b>${esc(code)}</b></div></div>
+    <div class="row"><button class="btn ghost" id="ecNo" type="button">La</button><button class="btn" id="ecY" type="button">Ah, échange</button></div>`);
+  $('#ecNo').onclick = closeRes;
+  $('#ecY').onclick = ()=>doScan(raw, false, 'ech');
+}
 async function doScan(raw, force, pick){
   if(!BON){ beep('bad'); toast("Zid bon de retour 9bel"); return; }
   const code = parseCode(raw);
@@ -633,9 +645,11 @@ async function doScan(raw, force, pick){
     $('#cell').classList.remove('checking');
     if(r.ok && r.res==='cx'){ pickCx(raw, code, r.list||[]); return; }
     if(!r.ok){ if(r.err==='pin'){ closeRes(); doLogout(); return; } beep('nf'); showRes('err',{code,msg:r.err}); return; }
-    beep(r.res==='ok'?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
+    if(r.res==='nf' && r.canEch){ askEch(raw, code); refresh(); return; }
+    const good = r.res==='ok' || r.res==='ech';
+    beep(good?'ok':r.res==='dup'?'dup':r.res==='warn'?'warn':'nf');
     showRes(r.res, r, {force: r.res==='warn' && r.canForce});
-    if(r.res==='ok'){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } setTimeout(maybeAutoClose, 0); }
+    if(good){ DONE.add(code); bump(1); markItem(code,true); if(BON){ BON.ok++; renderBon(); } setTimeout(maybeAutoClose, 0); }
     refresh();
   }catch(e){ $('#cell').classList.remove('checking'); beep('nf'); showRes('err',{code,msg:'Ma kaynch internet — 3awd'}); }
 }
@@ -856,7 +870,7 @@ function avFor(n){ n=String(n||'').trim().toLowerCase(); if(!n||n==='—') retur
   new MutationObserver(up).observe(el,{childList:true,characterData:true,subtree:true}); up(); })();
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261226162045';
+const APP_V = '20261226193542';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';
