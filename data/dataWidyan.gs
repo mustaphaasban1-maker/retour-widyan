@@ -432,7 +432,7 @@ function daLog_(u, p, what) {
 function daKind_(n) { const k = [['ok', 'Commande'], ['pdr', 'Pas de réponse'], ['rap', 'À rappeler'], ['sat', 'Satisfait'], ['non', 'Pas intéressé'], ['err', 'Numéro erroné'], ['stop', 'Ne plus appeler']].find(x => daIs_(n, x[1])); return k ? k[0] : 'aut'; }
 // livraison dyal commandes Data: DATA V (Khrjat + Commandes) w Confirmés
 function daLiv_() {
-  const L = [], add = (sh, r0) => { if (!sh || sh.getLastRow() < r0) return; sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 10).getValues().forEach(r => { const p = daPh_(r[5]); if (p && r[0] instanceof Date) L.push({ p: p, d: daF_(r[0], 'yyyy-MM-dd'), r: Number(r[4]) || 0, s: daS_(r[9]) }); }); };
+  const L = [], add = (sh, r0) => { if (!sh || sh.getLastRow() < r0) return; sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 10).getValues().forEach(r => { const p = daPh_(r[5]), m = daS_(r[0]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/), d = r[0] instanceof Date ? daF_(r[0], 'yyyy-MM-dd') : m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; if (p) L.push({ p: p, d: d, r: Number(r[4]) || 0, s: daS_(r[9]) }); }); };
   add(daSh_(DA.CF), C0);
   try { const o = SpreadsheetApp.openById(DA.DATAV); add(o.getSheetByName('Khrjat'), 2); add(o.getSheetByName('Commandes'), 2); } catch (x) { console.error(x); }
   return L;
