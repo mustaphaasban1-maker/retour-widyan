@@ -274,17 +274,18 @@ const livS=s=>!s?'':/^Livr/.test(s)?'Livrée':/❌/.test(s)?'Retour':/🚚/.test
 function nhar(){ if(!ST) return empty('⏳ Kaytcharja','Tsenna chi tawani.'); const s=ST, d=SD||s.today, wait=d!==s.d, x=s.day, U=Object.keys(s.users), h=s.hours, hk=Object.keys(h).map(Number), prev=s.days.find(z=>z.d<d);
   const top=`<div class="dn"><button data-dd="-1" aria-label="Nhar li 9bel">‹</button><label><b>${d===s.today?'Lyoum':d===add(s.today,-1)?'Lbare7':dn(d)}</b><small>${dfr(d)}</small><input type="date" id="dt" max="${s.today}" value="${d}" aria-label="Khtar nhar"></label><button data-dd="1" aria-label="Nhar li mor" ${d>=s.today?'disabled':''}>›</button></div>`;
   if(wait) return top+empty('⏳ Kaytcharja',dfr(d));
-  if(!s.items.length) return top+empty('📭 7ta appel f had nhar',prev?`Akher nhar fih khedma: ${dn(prev.d)} ${dfr(prev.d)}. <button class="btn s" data-go="${prev.d}" style="margin-top:16px">Chofo</button>`:'');
+  const M=s.dayM||[], mt=M.length; if(!s.items.length&&!mt) return top+empty('📭 7ta appel f had nhar',prev?`Akher nhar fih khedma: ${dn(prev.d)} ${dfr(prev.d)}. <button class="btn s" data-go="${prev.d}" style="margin-top:16px">Chofo</button>`:'');
   const I=s.items.filter(z=>!SF||z.k===SF), pv=prev?`${dn(prev.d)}: `:'', a=Math.min(...hk), b=Math.max(...hk), mh=Math.max(1,...Object.values(h));
-  return top+kp([['📞 '+num(x.n),'appels',prev?pv+num(prev.n):''],['✅ '+num(x.ok),x.ok>1?'commandes':'commande',prev?pv+num(prev.ok):''],['🎯 '+pct(x.ok,x.n),'taux',prev?pv+pct(prev.ok,prev.n):''],['💰 '+num(x.dh),'DH',s.wa?`💬 ${s.wa} WhatsApp`:'']])
+  return top+kp([['📞 '+num(x.n),'appels',prev?pv+num(prev.n):''],['✅ '+num(x.ok+mt),x.ok+mt>1?'commandes':'commande',(mt?`➕ ${mt} manual. `:'')+(prev?pv+num(prev.ok+(prev.m||0)):'')],['🎯 '+pct(x.ok,x.n),'taux',prev?pv+pct(prev.ok,prev.n):''],['💰 '+num(x.dh+M.reduce((a,z)=>a+z.r,0)),'DH',s.wa?`💬 ${s.wa} WhatsApp`:'']])
   +(U.length?`<h2>🕐 Lwe9t dyal lkhedma</h2>${U.map(u=>`<div class="ln"><span>${esc(u)}<br><small style="color:var(--ink2)">mn ${s.users[u].a} l ${s.users[u].b}</small></span><b>${s.users[u].n} appels, ${s.users[u].ok} ✅</b></div>`).join('')}`:'')
   +(hk.length>1?`<h2>📞 Appels f kol sa3a</h2><div class="hr" role="img" aria-label="${hk.map(z=>z+'h: '+h[('0'+z).slice(-2)]).join(', ')}">${Array.from({length:b-a+1},(_,i)=>a+i).map(z=>{ const n=h[('0'+z).slice(-2)]||0; return `<div>${n||''}<u style="height:${n?Math.max(3,56*n/mh):0}px"></u>${z}h</div>`; }).join('')}</div>`:'')
-  +`<h2>📋 Natija</h2>${kinds(x.k,x.n)}<h2>👥 Clients (${s.items.length})</h2><div class="fl"><button data-f="" aria-pressed="${!SF}">Kolchi</button>${Object.keys(L).filter(k=>x.k[k]).map(k=>`<button data-f="${k}" aria-pressed="${SF===k}">${LE(k)} ${x.k[k]}</button>`).join('')}</div>`
+  +(mt?`<h2>➕ Commandes manual</h2>${M.map(z=>`<div class="li"><span><b dir="auto">${esc(z.n)}</b><small><bdi>${esc(z.c)}</bdi>, 0${z.p}</small><i class="cok">${livS(z.l)||'Mazal ma tsiftat'}</i><small style="white-space:normal">🍯 <bdi>${esc(z.x)}</bdi></small></span><span class="pr" style="flex:none">${num(z.r)} DH</span></div>`).join('')}`:'')
+  +`${s.items.length?`<h2>📋 Natija</h2>${kinds(x.k,x.n)}`:''}<h2>👥 Clients (${s.items.length})</h2><div class="fl"><button data-f="" aria-pressed="${!SF}">Kolchi</button>${Object.keys(L).filter(k=>x.k[k]).map(k=>`<button data-f="${k}" aria-pressed="${SF===k}">${LE(k)} ${x.k[k]}</button>`).join('')}</div>`
   +I.map(z=>`<div class="li"><span><b dir="auto">${esc(z.n||'0'+z.p)}</b><small>${z.t?z.t+', ':''}<bdi>${esc(z.c||'Bla mdina')}</bdi>, 0${z.p}${z.w?' 💬':''}</small><i class="${z.k==='ok'?'cok':''}">${LE(z.k)}${z.rap?' '+z.rap:''}${z.l?', '+livS(z.l):''}</i>${z.x?`<small style="white-space:normal">🍯 <bdi>${esc(z.x)}</bdi></small>`:''}${z.note?`<small style="white-space:normal">✍️ <bdi>${esc(z.note)}</bdi></small>`:''}</span>${z.r?`<span class="pr" style="flex:none">${num(z.r)} DH</span>`:''}</div>`).join(''); }
-function kolchi(){ if(!ST) return empty('⏳ Kaytcharja','Tsenna chi tawani.'); const s=ST, a=s.all, l=s.liv, f=l.l+l.r, D=s.days.slice(0,14), mx=Math.max(1,...D.map(d=>d.n)), w=s.days.filter(d=>d.d<s.today&&d.n>=10).slice(0,10), avg=w.length?w.reduce((t,d)=>t+d.n,0)/w.length:0, sm=n=>s.days.filter(d=>d.d>add(s.today,-n)).reduce((o,d)=>({n:o.n+d.n,ok:o.ok+d.ok,dh:o.dh+d.dh}),{n:0,ok:0,dh:0}), s7=sm(7), s30=sm(30), sk=Object.keys(s.src).sort((x,y)=>s.src[y].a-s.src[x].a);
-  return `<h1 class="ttl">📈 Mn lbdya</h1>`+kp([['📞 '+num(a.n),'appels'],['✅ '+num(a.ok),'commandes'],['🎯 '+pct(a.ok,a.n),'taux'],['💰 '+num(a.dh),'DH dyal commandes']])
-  +`<h2>📅 Had lwe9t</h2>${[['7 iyam',s7],['30 yom',s30]].map(z=>`<div class="ln"><span>${z[0]}<br><small style="color:var(--ink2)">${num(z[1].n)} appels, taux ${pct(z[1].ok,z[1].n)}</small></span><b>${num(z[1].ok)} ✅, ${num(z[1].dh)} DH</b></div>`).join('')}`
-  +`<h2>📊 Nhar b nhar</h2><p class="sub" style="margin:0">Appels. Brek 3la nhar bach tchouf tafassil.</p>${D.map(d=>bar(`${dn(d.d)} ${dfr(d.d).slice(0,5)} &nbsp; ✅ ${d.ok}`,d.n,mx,0,`data-go="${d.d}"`)).join('')}`
+function kolchi(){ if(!ST) return empty('⏳ Kaytcharja','Tsenna chi tawani.'); const s=ST, a=s.all, l=s.liv, f=l.l+l.r, D=s.days.slice(0,14), mx=Math.max(1,...D.map(d=>d.n)), w=s.days.filter(d=>d.d<s.today&&d.n>=10).slice(0,10), avg=w.length?w.reduce((t,d)=>t+d.n,0)/w.length:0, sm=n=>s.days.filter(d=>d.d>add(s.today,-n)).reduce((o,d)=>({n:o.n+d.n,ok:o.ok+d.ok,m:o.m+(d.m||0),dh:o.dh+d.dh+(d.md||0)}),{n:0,ok:0,m:0,dh:0}), s7=sm(7), s30=sm(30), sk=Object.keys(s.src).sort((x,y)=>s.src[y].a-s.src[x].a);
+  return `<h1 class="ttl">📈 Mn lbdya</h1>`+kp([['📞 '+num(a.n),'appels'],['✅ '+num(a.ok+s.man.n),'commandes',`📞 ${num(a.ok)} f l'appel, ➕ ${num(s.man.n)} manual`],['🎯 '+pct(a.ok,a.n),'taux dyal l\'appels'],['💰 '+num(a.dh+s.man.dh),'DH dyal commandes']])
+  +`<h2>📅 Had lwe9t</h2>${[['7 iyam',s7],['30 yom',s30]].map(z=>`<div class="ln"><span>${z[0]}<br><small style="color:var(--ink2)">${num(z[1].n)} appels, taux ${pct(z[1].ok,z[1].n)}</small></span><b>${num(z[1].ok+z[1].m)} ✅, ${num(z[1].dh)} DH</b></div>`).join('')}`
+  +`<h2>📊 Nhar b nhar</h2><p class="sub" style="margin:0">Appels. Brek 3la nhar bach tchouf tafassil.</p>${D.map(d=>bar(`${dn(d.d)} ${dfr(d.d).slice(0,5)} &nbsp; ✅ ${d.ok+(d.m||0)}`,d.n,mx,0,`data-go="${d.d}"`)).join('')}`
   +`<h2>🚚 Livraison dyal commandes Sana</h2>${[['✅ Livrée',l.l],['❌ Retour w annulée',l.r],['🚚 F tri9',l.t],['⏳ Mazal ma khrjat',l.w]].map(z=>`<div class="ln"><span>${z[0]}</span><b>${num(z[1])}</b></div>`).join('')}<div class="ln"><span>🎯 Taux livraison</span><b>${pct(l.l,f)}</b></div><div class="ln"><span>💰 Flous li tlivraw</span><b>${num(l.dh)} DH</b></div>`
   +`<h2>📋 Natija dyal ga3 l'appels</h2>${kinds(a.k,a.n)}`
   +`<h2>🗂️ Achmn data kat3ti commandes</h2>${sk.map(k=>`<div class="ln"><span>${esc(k)}<br><small style="color:var(--ink2)">${num(s.src[k].n)} t3ayytat lihom mn ${num(s.src[k].a)}</small></span><b>${num(s.src[k].ok)} ✅, ${pct(s.src[k].ok,s.src[k].n)}</b></div>`).join('')}`
@@ -314,7 +315,7 @@ $('#v').addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!
   if(b.dataset.m==='l') return list();
   if(b.dataset.m){ const i=ROWS.indexOf(cur()); const y=ROWS[i], z=ROWS[(i+ +b.dataset.m+ROWS.length)%ROWS.length]; if(y.g&&z!==y) ROWS.splice(i,1); CUR=z.p; NOTE=''; keep(); draw(); scrollTo(0,0); return; }
   if(b.dataset.c) return editC(CMDS[+b.dataset.c]);
-  if(b.id==='env') return sendC();
+  if(b.id==='env') return sendC(); if(b.id==='nw') return newC();
   if(b.dataset.d) return fix(TODAY.items[+b.dataset.d]); });
 
 /* natija li khassha ma3loumat */
@@ -351,11 +352,24 @@ const sent=c=>c.e.indexOf('✅')===0;
 function cmds(){ const u=CMDS.filter(c=>!sent(c)), s=CMDS.filter(sent), wait=OUT.filter(o=>o.nat===N.ok).length;
   const li=c=>`<button class="li" data-c="${CMDS.indexOf(c)}"><span><b dir="auto">${esc(c.n)}</b><small><bdi>${esc(c.c)}</bdi>, <bdi>${esc(c.x)}</bdi></small>${sent(c)?`<i class="${/Livr/.test(c.s)?'cok':/❌/.test(c.s)?'cbad':''}">${esc((c.s||'F Orders').replace(/[^\p{L}\p{N}\s(),.'’-]/gu,'').trim())}</i>`:c.e?`<i class="cw">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</i>`:''}</span><span class="pr" style="flex:none">${esc(c.r)}${c.r?' DH':''}</span></button>`;
   return `<h1 class="ttl">📦 Commandes</h1><p class="sub">${u.length?`${u.length} mazal ma mchaw l Orders`:'Kolchi mcha l Orders'}${wait?`, ${wait} kaytsejjlo`:''}</p>
+  <button class="btn s" id="nw" style="margin-bottom:10px">➕ Commande jdida (manual)</button>
   ${u.length?`<button class="btn g" id="env">📤 Envoyer ${u.length} l Orders</button><div style="margin-top:8px">${u.map(li).join('')}</div>`:''}
   ${s.length?`<h2>Mchaw, had 14 yom</h2>${s.map(li).join('')}`:''}${!CMDS.length?empty('Mazal 7ta commande','Mlli tkhtari "Commande", kattle3 hna.'):''}`; }
 async function sendC(){ const b=$('#env'); if(OUT.some(o=>o.nat===N.ok)){ toast('Tsennay, kaytsejjlo commandes'); flush(); return; } b.disabled=true; b.textContent='Kaytsifto';
   try{ const r=await api({action:'send'}); if(r.ok){ CMDS=r.cmds; keep(); const w=CMDS.filter(c=>!sent(c)).length; toast(w?w+' ma mchawch. Chofi sbab ta7t smiya.':'Mchaw kamlin l Orders'); } else toast('Ma mchawch. 3awdi.'); }
   catch(e){ toast('Ma kaynch internet. 3awdi.'); } draw(); }
+// ➕ client sonna wla ktab f WhatsApp: ila nmra kayna f data, smiya w mdina kayt3ammro bo7dhom
+const ph9=v=>{ const d=String(v).replace(/\D/g,'').replace(/^00/,'').replace(/^212/,'').replace(/^0+/,''); return /^[5-8]\d{8}$/.test(d)?d:''; };
+function newC(){ open_('➕ Commande jdida',`<form id="nf">${fld('fh','Nmra','','inputmode="tel" placeholder="06..."')}<p class="err" id="fi" style="margin-top:-6px;font-weight:500"></p>${fld('fm','Smiya','')}${fld('fp','Produit','')}${fld('fr','Prix (DH)','','inputmode="decimal" placeholder="550"')}${fld('fc','Mdina','')}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto"></textarea></label>${fld('fn','Note','')}<button class="btn g">✅ Sejjel commande</button></form>`); cityHelp();
+  let last=''; const info=(t,c)=>{ $('#fi').textContent=t; $('#fi').style.color=c||'var(--ink2)'; };
+  $('#fh').oninput=async()=>{ const p=ph9($('#fh').value); if(p===last) return; last=p; if(!p) return info(''); info('⏳ Kan9elleb...'); try{ const r=await api({action:'find',p}); if(last!==p||!$('#fh')) return; if(!r.ok) return info('');
+      if(r.c) [['#fm',r.c.n],['#fc',r.c.c],['#fa',r.c.a]].forEach(z=>{ if(!$(z[0]).value.trim()) $(z[0]).value=z[1]; });
+      info(r.busy?`⚠️ Had nmra 3ndha deja commande f ${r.busy}`:r.c?`⭐ Client 9dim${r.c.k?`, chra ${r.c.k} ${r.c.k>1?'marrat':'mrra'}`:''}`:'🆕 Client jdid',r.busy?'var(--warn)':''); }catch(e){ info(''); } };
+  $('#nf').onsubmit=async e=>{ e.preventDefault(); if(!need([['fh',ph9],['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer'); const b=$('#nf .btn'); b.disabled=true; b.textContent='Kaytsejjel';
+    try{ const p=ph9($('#fh').value), r=await api({action:'new',p,f:{n:$('#fm').value,x:$('#fp').value,r:price($('#fr').value),c:$('#fc').value,a:$('#fa').value,m:$('#fn').value}}); if(r.cmds) CMDS=r.cmds;
+      if(r.ok){ ROWS=ROWS.filter(x=>x.p!==p); DAY.ok++; TODAY=null; keep(); close_(); V='c'; draw(); toast('✅ Tsejjlat. Brki Envoyer bach tmchi l Orders.'); loadSoon(); return; }
+      toast(r.err==='dup'?'Had nmra 3ndha deja commande mazal ma tsiftat':'Ma tsejjlatch. 3awdi.'); }
+    catch(x){ toast('Ma kaynch internet. 3awdi.'); } b.disabled=false; b.textContent='✅ Sejjel commande'; }; }
 function editC(c){ if(!c) return; if(sent(c)) return open_(`<bdi>${esc(c.n)}</bdi>`,`<div class="tel" style="margin:4px 0 14px"><a class="c" href="tel:0${c.p}">${IC.tel}Appeler</a><a class="w" href="https://wa.me/212${c.p}" target="_blank" rel="noopener">${IC.wa}WhatsApp</a></div>${[['Statut',c.s||'F Orders'],['Envoyée',c.e.replace('✅','').trim()],['Produit',c.x],['Prix',c.r+' DH'],['Mdina',c.c],['Adresse',c.a],['Note',c.m]].filter(z=>z[1]).map(z=>`<div class="ln"><span>${z[0]}</span><b style="white-space:normal;text-align:right;overflow-wrap:anywhere"><bdi>${esc(z[1])}</bdi></b></div>`).join('')}`);
   const dup=/Deja f/.test(c.e); open_('Sli7 commande',`${c.e?`<p class="err" style="color:var(--warn)">${esc(c.e.replace(/^⚠️\s*/,'').replace(/\. Ila.*/,''))}</p>`:''}<form id="cf">${fld('fm','Smiya',c.n)}${fld('fp','Produit',c.x)}${fld('fr','Prix (DH)',c.r,'inputmode="decimal"')}${fld('fc','Mdina',c.c)}<div id="sg"></div><label class="f"><span>Adresse</span><textarea id="fa" dir="auto">${esc(c.a)}</textarea></label>${fld('fn','Note',c.m)}<button class="btn">Sejjel</button>${dup?'<button type="button" class="btn s" id="fz" style="margin-top:10px">Commande jdida b s7, khalliha tmchi</button>':''}</form>`); cityHelp();
   const go=async force=>{ if(!need([['fm'],['fp'],['fr',priceOk],['fc'],['fa']])) return toast('Kemmli li b l7mer'); document.querySelectorAll('#cf .btn').forEach(b=>b.disabled=true);
@@ -379,7 +393,7 @@ function start(){ $('#me').textContent=String(store.get('dw_name')||'?').trim().
 if(PIN) start(); else { nav(); showLogin(); }
 
 // Mise à jour automatique
-const APP_V = '20261226001540';
+const APP_V = '20261226002023';
 async function checkUpdate(){ if(OUT.length||document.documentElement.classList.contains('pg')) return; try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
