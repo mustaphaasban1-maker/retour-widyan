@@ -201,7 +201,7 @@ $('#lf').onsubmit = async e => { e.preventDefault(); const v=$('#pin').value.tri
 /* Lista: ster l kol client, tafassil mnin tbrek 3lih */
 const IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg>';
 const TODO = [[/Sl7/,'Khoudi mn l client l ma3louma s7i7a, w sl7iha f Digylog.'],[/^🔴/,'3ayti l client daba, 9bel ma yrje3 l colis.'],[/Fat nharha/,'Nharha fat. T2akkdi m3a l client imta.'],[/^📅/,'Lyouma nhar l livraison. T2akkdi m3a l client.'],[/^🟠/,'Ma jawebch. 3awdi 3ayti lih f w9t mkhtalef.'],[/^⚫/,'4 iyam ma jawebch. Qerri: client akhor wla retour.'],
-  [/Retour 3al9/,'3ayti l Digylog yrej3o l colis. Machi l client.'],[/Bla khbar/,'Sowli wach l colis wsel.'],[/Colis 3al9|3ayet l livreur/,'3ayti l Digylog wla l livreur: l colis w9ef.'],[/^🟡/,'Sowli l client imta, w ktbi nhar f NOTE.'],[/^⏳/,'Walo daba. Ghadi ttla3 b wa7dha f nharha.'],[/scannih/,'Khass yt9elleb 3lih f magasin w ytscana.'],[/^↩/,'L colis raj3 l magasin. Walo ma ytdar.']];
+  [/akharjach/,'Client confirmé, w l colis mazal f dispatch. 3ayti l Digylog ykhrjouh.'],[/Retour 3al9/,'3ayti l Digylog yrej3o l colis. Machi l client.'],[/Bla khbar/,'Sowli wach l colis wsel.'],[/Colis 3al9|3ayet l livreur/,'3ayti l Digylog wla l livreur: l colis w9ef.'],[/^🟡/,'Sowli l client imta, w ktbi nhar f NOTE.'],[/^⏳/,'Walo daba. Ghadi ttla3 b wa7dha f nharha.'],[/scannih/,'Khass yt9elleb 3lih f magasin w ytscana.'],[/^↩/,'L colis raj3 l magasin. Walo ma ytdar.']];
 const tel = x => String(x.t).replace(/\D/g,'').replace(/^212/,'').replace(/^0+/,'');
 const st1 = x => String(x.s||'').split(' · ')[0];
 // Tartib 3la 7sab akher status dyal l livreur: [regex, lon]. Li ma kaynch hna kayji mn b3d, b smiyto
@@ -283,7 +283,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261228131524';
+const APP_V = '20261228133934';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
