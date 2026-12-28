@@ -91,9 +91,15 @@ function sjRows_(dig, log, now) {
     }
     const isP = /^pas de r/.test(j), isW = /n3awd/.test(j),       // isW = "⏳ N3awd lih l3chiya": 3aytat, ma jawebch, w ghadi t3awd lyouma (mazal ma salat)
       isR = /reporter|voyage|d.argent|^client int/.test(j), isL0 = /livreur/.test(j);
-    let tries = 0;
-    for (let q = steps.length - 1; q >= 0 && /pas de r|n3awd/i.test(steps[q]); q--) if (/pas de r/i.test(steps[q])) tries++;   // ⏳ ma kayt7sebch nhar
-    const lv = j.match(/(\d)\s*er jour/); if (isP) tries = Math.max(tries, lv ? +lv[1] : 1); else if (!isW) tries = 0;
+    // Mo7awalat = IYAM (jouj "Pas de réponse" f nafs nhar = nhar wa7ed). "3er jour" mktouba kat3ref bo7dha
+    const pd = {}; let tries = 0, num = 0;
+    for (let q = steps.length - 1; q >= 0 && /pas de r|n3awd/i.test(steps[q]); q--) if (/pas de r/i.test(steps[q])) {
+      const m = steps[q].match(/^(\d{1,2})\/(\d{1,2})/), x = steps[q].match(/(\d)\s*er? jour/i);
+      pd[m ? +m[1] + '/' + +m[2] : 'q' + q] = 1; if (!num) num = x ? +x[1] : 1;
+    }
+    const lv = j.match(/(\d)\s*er jour/), pToday = pd[now.getDate() + '/' + (now.getMonth() + 1)];
+    if (isP || isW) tries = Math.max(Object.keys(pd).length, num, isP ? (lv ? +lv[1] : 1) : 0);
+    const nh = tries + (pToday || (isP && act && act >= today) ? 0 : 1);                  // chhal mn nhar f had l 3ayta
     if (!chg && !isP && !isW && !isR && /changement/.test(j) && !(dr && sjH_(dr, now) > 96)) return;                             // colis mcha l client jdid: status dyal l client l9dim
     const fresh = !act || (chg && chg > act);                                            // livreur beddel mn ba3d akher action
     const hot = /annul|refus|injoign|incorrect/.test(k), rep = /report|rappel|programm/.test(k);
@@ -133,10 +139,13 @@ function sjRows_(dig, log, now) {
     if (home) what = '↩️ Retournée, scannih';
     if (rt) what = relc ? '🟡 Colis 3al9' : '🟡 Retour 3al9';
     if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
-    if (g === 3 && act && now - act < 2 * 36e5) what = '🟠 Mor chi sa3tayn';
-    if (g === 3 && isP && act && act >= today && act.getHours() >= 14) what = '🟠 Salat lyouma, ghedda t3awd';
-    if (g === 3 && isP && tries >= 3) what = '🟠 3awd l3chiya, mn b3d qerrer';
-    if (g === 3 && isW) what = !act || act < today ? '🟠 3awd lih daba (mn 9bel)' : now.getHours() < 14 ? '🟠 N3awd lih l3chiya' : '🟠 3awd lih daba';
+    if (g === 3) {
+      const td = act && act >= today, n = ', nhar ' + nh + (nh >= 3 ? ' (akher)' : '');
+      if (isW) what = (td && now.getHours() < 14 ? '🟠 N3awd l3chiya' : '🟠 3awd daba') + n;
+      else if (tries >= 3) what = '🟠 3awd l3chiya' + n;
+      else if (td && act.getHours() >= 14) what = '🟠 Salat lyouma, ghedda nhar ' + (nh + 1);
+      else what = (act && now - act < 2 * 36e5 ? '🟠 Mor chi sa3tayn' : '🟠 3awd 3ayet') + n;
+    }
     // 3nd men l mochkil? Z = Zineb ma ktbat walo ktar mn 24 sa3a | D = livreur/Digylog | C = client | T = mazal f lwa9t (9el mn 24 sa3a)
     const lt = d => d ? sjH_(d, now) : 999, f = d => d ? ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) : '';
     let who = 'T', why = '';
@@ -148,7 +157,7 @@ function sjRows_(dig, log, now) {
       why = seen ? 'Zineb hedrat f nharha w ma tlivratch' : 'Nharha kan ' + f(due) + ' w ma tktb walo mn b3d';
     } else if (g === 3 || g === 5) {
       who = lt(act) > 24 ? 'Z' : 'C';
-      why = isW ? 'Ma jawebch f ' + (act ? f(act) : '?') + (who === 'Z' ? ' w ma t3awdch lih' : ', mazal khass t3awd lih') : who === 'Z' ? (g === 5 ? 'Khassha tqerrer mn ' : 'Akher mo7awala ') + (act ? f(act) : 'ma kaynach') : 'Ma jawebch (mo7awala ' + tries + ')';
+      why = isW ? 'Ma jawebch f ' + (act ? f(act) : '?') + (who === 'Z' ? ' w ma t3awdch lih' : ', mazal khass t3awd lih') : who === 'Z' ? (g === 5 ? 'Khassha tqerrer mn ' : 'Akher mo7awala ') + (act ? f(act) : 'ma kaynach') : 'Ma jawebch (nhar ' + tries + ')';
     } else if (g === 4) {
       if (rt) { who = 'D'; why = sjS_(v[9]) + ' mn ' + f(base) + ' w l colis ma t7errekch'; }
       else if (stuck) { who = 'D'; why = 'Client 9bel f ' + f(act) + ' w livreur ma t7errekch'; }
@@ -200,7 +209,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     
     card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
     card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Chouf 3lach w7lat');
-    card(5, '⚫ ' + n(5) + '  Qerrer', '3 mrat ma jawebch'); card(8, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
+    card(5, '⚫ ' + n(5) + '  Qerrer', '3 iyam ma jawebch'); card(8, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
     card(9, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
     card(10, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
     PR.setProperty('SJ_TICK', sjHash_(digV.map(v => v.slice(8))));
@@ -254,8 +263,8 @@ const SJ_LATE = '16:30';   // li ban mor had lwa9t kayt7seb l ghedda (Zineb katk
 const SJ_LEG = [
   ['🔴 3ayet daba', 'Livreur dar Annulée / Injoignable / nmra wla mdina ghalta', 'T3ayet l client f l 7in, 9bel ma yrje3 l colis'],
   ['📅 Lyouma', 'Client 9al "jibouha nhar flan" w dak nhar wsel', 'T2akked m3a l client w dir "Traiter en cours de livraison"'],
-  ['🟠 3awd 3ayet', 'Client ma jawebch (9el mn 3 mrat)', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
-  ['🟠 N3awd lih l3chiya', 'Zineb 3aytat f sba7 w ma jawebch. Mazal ma salat, ma kayt7sebch nhar', 'Mor 14:00 t3awd t3ayet. Jaweb: beddel STATUS. Ma jawebch: Pas de réponse'],
+  ['🟠 3awd 3ayet, nhar 2', 'Client ma jawebch lbare7. Lyouma nhar 2', 'T3ayet f w9t mkhtalef, w tsift WhatsApp'],
+  ['🟠 N3awd l3chiya, nhar 2', 'Zineb 3aytat f sba7 w ma jawebch. Mazal ma salat, ma kayt7sebch nhar', 'Mor 14:00 t3awd t3ayet. Jaweb: beddel STATUS. Ma jawebch: Pas de réponse (nhar 2 = 2er jour)'],
   ['🟡 Reportée: sowel imta', 'Livreur ejjelha bla ma n3rfo 3lach', 'T3ayet l client w tkteb nhar f NOTE'],
   ['🟡 Rappel: 3ayet l client', 'Digylog katgoul "Rappel en cours": livreur mazal ma tsellem', 'T3ayet l client: wach baghiha lyouma wla nhar akhor'],
   ['🟡 Programmée: sowel imta', 'Digylog berrmjat livraison l nhar akhor, w ma 3refnach imta', 'Sowel l client imta, w kteb nhar f NOTE'],
@@ -265,7 +274,7 @@ const SJ_LEG = [
   ['🟡 Colis 3al9', 'Status dyal Digylog ma tbddelch ktar mn 48 sa3a', 'T3ayet l Digylog, w dir "Traiter en cours de livraison"'],
   ['🟡 Bla khbar', 'COLIIX, Agadir wla bla status: 3 iyam bla ma n3rfo fin wslat', 'Tsowel wach wslat w tbeddel STATUS'],
   ['🟡 Retour 3al9', 'Drti annuler / demande de retour / pas intéressé, w l colis ma t7errekch 3 iyam', 'T3ayet l Digylog yrej3o l colis (machi l client)'],
-  ['⚫ Qerrer', '3 mo7awalat w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
+  ['⚫ Qerrer', '3 iyam w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
   ['⏳ 25/12', 'Client ejjel, nharha mazal ma wsel', 'Walo. Kattla3 b wa7dha f nharha'],
   ['↩️ F tri9 retour', 'L colis raj3 l magasin', 'Walo. Ma kayt7sebch f l khedma'],
   ['↩️ Retournée, scannih', 'Digylog katgoul rej3at, walakin ma tscannatch f magasin', 'T9elbo 3lih f magasin w tscanniwh. Ma kaynch: talbo bih Digylog'],

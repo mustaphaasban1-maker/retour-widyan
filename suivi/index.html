@@ -212,7 +212,7 @@ const when = x => (String(x.s||'').split(' · ')[1]||'').trim();                
 const wk = x => { const m=when(x).match(/(\d+)\/(\d+)(?: (\d+):(\d+))?/); if(!m) return 0; const mo=+m[2], now=new Date().getMonth()+1; return ((mo>now?mo-12:mo)*31+ +m[1])*1440+(+m[3]||0)*60+(+m[4]||0); };
 const whenS = x => { const w=when(x), d=new Date(), t=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2); return w.indexOf(t+' ')===0 ? w.slice(6) : w.slice(0,5); };
 const row = x => { const g=grp(x.w), t=tel(x), i=D.rows.indexOf(x);
-  return `<div class="row"><button class="o" data-i="${i}"><b dir="auto">${esc(x.c)}</b><small><bdi>${esc(x.v)}</bdi>${whenS(x)?', '+esc(whenS(x)):''}</small><i style="--c:var(--s${g})">${esc(clean(x.w))}${g===3&&x.m?`, mo7awala ${esc(x.m)}`:''}</i></button>${t&&g<7?`<a class="call" href="tel:0${t}" aria-label="3ayet l ${esc(x.c)}"><span>${IC}</span></a>`:''}</div>`; };
+  return `<div class="row"><button class="o" data-i="${i}"><b dir="auto">${esc(x.c)}</b><small><bdi>${esc(x.v)}</bdi>${whenS(x)?', '+esc(whenS(x)):''}</small><i style="--c:var(--s${g})">${esc(clean(x.w))}${g===3&&x.m&&!/nhar \d/.test(x.w)?`, mo7awala ${esc(x.m)}`:''}</i></button>${t&&g<7?`<a class="call" href="tel:0${t}" aria-label="3ayet l ${esc(x.c)}"><span>${IC}</span></a>`:''}</div>`; };
 // Kol status = groupe, smiyto lfo9; l jdid lowel
 function groups(R){ const m={}; R.forEach(x=>{ (m[stn(x)]=m[stn(x)]||[]).push(x); });
   return Object.keys(m).sort((a,b)=>so(a)-so(b)||m[b].length-m[a].length).map(n=>{ const c=(SO[so(n)]||[0,5])[1]; return `<section><h2 style="--c:var(--s${c})"><span>${esc(n)}</span><em>${m[n].length}</em></h2>${m[n].sort((a,b)=>wk(b)-wk(a)).map(row).join('')}</section>`; }).join(''); }
@@ -283,7 +283,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load();
 if(PIN) start(store.get('sv_name')||'',store.get('sv_adm')); else showLogin();
 
 // Mise à jour automatique
-const APP_V = '20261226193542';
+const APP_V = '20261228130341';
 async function checkUpdate(){ try{ const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.json()).v; if(!v||v===APP_V) return;
   const k='upd_'+v, n=+(sessionStorage.getItem(k)||0); if(n>=2) return; sessionStorage.setItem(k,n+1); location.replace(location.pathname+'?v='+v); }catch(e){} }
 setInterval(checkUpdate,60000); setTimeout(checkUpdate,3000);
