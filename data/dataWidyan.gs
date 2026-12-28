@@ -364,7 +364,7 @@ function daApi_(p) {
   if (p.action === 'list') return Object.assign({ ok: true, name: u.name, admin: u.admin, rows: daRows_(me), cmds: daCmds_(me), day: daCount_(me) }, p.v ? { villes: daSh_(DA.VI).getRange(1, 1, Math.max(1, daSh_(DA.VI).getLastRow()), 1).getValues().map(r => daS_(r[0])).filter(Boolean) } : {});
   if (p.action === 'chk') return daCheck_(p.ps, lk, me);
   if (p.action === 'stats') return u.admin ? daStatsApp_(p.d, p.w) : { ok: false, err: 'admin' };
-  if (p.action === 'save') return lk(() => { const r = daAppSave_(p, me); if (r.ok) daLog_(u, p.p, p.nat); return r; });
+  if (p.action === 'save') return lk(() => { const r = daAppSave_(p, me); if (r.ok && !daTwice_(u, p)) daLog_(u, p.p, p.nat); return r; });
   if (p.action === 'wa') return lk(() => { const r = daAppWa_(daPh_(p.p)); if (r.ok) daLog_(u, p.p, 'WhatsApp'); return r; });
   if (p.action === 'day') return Object.assign({ ok: true }, daDayList_(me));
   if (p.action === 'find') return daFind_(p.p);
@@ -488,6 +488,16 @@ function daDayList_(me) {
 // ---------- Analyse (admin) ----------
 // _Log: chkoun, imta (sa3a). Clients fih ghir nhar, donc sa3a kattban ghir l khedma mn l app.
 const LOG = '_Log';
+// Internet t9il: l'app kat3awd tsift nafs natija (wakha weslat). Nafs l'client + nafs natija f 10 d9aye9, wla nafs l'envoi (at) = merra we7da f l'compteur
+function daTwice_(u, p) {
+  try {
+    const C = CacheService.getScriptCache(), k = 'sv|' + u.name + '|' + daPh_(p.p) + '|' + p.nat + '|' + (p.at || ''), was = p.at && C.get(k);
+    if (p.at) C.put(k, '1', 21600);
+    if (was) return true;
+    const now = Date.now();
+    return daLogRows_(60).some(r => r[1] === u.name && daPh_(r[2]) === daPh_(p.p) && r[3] === p.nat && r[0] instanceof Date && now - r[0].getTime() < 6e5);
+  } catch (x) { console.error(x); return false; }
+}
 function daLog_(u, p, what) {
   try {
     const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(LOG);
