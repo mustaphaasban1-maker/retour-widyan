@@ -6,6 +6,7 @@
 const SJ_SHEET = '📞 Suivi lyouma';
 const SJ_HEAD = ['Chno khass', 'Client', 'Téléphone', 'Ville', 'WhatsApp', 'Digylog', 'Tracking', 'Note', 'Status livreur', 'Akher action Zineb', 'Mo7awalat', 'Article', 'Prix'];
 const SJ_V = '5';
+const SJ_MAX = 4;     // ch7al mn nhar bla jawab 9bel ⚫ Qerrer
 const SJ_FIRST = 5;   // 1 titre | 2 chra7 | 3 ar9am | 4 titres | mn 5 = commandes
 const SJ_G = {
   1: ['🔴 3ayet daba', '#F9D5D3'],
@@ -122,7 +123,7 @@ function sjRows_(dig, log, now) {
     else if (due) g = due <= now ? 2 : 6;
     else if (isL) g = 4;
     else if (isW) g = 3;
-    else if (isP) g = tries >= 3 && !(act && act >= today && act.getHours() < 14 && now.getHours() < 16) ? 5 : 3;   // 9arar machi f sba7: l client y9der yjaweb
+    else if (isP) g = tries >= SJ_MAX && !(act && act >= today && act.getHours() < 14 && now.getHours() < 16) ? 5 : 3;   // 9arar machi f sba7: l client y9der yjaweb
     else if (hot) g = 1;
     else if (rep || isR || old) g = 4;
     if (!g) return;
@@ -140,9 +141,9 @@ function sjRows_(dig, log, now) {
     if (rt) what = relc ? '🟡 Colis 3al9' : '🟡 Retour 3al9';
     if (kol) what = mute ? '🟡 Bla khbar' : '🟡 Colis 3al9';
     if (g === 3) {
-      const td = act && act >= today, n = ', nhar ' + nh + (nh >= 3 ? ' (akher)' : '');
+      const td = act && act >= today, n = ', nhar ' + nh + (nh >= SJ_MAX ? ' (akher)' : '');
       if (isW) what = (td && now.getHours() < 14 ? '🟠 N3awd l3chiya' : '🟠 3awd daba') + n;
-      else if (tries >= 3) what = '🟠 3awd l3chiya' + n;
+      else if (tries >= SJ_MAX) what = '🟠 3awd l3chiya' + n;
       else if (td && act.getHours() >= 14) what = '🟠 Salat lyouma, ghedda nhar ' + (nh + 1);
       else what = (act && now - act < 2 * 36e5 ? '🟠 Mor chi sa3tayn' : '🟠 3awd 3ayet') + n;
     }
@@ -209,7 +210,7 @@ const card = (c, top, sub) => sh.getRange(3, c).setRichTextValue(SpreadsheetApp.
     
     card(1, '🔴 ' + n(1) + '  3ayet daba', 'Livreur 7bes l colis'); card(2, '📅 ' + n(2) + '  Nharha lyouma', 'Client 9al "nhar flan"');
     card(3, '🟠 ' + n(3) + '  3awd', 'Client ma jawebch'); card(4, '🟡 ' + n(4) + '  Sowel', 'Chouf 3lach w7lat');
-    card(5, '⚫ ' + n(5) + '  Qerrer', '3 iyam ma jawebch'); card(8, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
+    card(5, '⚫ ' + n(5) + '  Qerrer', SJ_MAX + ' iyam ma jawebch'); card(8, '⏳ ' + n(6) + '  Tsenna, ma tdiri walo', 'Client ejjel, mazal ma wsel nharha');
     card(9, '👉 ' + (rows.length - n(6) - n(7)) + '  khasshom khedma', 'Chra7: page ' + SJ_CTRL);
     card(10, '↩️ ' + n(7) + '  F tri9 retour', 'Raj3in l magasin, ghir l khbar');
     PR.setProperty('SJ_TICK', sjHash_(digV.map(v => v.slice(8))));
@@ -274,7 +275,7 @@ const SJ_LEG = [
   ['🟡 Colis 3al9', 'Status dyal Digylog ma tbddelch ktar mn 48 sa3a', 'T3ayet l Digylog, w dir "Traiter en cours de livraison"'],
   ['🟡 Bla khbar', 'COLIIX, Agadir wla bla status: 3 iyam bla ma n3rfo fin wslat', 'Tsowel wach wslat w tbeddel STATUS'],
   ['🟡 Retour 3al9', 'Drti annuler / demande de retour / pas intéressé, w l colis ma t7errekch 3 iyam', 'T3ayet l Digylog yrej3o l colis (machi l client)'],
-  ['⚫ Qerrer', '3 iyam w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
+  ['⚫ Qerrer', SJ_MAX + ' iyam w ma jawebch', 'T3tiha l client akhor wla tkhlliha trje3'],
   ['⏳ 25/12', 'Client ejjel, nharha mazal ma wsel', 'Walo. Kattla3 b wa7dha f nharha'],
   ['↩️ F tri9 retour', 'L colis raj3 l magasin', 'Walo. Ma kayt7sebch f l khedma'],
   ['↩️ Retournée, scannih', 'Digylog katgoul rej3at, walakin ma tscannatch f magasin', 'T9elbo 3lih f magasin w tscanniwh. Ma kaynch: talbo bih Digylog'],
@@ -286,7 +287,7 @@ const SJ_HOW = [
   ['"Sifto nhar 25"', 'Traiter (reporter)', 'le 25'],
   ['"L livreur ma 3ayetch liya"', 'Problem avec le livreur', 'ma darori walo'],
   ['Ma jawebch f sba7', '⏳ N3awd lih l3chiya', 'msg / bv'],
-  ['Ma jawebch 7ta l3chiya', 'Pas de réponse (1er, 2er, 3er jour)', 'msg / bv'],
+  ['Ma jawebch 7ta l3chiya', 'Pas de réponse (1er, 2er, 3er, 4er jour)', 'msg / bv'],
 ];
 
 // Chkoun khassou khedma lyouma w chkoun tdar: {d, k: {key: [smiya, groupe, wa9t li ban, wa9t li tdar | 'L' = t7el b wa7dou | '']}}
