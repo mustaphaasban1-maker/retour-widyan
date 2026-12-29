@@ -35,7 +35,9 @@ function sjT_(s, now) {
 }
 // Note ("LE 25", "28 hitch en deplacement", "demain", "25/12") -> nhar li ttfa9 m3ah l client
 function sjDue_(note, base) {
-  let s = String(note || '').toLowerCase().replace(/\+?\d[\d\s.\-]{6,}\d/g, ' ');      // 7iyed noumarat
+  // 7iyed noumarat, walakin khelli tarikh li lasse9 morahom ("AUTRE 06........ 30/12" -> 30/12)
+  let s = String(note || '').toLowerCase().replace(/(?:\+?212|0)[\s.\-]?[5-7](?:[\s.\-]?\d){8}(?!\d)/g, ' ')
+    .replace(/\+?\d[\d\s.\-]{6,}\d/g, (x, o, t) => { const q = /^\/\d/.test(t.slice(o + x.length)) && x.match(/\s(\d{1,2})$/); return q ? ' ' + q[1] : ' '; });
   const day = (y, m, d) => { const x = new Date(y, m, d); return x.getDate() === d ? x : null; };
   let m = s.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/);
   if (m && +m[2] >= 1 && +m[2] <= 12) {
