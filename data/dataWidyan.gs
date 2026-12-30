@@ -11,7 +11,7 @@ const DA = {
   DATAV: '1I1NL48BfSXOX-vuY7NrJrn0JefsH6oRZEB02k89T6mM',
   MARYAM: '1b0nH3-SiE-9qbQPCbsk6z_XMhHbWaHew3GhaEdHvBt4',
   CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', VI: 'villes', QU: '_Queue', NQ: 1000,
-  USERS: ['Sana', 'Mariam'], P: 100, N: 200, TZ: 'Africa/Casablanca', RECENT: 60,   // client li tlivrat lih f had 60 yom ma kaytl3ch f Appels. Appels: 100 sters lowlin = Sana, 100 li morahom = Mariam
+  USERS: ['Sana', 'Mariam'], P: 100, N: 200, TZ: 'Africa/Casablanca', RECENT: 90, SAT: 45,   // SAT = Satisfait kayrje3 mor 45 yom. RECENT = client li tlivrat lih f had 90 yom ma kaytl3ch f Appels. Appels: 100 sters lowlin = Sana, 100 li morahom = Mariam
   TEL: 'https://mustaphaasban1-maker.github.io/retour-widyan/appel/#',
   OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse', WA: 'WhatsApp', WAJ: 3,   // WhatsApp, ntsennaw jawab: kayrje3 mor 3 iyam
  
@@ -166,21 +166,23 @@ function daNext_(own, here) {
   });
   return { list: out, ptr: ptr, used: used };
 }
-// Kat3awed tertib (kol sa3tayn): 1) rappel li wsel nharo  2) li 3mmerna ma 3ayytna lihom (b tartib dyal Clients)  3) Pas de réponse l9dam
+// Kat3awed tertib (kol sa3tayn): 1) rappel li wsel nharo  2) clients dyalna li 3mmerna ma 3ayytna lihom (li chraw ktar lowlin)  3) Satisfait li fat 45 yom  4) Coliix  5) Pas de réponse l9dam
 function daQueue_() {
-  const cl = daSh_(DA.CL), qs = daSh_(DA.QU), t = daToday_(), q = [[], [], []], last = cl.getLastRow(); if (last < 2) return;
+  const cl = daSh_(DA.CL), qs = daSh_(DA.QU), t = daToday_(), q = [[], [], [], [], []], last = cl.getLastRow(); if (last < 2) return;
   const here = new Set(daSh_(DA.AP).getRange(A0, A.ph, DA.N, 1).getValues().map(r => daPh_(r[0])));
   const d = cl.getRange(2, 1, last - 1, KW).getValues(), own = {}, mol = v => daS_(v[K.who - 1]) || DA.USERS[0];
   d.forEach((v, i) => {
     const p = daPh_(v[0]); if (!p || here.has(p) || daS_(v[K.busy - 1])) return;
     const nat = daS_(v[K.nat - 1]), rap = v[K.rap - 1], dt = v[K.date - 1];
-    if (!nat) q[1].push(i);
+    if (!nat) q[daIs_(v[K.type - 1], 'Coliix') ? 3 : 1].push(i);
+    else if (daIs_(nat, 'Satisfait')) { if (dt instanceof Date && t - dt >= (DA.SAT - 0.5) * 864e5) q[2].push(i); }
     else if (daIs_(nat, DA.RAP) || daIs_(nat, DA.WA)) { if ((!(rap instanceof Date) || rap <= t) && (own[mol(v)] = (own[mol(v)] || 0) + 1) <= 300) q[0].push(i); }
-    else if (daIs_(nat, DA.PDR) && (!(dt instanceof Date) || dt < t)) q[2].push(i);
+    else if (daIs_(nat, DA.PDR) && (!(dt instanceof Date) || dt < t)) q[4].push(i);
   });
   const tm = i => d[i][K.date - 1] instanceof Date ? d[i][K.date - 1].getTime() : 0;
-  q[2].sort((a, b) => tm(a) - tm(b));
-  const rows = q[0].concat(q[1], q[2]).slice(0, DA.NQ).map((i, n) => d[i].map(daTxt_).concat(i + 2, n < q[0].length ? mol(d[i]) : ''));
+  [2, 4].forEach(j => q[j].sort((a, b) => tm(a) - tm(b)));
+  const ty = i => { const n = Number(d[i][K.n - 1]) || 0; return n >= 3 ? 0 : n === 2 ? 1 : 2; }; q[1].sort((a, b) => ty(a) - ty(b) || a - b);
+  const rows = q[0].concat(q[1], q[2], q[3], q[4]).slice(0, DA.NQ).map((i, n) => d[i].map(daTxt_).concat(i + 2, n < q[0].length ? mol(d[i]) : ''));
   rows.forEach(r => { r[0] = "'0" + daPh_(r[0]); });
   qs.clearContents(); if (rows.length) qs.getRange(2, 1, rows.length, KW + 2).setValues(rows);
   qs.getRange(1, 1, 1, 2).setNumberFormat('0').setValues([[2, 2]]);
@@ -320,8 +322,32 @@ function daStatut() {
         return [h ? h.label : '❓ Ma tl9atch f NEW SHEET', now];
       }));
     }
+    try { daNewCl_(daSh_(DA.CL)); } catch (e) { console.error('daNewCl: ' + e); }
     const drop = daBlock_(daSh_(DA.CL), idx); daQueue_(); daWork_(daSh_(DA.AP), 0, -1, false, drop);   // chi wa7ed f l'100 ta7 lih commande / tlivrat lih: kaykhrej
   } finally { lock.releaseLock(); }
+}
+// Clients jdad: tlivrat lihom (Etat finale), fat RECENT yom, w mazal ma kayninch f Clients -> kaytzado te7t
+function daNewCl_(cl) {
+  const s = SpreadsheetApp.openById(DA.NEW).getSheetByName('Etat finale'); if (!s || s.getLastRow() < 5) return 0;
+  const lim = Utilities.formatDate(new Date(Date.now() - DA.RECENT * 864e5), DA.TZ, 'yyyy-MM-dd'), last = cl.getLastRow(), have = new Set(cl.getRange(1, K.ph, last, 1).getValues().map(r => daPh_(r[0]))), m = {}; let day = '';
+  s.getRange(2, 1, s.getLastRow() - 1, 12).getValues().forEach(r => {
+    if (!r[4]) { const x = r[0] instanceof Date ? 0 : String(r[0]).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (x) day = x[3] + '-' + ('0' + x[2]).slice(-2) + '-' + ('0' + x[1]).slice(-2); return; }
+    const p = daPh_(r[4]); if (!/^[5-8]/.test(p) || have.has(p) || !/^livr/i.test(daS_(r[10]))) return;
+    const o = m[p] = m[p] || { n: 0, d: '' }; if (day > o.d) o.d = day;
+    if (/ta3wid/i.test(daS_(r[11])) || /^\s*(🧩|🔄)/.test(daS_(r[1])) || Number(r[7]) === 0) return;   // ta3wid / échange: machi chra
+    o.n++; o.r = r;
+  });
+  const out = Object.keys(m).filter(p => m[p].n && m[p].d < lim).map(p => {
+    const x = m[p], r = x.r, o = Array(KW).fill(''), t = v => daTxt_(daS_(v).replace(/\s+/g, ' '));
+    o[K.ph - 1] = "'0" + p; o[K.name - 1] = t(r[3]); o[K.city - 1] = t(r[6]); o[K.adr - 1] = t(r[5]); o[K.lastProd - 1] = t(r[1]); o[K.n - 1] = x.n;
+    o[K.lastDate - 1] = x.d ? Utilities.parseDate(x.d, DA.TZ, 'yyyy-MM-dd') : ''; o[K.type - 1] = daType_(x.n); o[K.src - 1] = 'NEW SHEET'; return o;
+  });
+  if (!out.length) return 0;
+  const need = last + out.length - cl.getMaxRows(); if (need > 0) cl.insertRowsAfter(cl.getMaxRows(), need);
+  const rg = cl.getRange(last + 1, 1, out.length, KW), ex = cl.getRange(last, 1, 1, KW);
+  ex.copyTo(rg, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); ex.copyTo(rg, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+  cl.getRange(last + 1, K.ph, out.length, 1).setNumberFormat('@'); rg.setValues(out); SpreadsheetApp.flush();
+  console.log('Clients jdad: ' + out.length); return out.length;
 }
 // "Commande daba" + akher livraison w ch7al chra mn onglet Livrée. Kayrje3 nmari li khasshom ma ykounouch f Appels.
 function daBlock_(cl, idx) {
