@@ -198,7 +198,7 @@ function sjRefresh() {
     const now = new Date(), W = SJ_HEAD.length;
     const logV = lg.getRange(SL_FIRST, 1, Math.max(lg.getLastRow() - SL_FIRST + 1, 1), SL_W).getDisplayValues();
     const digV = dg.getRange(2, 1, Math.max(dg.getLastRow() - 1, 1), 13).getDisplayValues(), rows = sjRows_(digV, logV, now);
-    sjControl_(ss, rows, logV, now);
+    sjControl_(ss, rows, logV, now, digV);
     let sh = ss.getSheetByName(SJ_SHEET);
     if (!sh) sh = ss.insertSheet(SJ_SHEET, dg.getIndex());
     const PR = PropertiesService.getDocumentProperties();
@@ -317,14 +317,28 @@ function sjTrack_(day, rows, logV, now) {
 }
 function sjSum_(day) {
   const v = Object.values(day.k).filter(e => e[2] < SJ_LATE), by = v.filter(e => e[3] !== 'L');
-  const left = by.filter(e => !e[3]);
-  return { d: day.d, need: by.length, done: by.length - left.length, left: left.map(e => e[0]), self: v.length - by.length };
+  const left = Object.keys(day.k).filter(k => { const e = day.k[k]; return e[2] < SJ_LATE && !e[3]; });   // tracking, wla "P6........|smiya" ila ma kaynch tracking
+  return { d: day.d, need: by.length, done: by.length - left.length, left: left.map(k => k[0] === 'P' ? k + '|' + day.k[k][0] : k), self: v.length - by.length };
 }
 
-function sjControl_(ss, rows, logV, now) {
+// Tracking li b9aw -> [[ktaba, link l ster dyalo]]: feuille Digylog, wla Etat finale ila l commande khrjat mn Digylog
+function sjLeft_(ss, digV, logV) {
+  const dg = ss.getSheetByName('Digylog'), ef = ss.getSheetByName('Etat finale'), T = {}, P = {};
+  const put = (gid, r, t, p, cols) => { const u = '#gid=' + gid + '&range=' + cols[0] + r + ':' + cols[1] + r; t = slT_(t); p = sjP_(p); if (/^S[0-9A-F]{7}[A-Z]$/.test(t)) T[t] = u; if (p) P[p] = u; };
+  if (ef && ef.getLastRow() > 5) { const n = Math.min(1500, ef.getLastRow() - 4), r0 = ef.getLastRow() - n + 1; ef.getRange(r0, 5, n, 10).getDisplayValues().forEach((v, i) => { if (v[0]) put(ef.getSheetId(), r0 + i, v[9], v[0], 'AN'); }); }
+  digV.forEach((v, i) => { if (v[4] && !/^Date:/.test(v[0])) put(dg.getSheetId(), i + 2, v[11], v[4], 'AM'); });
+  // iyam 9dam: kan mtsejjel ghir smiya. Tracking mn Suivi Log ila kant smiya wa7da f dak lwa9t
+  const L = logV.map(r => { const m = String(r[0]).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m && { d: Date.UTC(+m[3], m[2] - 1, +m[1]), n: String(r[2]).trim().slice(0, 18), t: slT_(r[5]) }; }).filter(x => x && /^S[0-9A-F]{7}[A-Z]$/.test(x.t));
+  const old = (n, d) => { const D = Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)), c = Array.from(new Set(L.filter(x => x.n === n && x.d <= D && x.d > D - 16 * 864e5).map(x => x.t))); return c.length === 1 ? c[0] : ''; };
+  return h => h.left.map(k => {
+    if (/^P\d+\|/.test(k)) return [k.slice(k.indexOf('|') + 1) || 'bla tracking', P[k.slice(1, k.indexOf('|'))]];
+    const t = /^S[0-9A-F]{7}[A-Z]$/.test(k) ? k : old(k, h.d); return [t || k, t && T[t]];
+  });
+}
+function sjControl_(ss, rows, logV, now, digV) {
   const P = PropertiesService.getDocumentProperties(), rd = (k, z) => { try { return JSON.parse(P.getProperty(k)) || z; } catch (e) { return z; } };
   const tr = sjTrack_(rd('SJ_DAY', null), rows, logV, now); let hist = rd('SJ_HIST', []);
-  if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 12); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 14); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
+  if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 30); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 10); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
   P.setProperty('SJ_DAY', JSON.stringify(tr.day));
 
   const W = 6, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB', WH = '#FFFFFF';
@@ -360,8 +374,13 @@ function sjControl_(ss, rows, logV, now) {
   add(['Li kayban mor 16:30 ma kayt7sebch lyouma, kayt7seb ghedda f sbah.'], { s: 9, c: '#6B7787' });
 
   sec('3. Nhar b nhar');
-  head(['Nhar', 'Khasshom', 'Tdaro', 'B9aw', 'Smiyat li b9aw', '%']);
-  [sjSum_(tr.day)].concat(hist).slice(0, 8).forEach((h, i) => add(["'" + h.d.slice(8) + '/' + h.d.slice(5, 7) + (i ? '' : ' (lyouma)'), h.need, h.done, h.need - h.done, h.left.slice(0, 8).join('، ') + (h.need - h.done > 8 ? ' +' + (h.need - h.done - 8) : ''), h.need ? "'" + Math.round(100 * h.done / h.need) + '%' : '—'], { b1: 1, bg: i % 2 ? CREAM : WH }));
+  head(['Nhar', 'Khasshom', 'Tdaro', 'B9aw', 'Tracking li b9aw (brek 3lih: kay3ellem l commande)', '%']);
+  const LK = [], lf = sjLeft_(ss, digV, logV);
+  [sjSum_(tr.day)].concat(hist).slice(0, 8).forEach((h, i) => {
+    const b = h.need - h.done, l = lf(h), txt = l.map(x => x[0]).join('   ') + (b > l.length ? '   +' + (b - l.length) : '');
+    add(["'" + h.d.slice(8) + '/' + h.d.slice(5, 7) + (i ? '' : ' (lyouma)'), h.need, h.done, b, txt, h.need ? "'" + Math.round(100 * h.done / h.need) + '%' : '—'], { b1: 1, bg: i % 2 ? CREAM : WH, h: Math.max(28, 12 + 17 * Math.ceil(txt.length / 48)) });
+    LK.push([V.length, txt, l]);
+  });
 
   sec('4. Chra7 dyal l ikonat');
   head(['Ikon', 'Chno ma3naha', '', '', 'Chno tdir Zineb']);
@@ -387,6 +406,8 @@ function sjControl_(ss, rows, logV, now) {
   if (sh.getMaxRows() < V.length + 5) sh.insertRowsAfter(sh.getMaxRows(), V.length + 5 - sh.getMaxRows());
   sh.getRange(1, 1, V.length, W).setValues(V).setBackgrounds(B).setFontWeights(F).setFontSizes(S).setFontColors(C)
     .setFontFamily('Montserrat').setVerticalAlignment('middle').setHorizontalAlignment('left');
+  LK.forEach(([r, txt, l]) => { if (!txt) return; const b = SpreadsheetApp.newRichTextValue().setText(txt); let at = 0;
+    l.forEach(x => { if (x[1]) b.setLinkUrl(at, at + x[0].length, x[1]); at += x[0].length + 3; }); sh.getRange(r, 5).setWrap(true).setRichTextValue(b.build()); });
   const hs = H.join(',');
   if (isNew || P.getProperty('SJ_H') !== hs) { let i = 0; while (i < H.length) { let j = i; while (j + 1 < H.length && H[j + 1] === H[i]) j++; sh.setRowHeights(i + 1, j - i + 1, H[i]); i = j + 1; } P.setProperty('SJ_H', hs); }
 }
