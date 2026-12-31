@@ -525,12 +525,14 @@ function renderRecent(rec, bons){
 $('#q').oninput = renderList;
 
 /* ---------- parse ---------- */
+// Code Digylog kaysali dima b 7erf w 7 li 9bel 0-9 A-F: O/0 w I/1 ghaltin kaytsll7o
+const dgFix = c => /^S[0-9A-FOI]{7}[A-Z0-9]$/.test(c) ? 'S'+c.slice(1,8).replace(/O/g,'0').replace(/I/g,'1')+c[8].replace('0','O').replace('1','I') : c;
 function parseCode(raw){
   const s = String(raw||'').toUpperCase().replace(/\s+/g,' ').trim(); if(!s) return '';
-  const ec = s.match(/(?:^|[^A-Z0-9])EC[\s_-]*(S[A-Z0-9]{8})(?![A-Z0-9])/); if(ec) return 'EC-'+ec[1]; // échange
+  const ec = s.match(/(?:^|[^A-Z0-9])EC[\s_-]*(S[A-Z0-9]{8})(?![A-Z0-9])/); if(ec) return 'EC-'+dgFix(ec[1]); // échange
   const cx = s.match(/(?:^|[^A-Z0-9])((?!TK)[A-Z]{2,5}\d{9,13}[A-Z]{1,3})(?![A-Z0-9])/); if(cx) return cx[1]; // COLIIX
   const m = s.match(/(?:^|[^A-Z0-9])(S[A-Z0-9]{8})(?![A-Z0-9])/g);
-  if(m) return m[m.length-1].replace(/^[^A-Z0-9]/,'');
+  if(m) return dgFix(m[m.length-1].replace(/^[^A-Z0-9]/,''));
   const parts = s.split(/\s*-\s*|\//).map(x=>x.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
   const last = parts[parts.length-1]||''; return /^[A-Z0-9]{5,12}$/.test(last)?last:'';
 }
@@ -631,7 +633,7 @@ function askEch(raw, code){
 const ECT = {};
 function ecFix(v){ // "ec-s1234567x", "s1234567x", "1234567x" -> "1234567X" (7 lwlin dima 0-9 A-F: O->0, I->1)
   let s = String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^ECS(?=.{8}$)/,''); if(s.length===9) s = s.replace(/^S/,'');
-  return s.slice(0,7).replace(/O/g,'0').replace(/I/g,'1') + s.slice(7);
+  return s.slice(0,7).replace(/O/g,'0').replace(/I/g,'1') + s.slice(7).replace(/^0$/,'O').replace(/^1$/,'I');
 }
 function echBox(tk){
   beep('warn');
@@ -643,7 +645,7 @@ function echBox(tk){
   sh.style.setProperty('--c','var(--warn)');
   $('#ecX').onclick = ()=>{ onCode._e = tk; onCode._x = Date.now(); closeRes(); };
   $('#ecF').onsubmit = e => { e.preventDefault(); const v = ecFix($('#ecI').value);
-    if(!/^[0-9A-F]{7}[A-Z0-9]$/.test(v)){ beep('bad'); $('#ecM').textContent = v.length===8 ? "L code machi s7i7, 3awd chofo 3la l'étiquette" : 'Khass 8 dyal l 7rouf, ktebti '+v.length; $('#ecI').focus(); return; }
+    if(!/^[0-9A-F]{7}[A-Z]$/.test(v)){ beep('bad'); $('#ecM').textContent = v.length===8 ? "L code machi s7i7, 3awd chofo 3la l'étiquette" : 'Khass 8 dyal l 7rouf, ktebti '+v.length; $('#ecI').focus(); return; }
     ECT[tk] = 'EC-S'+v; onCode._e = tk; onCode._x = Date.now(); doScan('EC-S'+v, false, 'ech'); };
   setTimeout(()=>{ const i=$('#ecI'); if(i) i.focus(); }, 60);
 }
@@ -896,7 +898,7 @@ function avFor(n){ n=String(n||'').trim().toLowerCase(); if(!n||n==='—') retur
   new MutationObserver(up).observe(el,{childList:true,characterData:true,subtree:true}); up(); })();
 
 // Mise à jour automatique: ila kayna version jdida f GitHub, l'app kat3awed tcharji rasha
-const APP_V = '20261229132224';
+const APP_V = '20261231144959';
 async function checkUpdate(){
   try{
     const base = location.pathname.indexOf('/commandes/')>=0 ? '../' : './';

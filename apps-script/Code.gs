@@ -350,12 +350,14 @@ function cxScan_(code, pick, who, log) {
   return Object.assign({ ok: true, res: 'ok', msg: 'Retour reçu ✔' }, info);
 }
 
+// Code Digylog = S + 7 (0-9 A-F) + 7erf: O/0 w I/1 li tktbou b lghalat kaytsll7o ("S1234A7B0" -> "S1234A7BO")
+function dgFix_(c) { return /^S[0-9A-FOI]{7}[A-Z0-9]$/.test(c) ? 'S' + c.slice(1, 8).replace(/O/g, '0').replace(/I/g, '1') + c[8].replace('0', 'O').replace('1', 'I') : c; }
 function parseCode_(raw) {
   const s = String(raw || '').toUpperCase().replace(/\s+/g, ' ').trim();
   if (!s) return '';
   const cx = s.match(CX_RX); if (cx) return cx[1];                                // COLIIX: KDS12261588262IW
   const m = s.match(/(?:^|[^A-Z0-9])(S[A-Z0-9]{8})(?![A-Z0-9])/g);
-  if (m) return m[m.length - 1].replace(/^[^A-Z0-9]/, '');
+  if (m) return dgFix_(m[m.length - 1].replace(/^[^A-Z0-9]/, ''));
   const parts = s.split(/\s*-\s*|\//).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
   const last = parts[parts.length - 1] || '';
   return /^[A-Z0-9]{5,12}$/.test(last) ? last : '';
@@ -374,7 +376,7 @@ function findRow_(sheet, col, code) {
 
 // Echange (l'colis l'9dim li rejje3 l client): Digylog katktbo "EC-S……". Ma 3ndouch commande f NEW SHEET -> kaytsejjel ghir f Scans.
 const EC_RX = /(?:^|[^A-Z0-9])EC[\s_-]*(S[A-Z0-9]{8})(?![A-Z0-9])/;
-function ecCode_(raw) { const m = String(raw || '').toUpperCase().match(EC_RX); return m ? 'EC-' + m[1] : ''; }
+function ecCode_(raw) { const m = String(raw || '').toUpperCase().match(EC_RX); return m ? 'EC-' + dgFix_(m[1]) : ''; }
 function ecScan_(log, code, who, note) {
   const info = { code: code, c: 'Échange' };
   // Ila deja tsejjel "Ma kaynach" f nfs l'bon: nbeddlo dak str (bla ma nzido wa7ed akhor)
