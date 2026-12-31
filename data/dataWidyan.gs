@@ -11,7 +11,7 @@ const DA = {
   DATAV: '1I1NL48BfSXOX-vuY7NrJrn0JefsH6oRZEB02k89T6mM',
   MARYAM: '1b0nH3-SiE-9qbQPCbsk6z_XMhHbWaHew3GhaEdHvBt4',
   CL: 'Clients', AP: '📞 Appels', CF: '✅ Confirmés', RA: '🔁 Rappels', PR: '📵 Pas de réponse', PI: '❌ Pas intéressé', VI: 'villes', QU: '_Queue', NQ: 1000,
-  USERS: ['Sana', 'Mariam'], P: 100, N: 200, TZ: 'Africa/Casablanca', RECENT: 90, SAT: 45,   // SAT = Satisfait kayrje3 mor 45 yom. RECENT = client li tlivrat lih f had 90 yom ma kaytl3ch f Appels. Appels: 100 sters lowlin = Sana, 100 li morahom = Mariam
+  USERS: ['Sana', 'Mariam', 'Zineb'], PS: [100, 100, 20], N: 220, TZ: 'Africa/Casablanca', RECENT: 90, SAT: 45,   // SAT = Satisfait kayrje3 mor 45 yom. RECENT = client li tlivrat lih f had 90 yom ma kaytl3ch f Appels. Appels: 100 sters lowlin = Sana, 100 li morahom = Mariam, 20 lekhrin = Zineb (PS)
   TEL: 'https://mustaphaasban1-maker.github.io/retour-widyan/appel/#',
   OK: 'Commande', RAP: 'À rappeler', AUT: 'Autre', PDR: 'Pas de réponse', WA: 'WhatsApp', WAJ: 3,   // WhatsApp, ntsennaw jawab: kayrje3 mor 3 iyam
  
@@ -48,7 +48,9 @@ function fx_(f) { return f.split('"').map((x, i) => i % 2 ? x : x.replace(/,/g, 
 function daF_(d, f) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, DA.TZ, f || 'dd/MM/yyyy') : daS_(d); }
 function daTxt_(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
 // chkoun mol had ster f Appels / smiya dyal l app -> smiya s7i7a / "Data Mariam" -> Mariam
-function daOwn_(i) { return DA.USERS[Math.floor(i / DA.P)] || DA.USERS[0]; }
+function daAt_(ui) { return DA.PS.slice(0, ui).reduce((a, x) => a + x, 0); }          // fin kaybdaw sters dyal user (0 = lowel)
+function daUi_(i) { let k = 0; while (k < DA.PS.length - 1 && i >= daAt_(k + 1)) k++; return k; }
+function daOwn_(i) { return DA.USERS[daUi_(i)]; }
 function daMe_(n) { return DA.USERS.find(x => x.toLowerCase() === daS_(n).toLowerCase()) || DA.USERS[0]; }
 function daOf_(v) { const n = daS_(v).replace(/^data\s*/i, ''); return n ? daMe_(n) : ''; }
 function daSh_(n) { return SpreadsheetApp.getActive().getSheetByName(n); }
@@ -70,7 +72,7 @@ function daAppelsEdit_(e, sh) {
   try {
     const v = daWork_(sh, Math.max(r0, A0), r1, c0 <= A.nat && c1 >= A.nat)[r1 - A0];
     // 👉 : client tsala -> ligne li mor mno, ma tsalach -> tb9a fih
-    if (v) sh.getRange(2, A.row).setValue(daDone_(v) ? ((r1 - A0 + 1) % DA.P === 0 ? r1 - DA.P + 1 : r1 + 1) : r1);
+    if (v) sh.getRange(2, A.row).setValue(daDone_(v) ? (u => r1 - A0 + 1 === daAt_(u + 1) ? A0 + daAt_(u) : r1 + 1)(daUi_(r1 - A0)) : r1);
   } finally { lock.releaseLock(); }
 }
 
@@ -148,7 +150,7 @@ function daDone_(v) {
   return true;
 }
 
-// l jayin mn _Queue (A1 = ster li jay l Sana, B1 = l Mariam; A..U = client, V = ster dyalo f Clients, W = mol rappel)
+// l jayin mn _Queue (A1 = ster li jay l Sana, B1 = l Mariam, C1 = l Zineb; A..U = client, V = ster dyalo f Clients, W = mol rappel)
 // own = smiyat li khasshom client. Rappel w WhatsApp kayrj3o ghir l li 3aytat lihom, lba9i l lowla li wsel liha dor.
 function daNext_(own, here) {
   const q = daSh_(DA.QU), end = q.getLastRow(), out = own.map(() => null), used = [], ptr = []; let B = {}; try { B = JSON.parse(CacheService.getScriptCache().get('busyL') || '{}'); } catch (x) {}
@@ -185,7 +187,7 @@ function daQueue_() {
   const rows = q[0].concat(q[1], q[2], q[3], q[4]).slice(0, DA.NQ).map((i, n) => d[i].map(daTxt_).concat(i + 2, n < q[0].length ? mol(d[i]) : ''));
   rows.forEach(r => { r[0] = "'0" + daPh_(r[0]); });
   qs.clearContents(); if (rows.length) qs.getRange(2, 1, rows.length, KW + 2).setValues(rows);
-  qs.getRange(1, 1, 1, 2).setNumberFormat('0').setValues([[2, 2]]);
+  qs.getRange(1, 1, 1, DA.USERS.length).setNumberFormat('0').setValues([DA.USERS.map(() => 2)]);
 }
 
 function daWrite_(sh, row, list) {
@@ -415,7 +417,7 @@ function daCheck_(ps, lk, me) {
 }
 function daItem_(p, name, city, type, lp, n, ld, adr, hist, wa, ret) { return { p: p, n: daS_(name), c: daS_(city), ty: daS_(type), lp: daS_(lp), k: Number(n) || 0, ld: daF_(ld), a: daS_(adr), h: daS_(hist), w: wa ? 1 : 0, rt: daS_(ret) }; }
 function daRows_(me) {
-  return daSh_(DA.AP).getRange(A0 + DA.USERS.indexOf(me) * DA.P, 1, DA.P, AW).getValues().filter(v => daPh_(v[A.ph - 1]) && !daS_(v[A.nat - 1]))
+  return daSh_(DA.AP).getRange(A0 + daAt_(DA.USERS.indexOf(me)), 1, DA.PS[DA.USERS.indexOf(me)], AW).getValues().filter(v => daPh_(v[A.ph - 1]) && !daS_(v[A.nat - 1]))
     .map(v => daItem_(daPh_(v[A.ph - 1]), daS_(v[A.who - 1]).split('\n')[0], v[A.city - 1], v[A.type - 1], v[A.lastProd - 1], v[A.n - 1], v[A.lastDate - 1], v[A.adr - 1], v[A.hist - 1], v[A.wa - 1] === true, v[A.ret - 1]));
 }
 function daNew_(o) { const v = o.v; return daItem_(daPh_(v[K.ph - 1]), v[K.name - 1] || 'Bla smiya', v[K.city - 1], v[K.type - 1], v[K.lastProd - 1], v[K.n - 1], v[K.lastDate - 1], v[K.adr2 - 1] || v[K.adr - 1], v[K.hist - 1], v[K.wa - 1] === '✅', v[K.ret - 1]); }
@@ -539,7 +541,7 @@ function daLiv_() {
   try { const o = SpreadsheetApp.openById(DA.DATAV); add(o.getSheetByName('Khrjat'), 2, DA.USERS[0]); add(o.getSheetByName('Commandes'), 2, DA.USERS[0]); } catch (x) { console.error(x); }
   return L;
 }
-function daStatsApp_(day, w) {                    // w: Sana / Mariam / khawi = bjouj
+function daStatsApp_(day, w) {                    // w: Sana / Mariam / Zineb / khawi = kamlin
   const who = DA.USERS.find(x => x === w) || '', is = n => !who || daMe_(n) === who;
   const today = daF_(daToday_(), 'yyyy-MM-dd'); day = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : today;
   const cl = daSh_(DA.CL), v = cl.getRange(2, 1, cl.getLastRow() - 1, KW).getValues(), D = {}, items = [], all = { n: 0, ok: 0, dh: 0, k: {} }, S = {}, left = { new_: 0, rap: 0, pdr: 0, busy: 0, all: v.length };
@@ -763,7 +765,7 @@ function daLookConf_() {
   [130, 150, 140, 200, 70, 110, 130, 220, 170, 190, 95, 120].forEach((x, i) => sh.setColumnWidth(i + 1, x));
   const R = (f, bg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx_(f)).setBackground(bg).setRanges([all]).build();
   const wc = (n, bg) => SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Data ' + n).setBackground(bg).setBold(true).setRanges([sh.getRange(4, 12, n0, 1)]).build(), n0 = n;
-  sh.setConditionalFormatRules([wc('Sana', '#cfe2f3'), wc('Mariam', '#f4cfe0'), R('=LEFT($J4,4)="Livr"', '#b6d7a8'), R('=ISNUMBER(SEARCH("❌",$J4))', '#ea9999'), R('=ISNUMBER(SEARCH("🚚",$J4))', '#cfe2f3'), R('=ISNUMBER(SEARCH("⚠️",$I4))', '#ffe599'), R('=LEFT($I4,1)="✅"', '#e2f0d9')]);
+  sh.setConditionalFormatRules([wc('Sana', '#cfe2f3'), wc('Mariam', '#f4cfe0'), wc('Zineb', '#d9d2e9'), R('=LEFT($J4,4)="Livr"', '#b6d7a8'), R('=ISNUMBER(SEARCH("❌",$J4))', '#ea9999'), R('=ISNUMBER(SEARCH("🚚",$J4))', '#cfe2f3'), R('=ISNUMBER(SEARCH("⚠️",$I4))', '#ffe599'), R('=LEFT($I4,1)="✅"', '#e2f0d9')]);
 }
 function daLookTabs_() {
   const H = ['Client', 'Nmra', 'Mdina', 'Rappel', 'Date appel', 'Natija', 'Note', 'Akher produit'], q = 'select B,A,C,N,J,I,M,E where ';

@@ -757,7 +757,7 @@ function svStep_(S, rows, day, hm, now, ctl) {
 
 /* ---------------- App Data (relance clients) ---------------- */
 // Hna ghir login: nefs PIN w nefs 9fel. L khedma kamla f script dyal sheet "DATA WIDYAN" (data/dataWidyan.gs), li kay9bel had token.
-const DW_ID = '1wxIvSUKdf_UKwpRyBo5jy7z0DElQ5Bhb91jsv0MWaNc', DW_USERS = ['sana', 'mariam'];
+const DW_ID = '1wxIvSUKdf_UKwpRyBo5jy7z0DElQ5Bhb91jsv0MWaNc', DW_USERS = ['sana', 'mariam', 'zineb'];
 function dwLogin_(u) {
   if (!u.admin && DW_USERS.indexOf(String(u.name).trim().toLowerCase()) < 0) return { ok: false, err: 'noaccess' };
   const c = CacheService.getScriptCache(); let k = c.get('dwk');
