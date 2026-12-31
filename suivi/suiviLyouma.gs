@@ -318,30 +318,36 @@ function sjTrack_(day, rows, logV, now) {
 function sjSum_(day) {
   const v = Object.values(day.k).filter(e => e[2] < SJ_LATE), by = v.filter(e => e[3] !== 'L');
   const left = Object.keys(day.k).filter(k => { const e = day.k[k]; return e[2] < SJ_LATE && !e[3]; });   // tracking, wla "P6........|smiya" ila ma kaynch tracking
-  return { d: day.d, need: by.length, done: by.length - left.length, left: left.map(k => k[0] === 'P' ? k + '|' + day.k[k][0] : k), self: v.length - by.length };
+  return { d: day.d, need: by.length, done: by.length - left.length, left: left.map(k => k + '|' + (k[0] === 'P' ? day.k[k][0] : String(day.k[k][0]).trim().slice(0, 8))), self: v.length - by.length };
 }
 
 // Tracking li b9aw -> [[ktaba, link l ster dyalo]]: feuille Digylog, wla Etat finale ila l commande khrjat mn Digylog
 function sjLeft_(ss, digV, logV) {
   const dg = ss.getSheetByName('Digylog'), ef = ss.getSheetByName('Etat finale'), T = {}, P = {};
-  const put = (gid, r, t, p, cols) => { const u = '"#gid=' + gid + '&range=' + cols[0] + r + ':' + cols[1] + r + '"'; t = slT_(t); p = sjP_(p); if (/^S[0-9A-F]{7}[A-Z]$/.test(t)) T[t] = u; if (p) P[p] = u; };
-  if (ef && ef.getLastRow() > 5) { const n = Math.min(1500, ef.getLastRow() - 4), r0 = ef.getLastRow() - n + 1; ef.getRange(r0, 5, n, 10).getDisplayValues().forEach((v, i) => { if (v[0]) put(ef.getSheetId(), r0 + i, v[9], v[0], 'AN'); }); }
-  digV.forEach((v, i) => { if (v[4] && !/^Date:/.test(v[0])) put(dg.getSheetId(), i + 2, v[11], v[4], 'AM'); });
+  // Colis "Change": nefs tracking 3nd 2 clients -> l ster kayt3ref b tracking + bdayt smiya (8 7orouf)
+  const n8 = n => String(n || '').trim().slice(0, 8), RX = /^S[0-9A-F]{7}[A-Z]$/;
+  const DG = { g: dg.getSheetId(), c: 'Digylog!L:L', b: 'M' }, EF = ef && { g: ef.getSheetId(), c: "'Etat finale'!N:N", b: 'N' };
+  const put = (w, r, t, p, n) => { const u = [w, r]; t = slT_(t); p = sjP_(p); if (RX.test(t)) { T[t] = u; T[t + '|' + n8(n)] = u; } if (p) P[p] = u; };
+  if (ef && ef.getLastRow() > 5) { const n = Math.min(1500, ef.getLastRow() - 4), r0 = ef.getLastRow() - n + 1; ef.getRange(r0, 4, n, 11).getDisplayValues().forEach((v, i) => { if (v[1]) put(EF, r0 + i, v[10], v[1], v[0]); }); }
+  digV.forEach((v, i) => { if (v[4] && !/^Date:/.test(v[0])) put(DG, i + 2, v[11], v[4], v[3]); });
   // iyam 9dam: kan mtsejjel ghir smiya. Tracking mn Suivi Log ila kant smiya wa7da f dak lwa9t
   const L = logV.map(r => { const m = String(r[0]).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m && { d: Date.UTC(+m[3], m[2] - 1, +m[1]), n: String(r[2]).trim().slice(0, 18), t: slT_(r[5]) }; }).filter(x => x && /^S[0-9A-F]{7}[A-Z]$/.test(x.t));
   const old = (n, d) => { const D = Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)), c = Array.from(new Set(L.filter(x => x.n === n && x.d <= D && x.d > D - 16 * 864e5).map(x => x.t))); return c.length === 1 ? c[0] : ''; };
-  // l formula katqelleb 3la ster b rasha: ila l commande t7erkat wla khrjat l Etat finale, l lien kaybqa s7i7
-  const at = (gid, sn, col, a, b, t) => { const m = 'MATCH("' + t + '",' + sn + '!' + col + ':' + col + ',0)'; return '"#gid=' + gid + '&range=' + a + '"&' + m + '&":' + b + '"&' + m; };
-  const live = t => 'IFERROR(' + at(dg.getSheetId(), 'Digylog', 'L', 'D', 'M', t) + ',IFERROR(' + (ef ? at(ef.getSheetId(), "'Etat finale'", 'N', 'D', 'N', t) : '""') + ',' + T[t] + '))';
+  // l formula katqelleb 3la ster b rasha: ila t7errek, wla khrej mn Digylog l Etat finale, l lien kaybqa s7i7
+  const url = (w, m) => '"#gid=' + w.g + '&range=D"&' + m + '&":' + w.b + '"&' + m, mt = (w, t) => 'MATCH("' + t + '",' + w.c + ',0)';
+  const live = (u, t) => { const w = u[0], r = u[1]; if (!t) return url(w, r);
+    return 'IFERROR(' + url(w, 'IF(INDEX(' + w.c + ',' + r + ')="' + t + '",' + r + ',' + mt(w, t) + ')') + ',' + (w === DG && EF ? 'IFERROR(' + url(EF, mt(EF, t)) + ',' + url(w, r) + ')' : url(w, r)) + ')'; };
   return h => h.left.map(k => {
-    if (/^P\d+\|/.test(k)) return [k.slice(k.indexOf('|') + 1) || 'bla tracking', P[k.slice(1, k.indexOf('|'))]];
-    const t = /^S[0-9A-F]{7}[A-Z]$/.test(k) ? k : old(k, h.d); return [t || k, t && T[t] && live(t)];
+    const q = k.indexOf('|'), a = q < 0 ? k : k.slice(0, q), n = q < 0 ? '' : k.slice(q + 1);
+    if (q > 0 && /^P\d+$/.test(a)) return [n || 'bla tracking', P[a.slice(1)] && live(P[a.slice(1)])];
+    const t = RX.test(a) ? a : old(k, h.d), u = t && (T[t + '|' + n8(RX.test(a) ? n : k)] || T[t]);
+    return [t || (q < 0 ? k : a), u && live(u, t)];
   });
 }
 function sjControl_(ss, rows, logV, now, digV) {
   const P = PropertiesService.getDocumentProperties(), rd = (k, z) => { try { return JSON.parse(P.getProperty(k)) || z; } catch (e) { return z; } };
   const tr = sjTrack_(rd('SJ_DAY', null), rows, logV, now); let hist = rd('SJ_HIST', []);
-  if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 30); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 10); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
+  if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 30); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 7); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
   P.setProperty('SJ_DAY', JSON.stringify(tr.day));
 
   const TK = 5, W = 5 + TK, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB', WH = '#FFFFFF';
