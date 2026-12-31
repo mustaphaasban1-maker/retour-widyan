@@ -697,9 +697,17 @@ function svData_() {
   return d;
 }
 function svCtl_() {
-  const V = SpreadsheetApp.openById(NEW_ID).getSheetByName('📊 Contrôle suivi').getRange(1, 1, 70, 6).getDisplayValues();
+  const V = SpreadsheetApp.openById(NEW_ID).getSheetByName('📊 Contrôle suivi').getDataRange().getDisplayValues();
   const num = rx => { const r = V.find(x => rx.test(x[0])); return r ? Number(r[1]) || 0 : 0; };
-  const days = V.filter(r => /^\d{2}\/\d{2}( \(lyouma\))?$/.test(r[0].trim())).map(r => ({ d: r[0].trim(), need: Number(r[1]) || 0, done: Number(r[2]) || 0, left: Number(r[3]) || 0, names: r[4], pct: r[5] }));
+  // Kol nhar: ster lowel + sotor khawyin f A te7to (tracking wa7ed f kol cellule, mn E)
+  const days = []; let on = null;
+  V.forEach(r => {
+    const a = r[0].trim();
+    if (/^\d{2}\/\d{2}( \(lyouma\))?$/.test(a)) days.push(on = { d: a, need: Number(r[1]) || 0, done: Number(r[2]) || 0, left: Number(r[3]) || 0, names: [], pct: '—' });
+    else if (a || !r[4]) on = null;
+    if (on) r.slice(4).forEach(x => { x = x.trim(); if (x && !/^(\d+%|—)$/.test(x)) on.names.push(x); });
+  });
+  days.forEach(x => { x.names = x.names.join('، '); if (x.need) x.pct = Math.round(100 * x.done / x.need) + '%'; });
   return { z: num(/Zineb$/), d: num(/Digylog$/), c: num(/Client$/), t: num(/Mochkil jdid$/), days: days };
 }
 function svSend_(names, head, body) {

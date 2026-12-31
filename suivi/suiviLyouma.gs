@@ -324,15 +324,18 @@ function sjSum_(day) {
 // Tracking li b9aw -> [[ktaba, link l ster dyalo]]: feuille Digylog, wla Etat finale ila l commande khrjat mn Digylog
 function sjLeft_(ss, digV, logV) {
   const dg = ss.getSheetByName('Digylog'), ef = ss.getSheetByName('Etat finale'), T = {}, P = {};
-  const put = (gid, r, t, p, cols) => { const u = '#gid=' + gid + '&range=' + cols[0] + r + ':' + cols[1] + r; t = slT_(t); p = sjP_(p); if (/^S[0-9A-F]{7}[A-Z]$/.test(t)) T[t] = u; if (p) P[p] = u; };
+  const put = (gid, r, t, p, cols) => { const u = '"#gid=' + gid + '&range=' + cols[0] + r + ':' + cols[1] + r + '"'; t = slT_(t); p = sjP_(p); if (/^S[0-9A-F]{7}[A-Z]$/.test(t)) T[t] = u; if (p) P[p] = u; };
   if (ef && ef.getLastRow() > 5) { const n = Math.min(1500, ef.getLastRow() - 4), r0 = ef.getLastRow() - n + 1; ef.getRange(r0, 5, n, 10).getDisplayValues().forEach((v, i) => { if (v[0]) put(ef.getSheetId(), r0 + i, v[9], v[0], 'AN'); }); }
   digV.forEach((v, i) => { if (v[4] && !/^Date:/.test(v[0])) put(dg.getSheetId(), i + 2, v[11], v[4], 'AM'); });
   // iyam 9dam: kan mtsejjel ghir smiya. Tracking mn Suivi Log ila kant smiya wa7da f dak lwa9t
   const L = logV.map(r => { const m = String(r[0]).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m && { d: Date.UTC(+m[3], m[2] - 1, +m[1]), n: String(r[2]).trim().slice(0, 18), t: slT_(r[5]) }; }).filter(x => x && /^S[0-9A-F]{7}[A-Z]$/.test(x.t));
   const old = (n, d) => { const D = Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)), c = Array.from(new Set(L.filter(x => x.n === n && x.d <= D && x.d > D - 16 * 864e5).map(x => x.t))); return c.length === 1 ? c[0] : ''; };
+  // l formula katqelleb 3la ster b rasha: ila l commande t7erkat wla khrjat l Etat finale, l lien kaybqa s7i7
+  const at = (gid, sn, col, a, b, t) => { const m = 'MATCH("' + t + '",' + sn + '!' + col + ':' + col + ',0)'; return '"#gid=' + gid + '&range=' + a + '"&' + m + '&":' + b + '"&' + m; };
+  const live = t => 'IFERROR(' + at(dg.getSheetId(), 'Digylog', 'L', 'D', 'M', t) + ',IFERROR(' + (ef ? at(ef.getSheetId(), "'Etat finale'", 'N', 'D', 'N', t) : '""') + ',' + T[t] + '))';
   return h => h.left.map(k => {
     if (/^P\d+\|/.test(k)) return [k.slice(k.indexOf('|') + 1) || 'bla tracking', P[k.slice(1, k.indexOf('|'))]];
-    const t = /^S[0-9A-F]{7}[A-Z]$/.test(k) ? k : old(k, h.d); return [t || k, t && T[t]];
+    const t = /^S[0-9A-F]{7}[A-Z]$/.test(k) ? k : old(k, h.d); return [t || k, t && T[t] && live(t)];
   });
 }
 function sjControl_(ss, rows, logV, now, digV) {
@@ -341,9 +344,10 @@ function sjControl_(ss, rows, logV, now, digV) {
   if (tr.closed) { const c = sjSum_(tr.closed); c.left = c.left.slice(0, 30); if ((c.need || c.self) && new Date(c.d + 'T12:00:00').getDay() !== 0) hist = [c].concat(hist).slice(0, 10); P.setProperty('SJ_HIST', JSON.stringify(hist)); }
   P.setProperty('SJ_DAY', JSON.stringify(tr.day));
 
-  const W = 6, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB', WH = '#FFFFFF';
+  const TK = 5, W = 5 + TK, NAVY = '#0D2A49', GOLD = '#F1A441', CREAM = '#FFF8EB', WH = '#FFFFFF';
   const V = [], B = [], F = [], S = [], C = [], H = [];
-  const add = (r, o) => { o = o || {}; const f = x => Array(W).fill(x); r = r.concat(Array(W).fill('')).slice(0, W);
+  const add = (r, o) => { o = o || {}; const f = x => Array(W).fill(x); if (!o.raw) r = r.slice(0, 5).concat(Array(5).fill('')).slice(0, 5).concat(Array(TK - 1).fill(''), r[5] === undefined ? '' : r[5]);   // blast E = TK colonnes sghar (tracking wa7ed f kol cellule)
+   
     V.push(r); B.push(o.bgs || f(o.bg || WH)); F.push(f(o.b ? 'bold' : 'normal').map((x, i) => o.b1 && i === 0 ? 'bold' : x)); S.push(f(o.s || 10)); C.push(f(o.c || NAVY)); H.push(o.h || 28); };
   const sec = t => { add([], { h: 14 }); add([t], { bg: NAVY, c: GOLD, b: 1, s: 13, h: 36 }); };
   const head = r => add(r, { bg: GOLD, b: 1, h: 30 });
@@ -374,12 +378,16 @@ function sjControl_(ss, rows, logV, now, digV) {
   add(['Li kayban mor 16:30 ma kayt7sebch lyouma, kayt7seb ghedda f sbah.'], { s: 9, c: '#6B7787' });
 
   sec('3. Nhar b nhar');
-  head(['Nhar', 'Khasshom', 'Tdaro', 'B9aw', 'Tracking li b9aw (brek 3lih: kay3ellem l commande)', '%']);
+  head(['Nhar', 'Khasshom', 'Tdaro', 'B9aw', 'Tracking li b9aw (brek 3lih)', '%']);
   const LK = [], lf = sjLeft_(ss, digV, logV);
   [sjSum_(tr.day)].concat(hist).slice(0, 8).forEach((h, i) => {
-    const b = h.need - h.done, l = lf(h), txt = l.map(x => x[0]).join('   ') + (b > l.length ? '   +' + (b - l.length) : '');
-    add(["'" + h.d.slice(8) + '/' + h.d.slice(5, 7) + (i ? '' : ' (lyouma)'), h.need, h.done, b, txt, h.need ? "'" + Math.round(100 * h.done / h.need) + '%' : '—'], { b1: 1, bg: i % 2 ? CREAM : WH, h: Math.max(28, 12 + 17 * Math.ceil(txt.length / 48)) });
-    LK.push([V.length, txt, l]);
+    const b = h.need - h.done, l = lf(h), c = l.map(x => x[1] ? '=HYPERLINK(' + x[1] + ',"' + x[0].replace(/"/g, '""') + '")' : "'" + x[0]);
+    if (b > l.length) c.push("'+" + (b - l.length));
+    for (let k = 0; k === 0 || k < c.length; k += TK) {
+      const t = c.slice(k, k + TK).concat(Array(TK).fill('')).slice(0, TK);
+      add((k ? ['', '', '', ''] : ["'" + h.d.slice(8) + '/' + h.d.slice(5, 7) + (i ? '' : ' (lyouma)'), h.need, h.done, b]).concat(t, k ? '' : h.need ? "'" + Math.round(100 * h.done / h.need) + '%' : '—'), { raw: 1, b1: 1, bg: i % 2 ? CREAM : WH });
+      t.forEach((x, q) => { if (x[0] === '=') LK.push(String.fromCharCode(69 + q) + V.length); });
+    }
   });
 
   sec('4. Chra7 dyal l ikonat');
@@ -400,14 +408,14 @@ function sjControl_(ss, rows, logV, now, digV) {
   let sh = ss.getSheetByName(SJ_CTRL); const isNew = !sh;
   if (isNew) { sh = ss.insertSheet(SJ_CTRL, ss.getSheetByName(SJ_SHEET) ? ss.getSheetByName(SJ_SHEET).getIndex() : ss.getSheetByName('Digylog').getIndex());
     if (sh.getMaxColumns() > W) sh.deleteColumns(W + 1, sh.getMaxColumns() - W);
-    [165, 190, 130, 180, 480, 170].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    [165, 190, 130, 180, 104, 104, 104, 104, 104, 170].forEach((w, i) => sh.setColumnWidth(i + 1, w));
     sh.setHiddenGridlines(true); sh.setTabColor(NAVY); }
+  if (sh.getMaxColumns() < W) { sh.insertColumnsAfter(5, W - sh.getMaxColumns()); sh.setColumnWidths(5, TK, 104); }   // page 9dima: 6 colonnes
   sh.clear();
   if (sh.getMaxRows() < V.length + 5) sh.insertRowsAfter(sh.getMaxRows(), V.length + 5 - sh.getMaxRows());
   sh.getRange(1, 1, V.length, W).setValues(V).setBackgrounds(B).setFontWeights(F).setFontSizes(S).setFontColors(C)
     .setFontFamily('Montserrat').setVerticalAlignment('middle').setHorizontalAlignment('left');
-  LK.forEach(([r, txt, l]) => { if (!txt) return; const b = SpreadsheetApp.newRichTextValue().setText(txt); let at = 0;
-    l.forEach(x => { if (x[1]) b.setLinkUrl(at, at + x[0].length, x[1]); at += x[0].length + 3; }); sh.getRange(r, 5).setWrap(true).setRichTextValue(b.build()); });
+  if (LK.length) sh.getRangeList(LK).setFontColor('#1155CC').setFontLine('underline').setFontWeight('bold');
   const hs = H.join(',');
   if (isNew || P.getProperty('SJ_H') !== hs) { let i = 0; while (i < H.length) { let j = i; while (j + 1 < H.length && H[j + 1] === H[i]) j++; sh.setRowHeights(i + 1, j - i + 1, H[i]); i = j + 1; } P.setProperty('SJ_H', hs); }
 }
