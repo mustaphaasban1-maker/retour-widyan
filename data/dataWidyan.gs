@@ -296,7 +296,7 @@ function daIndex_() {
     });
   };
   scan('Livrée', 5, 1, (p, d) => (idx[p] = idx[p] || []).push({ day: d, rank: 9, label: 'Livrée ✅', liv: 1 }));
-  scan('Etat finale', 5, 'k', (p, d, k) => { if (k) { const f = fin(k); add(p, d, f[0], f[1]); if (f[0] === 8) ret(p, d); } });
+  scan('Etat finale', 5, 'k', (p, d, k) => { if (k) { const f = fin(k); add(p, d, f[0], f[1]); idx[p][idx[p].length - 1].ef = 1; if (f[0] === 8) ret(p, d); } });
   scan('Retournée', 5, 1, (p, d) => add(p, d, 8, 'Retournée ❌'));
   scan('Annulée Digylog', 5, 1, (p, d) => add(p, d, 8, 'Annulée ❌'));
   scan('Annulé', 6, 1, (p, d) => add(p, d, 5, '⛔ Annulé (ma khrjatch)'));
@@ -318,15 +318,25 @@ function daStatut() {
     const cf = daSh_(DA.CF), l = cf.getLastRow(), now = Utilities.formatDate(new Date(), DA.TZ, 'dd/MM HH:mm');
     if (l >= C0) {
       const d = cf.getRange(C0, 1, l - C0 + 1, 11).getValues();
+      const of = {}; d.forEach(r => { const p = daPh_(r[5]); if (p && daIs_(r[8], '✅')) (of[p] = of[p] || []).push(daF_(r[0], 'yyyy-MM-dd')); });   // iyam dyal commandes dyal kol nmra
+      const nth = {};
       cf.getRange(C0, 10, d.length, 2).setValues(d.map(r => {
         const p = daPh_(r[5]); if (!p || !daIs_(r[8], '✅')) return [r[9], r[10]];
-        const day = daF_(r[0], 'yyyy-MM-dd'), h = (idx[p] || []).filter(x => x.day === '' || x.day >= day).sort((a, b) => b.rank - a.rank)[0];
+        const day = daF_(r[0], 'yyyy-MM-dd'), k = p + day, j = nth[k] = (nth[k] === undefined ? -1 : nth[k]) + 1, h = daSt_(idx[p] || [], day, of[p], j);
         return [h ? h.label : '❓ Ma tl9atch f NEW SHEET', now];
       }));
     }
     try { daNewCl_(daSh_(DA.CL)); } catch (e) { console.error('daNewCl: ' + e); }
     const drop = daBlock_(daSh_(DA.CL), idx); daQueue_(); daWork_(daSh_(DA.AP), 0, -1, false, drop);   // chi wa7ed f l'100 ta7 lih commande / tlivrat lih: kaykhrej
   } finally { lock.releaseLock(); }
+}
+// Status dyal commande WA7DA: mn sters dyalha f Etat finale (mn nharha 7tal nhar l commande li morha dyal nefs l client), machi b nmra bo7dha.
+// (client b joj commandes: l9dima tlivrat lyouma -> l jdida ma takhodch "Livrée"). j = ch7al mn commande 9bel menha f nefs nhar.
+function daSt_(L, day, days, j) {
+  const top = a => a.sort((x, y) => y.rank - x.rank), nx = days.filter(d => d > day).sort()[0] || '9999', ef = top(L.filter(x => x.ef && x.day >= day && x.day < nx));
+  if (ef.length) return ef[j] || ef[0];
+  const old = L.some(x => x.ef);                                     // mazal ma dkhlat l Etat finale: "Livrée" li kayna dyal commande khra
+  return top(L.filter(x => (x.day === '' || x.day >= day) && !x.ef && !(old && x.rank > 7)))[0];
 }
 // Clients jdad: tlivrat lihom (Etat finale), fat RECENT yom, w mazal ma kayninch f Clients -> kaytzado te7t
 function daNewCl_(cl) {
