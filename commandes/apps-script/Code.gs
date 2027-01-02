@@ -203,7 +203,7 @@ function data_() {
   const dg = ss.getSheetByName('Digylog');
   const dl = dg.getLastRow();
   const dv = dl > 1 ? dg.getRange(2, 1, dl - 1, 12).getValues() : [];
-  const DGL = {}, USED = {};
+  const DGL = {}, USED = {}, NOC = {};   // NOC = tannulat / treportat f Send
   { let cur = ''; dv.forEach((r, i) => {
     const y = !r[4] ? ymdOf(r[0]) : ''; if (y) { cur = y; return; }
     if (!r[4]) return;
@@ -248,7 +248,7 @@ function data_() {
     // ila Mariam beddlat statut f Send (Annulé, Reporté...) -> ma kat7sebch f li ghadi ykhrjo
     const g = String(r[8] || '').trim() ? statusGroup_(r[8]) : 'Confirmé';
     counts[g] = (counts[g] || 0) + 1;
-    if (g !== 'Confirmé') return;
+    if (g !== 'Confirmé') { NOC[phKey_(r[5])] = 1; return; }
     const dd = r[10] instanceof Date ? r[10] : (String(r[10] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/) ? new Date(RegExp.$3, RegExp.$2 - 1, RegExp.$1) : null);
     const x = row_(r, 'Send', dd ? Utilities.formatDate(dd, tz, 'dd/MM') : '');
     x.late = !!(dd && Utilities.formatDate(dd, tz, 'yyyy-MM-dd') < today);
@@ -270,8 +270,14 @@ function data_() {
     if (!/^S[A-Z0-9]{8}$/i.test(trk)) {
       // Agadir / COLIIX (bla tracking dyal Digylog): katb9a 7ta Ayoub wla Brahim yclicki "Khrjat"
       const kind = /agadir/i.test(jj) ? 'Agadir' : /coliix/i.test(String(r[8]) + ' ' + kk + ' ' + trk) ? 'COLIIX' : '';
-      if (!kind || !dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
+      if (!dymd || dymd < SHIP_START || /livr|annul|retour/i.test(kk)) return;
       const sk = shipKey_(r[4], r[1]); if (SH[sk]) return;
+      if (!kind) {   // bla ticket (tconfirmat m3ttla, Send khwat f 12 dlil): tb9a tban 7ta ytsawb liha ticket
+        if (trk || kk || NOC[phKey_(r[4])] || /annul|retour|relanc/i.test(jj)) return;
+        counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
+        going.push(Object.assign(base, { st: jj, ag: false, nt: true }));
+        return;
+      }
       counts['Confirmé'] = (counts['Confirmé'] || 0) + 1;
       going.push(Object.assign(base, { st: jj, ag: kind === 'Agadir', kind: kind, sk: sk }));
       return;
